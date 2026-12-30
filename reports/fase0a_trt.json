@@ -80,19 +80,19 @@
           "CPUExecutionProvider"
         ],
         "ep_info": {},
-        "session_create_s": 0.0236,
-        "first_infer_s": 0.0062,
-        "first_total_s": 0.0297,
+        "session_create_s": 0.0233,
+        "first_infer_s": 0.0053,
+        "first_total_s": 0.0286,
         "steady_iters": 40,
-        "latency_mean_ms": 3.045,
-        "latency_median_ms": 3.025,
-        "latency_p95_ms": 3.647,
-        "throughput_per_s": 330.53,
+        "latency_mean_ms": 2.59,
+        "latency_median_ms": 2.588,
+        "latency_p95_ms": 3.355,
+        "throughput_per_s": 386.4,
         "vram": {
-          "baseline_mib": 629,
-          "peak_mib": 629,
+          "baseline_mib": 406,
+          "peak_mib": 406,
           "delta_mib": 0,
-          "baseline_mib_start": 629
+          "baseline_mib_start": 406
         }
       },
       "trt_cold": {
@@ -177,17 +177,17 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001FA53798870>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000002810BA0FAB0>"
           ]
         },
-        "session_create_s": 4.4721,
-        "first_infer_s": 0.0059,
-        "first_total_s": 4.478,
+        "session_create_s": 4.4408,
+        "first_infer_s": 0.005,
+        "first_total_s": 4.4457,
         "vram": {
-          "baseline_mib": 639,
-          "peak_mib": 771,
-          "delta_mib": 132,
-          "baseline_mib_start": 639
+          "baseline_mib": 398,
+          "peak_mib": 576,
+          "delta_mib": 178,
+          "baseline_mib_start": 398
         }
       },
       "trt_warm": {
@@ -272,22 +272,22 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001DC7E427CB0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000026F254D1570>"
           ]
         },
-        "session_create_s": 0.7604,
-        "first_infer_s": 0.0054,
-        "first_total_s": 0.7658,
+        "session_create_s": 0.7597,
+        "first_infer_s": 0.0057,
+        "first_total_s": 0.7654,
         "steady_iters": 40,
-        "latency_mean_ms": 1.527,
-        "latency_median_ms": 1.473,
-        "latency_p95_ms": 1.742,
-        "throughput_per_s": 678.93,
+        "latency_mean_ms": 1.535,
+        "latency_median_ms": 1.495,
+        "latency_p95_ms": 1.738,
+        "throughput_per_s": 669.05,
         "vram": {
-          "baseline_mib": 636,
-          "peak_mib": 816,
-          "delta_mib": 180,
-          "baseline_mib_start": 636
+          "baseline_mib": 395,
+          "peak_mib": 576,
+          "delta_mib": 181,
+          "baseline_mib_start": 395
         }
       },
       "trt_profile": {
@@ -372,20 +372,20 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x00000260448F8BB0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000016AC8E824B0>"
           ]
         },
-        "session_create_s": 0.7389,
-        "first_infer_s": 0.0053,
-        "first_total_s": 0.7442,
+        "session_create_s": 0.7589,
+        "first_infer_s": 0.0055,
+        "first_total_s": 0.7644,
         "vram": {
-          "baseline_mib": 636,
-          "peak_mib": 780,
-          "delta_mib": 144,
-          "baseline_mib_start": 636
+          "baseline_mib": 395,
+          "peak_mib": 572,
+          "delta_mib": 177,
+          "baseline_mib_start": 395
         },
         "profile": {
-          "profile_file": "yunet_trt_2026-12-30_09-43-39_935.json",
+          "profile_file": "yunet_trt_2026-12-30_10-29-35_139.json",
           "total_nodes": 1,
           "provider_counts": {
             "NvTensorRTRTXExecutionProvider": 1
@@ -414,7 +414,7 @@
         "mean_iou": 0.99916,
         "min_iou": 0.99864
       },
-      "speedup_trt_vs_cpu": 2.05
+      "speedup_trt_vs_cpu": 1.73
     },
     "anime": {
       "cpu_warm": {
@@ -440,19 +440,19 @@
           "CPUExecutionProvider"
         ],
         "ep_info": {},
-        "session_create_s": 0.0712,
-        "first_infer_s": 0.0274,
-        "first_total_s": 0.0987,
+        "session_create_s": 0.0731,
+        "first_infer_s": 0.0259,
+        "first_total_s": 0.099,
         "steady_iters": 40,
-        "latency_mean_ms": 21.648,
-        "latency_median_ms": 22.494,
-        "latency_p95_ms": 25.507,
-        "throughput_per_s": 44.46,
+        "latency_mean_ms": 23.105,
+        "latency_median_ms": 23.89,
+        "latency_p95_ms": 26.437,
+        "throughput_per_s": 41.86,
         "vram": {
-          "baseline_mib": 635,
-          "peak_mib": 635,
+          "baseline_mib": 395,
+          "peak_mib": 395,
           "delta_mib": 0,
-          "baseline_mib_start": 635
+          "baseline_mib_start": 395
         }
       },
       "trt_cold": {
@@ -482,17 +482,17 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001642AEB8DF0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001A481C71FB0>"
           ]
         },
-        "session_create_s": 4.1854,
-        "first_infer_s": 0.0072,
-        "first_total_s": 4.1926,
+        "session_create_s": 3.0252,
+        "first_infer_s": 0.0068,
+        "first_total_s": 3.032,
         "vram": {
-          "baseline_mib": 635,
-          "peak_mib": 867,
-          "delta_mib": 232,
-          "baseline_mib_start": 635
+          "baseline_mib": 395,
+          "peak_mib": 576,
+          "delta_mib": 181,
+          "baseline_mib_start": 395
         }
       },
       "trt_warm": {
@@ -522,22 +522,22 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000002253C7C00F0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001A456CA16B0>"
           ]
         },
-        "session_create_s": 1.0198,
-        "first_infer_s": 0.0072,
-        "first_total_s": 1.027,
+        "session_create_s": 1.0379,
+        "first_infer_s": 0.0068,
+        "first_total_s": 1.0447,
         "steady_iters": 40,
-        "latency_mean_ms": 2.927,
-        "latency_median_ms": 2.857,
-        "latency_p95_ms": 3.514,
-        "throughput_per_s": 350.05,
+        "latency_mean_ms": 2.895,
+        "latency_median_ms": 2.827,
+        "latency_p95_ms": 3.221,
+        "throughput_per_s": 353.74,
         "vram": {
-          "baseline_mib": 643,
-          "peak_mib": 867,
-          "delta_mib": 224,
-          "baseline_mib_start": 643
+          "baseline_mib": 395,
+          "peak_mib": 610,
+          "delta_mib": 215,
+          "baseline_mib_start": 395
         }
       },
       "trt_profile": {
@@ -567,20 +567,20 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001602CE511F0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000002494575F330>"
           ]
         },
-        "session_create_s": 1.0031,
-        "first_infer_s": 0.0058,
-        "first_total_s": 1.0089,
+        "session_create_s": 1.0146,
+        "first_infer_s": 0.0081,
+        "first_total_s": 1.0227,
         "vram": {
-          "baseline_mib": 652,
-          "peak_mib": 785,
-          "delta_mib": 133,
-          "baseline_mib_start": 652
+          "baseline_mib": 395,
+          "peak_mib": 575,
+          "delta_mib": 180,
+          "baseline_mib_start": 395
         },
         "profile": {
-          "profile_file": "anime_trt_2026-12-30_09-43-49_940.json",
+          "profile_file": "anime_trt_2026-12-30_10-29-44_019.json",
           "total_nodes": 1,
           "provider_counts": {
             "NvTensorRTRTXExecutionProvider": 1
@@ -603,14 +603,13 @@
         "num_samples": 20,
         "tensor_max_abs_diff": 2.548828,
         "tensor_mean_abs_diff": 0.074051,
-        "note": "Sampel jp-vtuber-reaksi.webm belum tersedia; IoU dihitung pada top-5 kandidat mentah frame video nyata.",
+        "note": "IoU awal pada frame video id-solo; uji pada jp-vtuber-reaksi.webm disimpan di vtuber_real_check.",
         "cpu_detections_thr_0_278": 15,
         "trt_detections_thr_0_278": 15,
         "mean_iou_thr_0_278": 0.9995,
         "mean_iou_top5_raw": 0.99867,
         "min_iou_top5_raw": 0.99424
       },
-      "speedup_trt_vs_cpu": 7.87,
       "vtuber_real_check": {
         "source": "sampel/jp-vtuber-reaksi.webm",
         "num_frames": 20,
@@ -619,7 +618,8 @@
         "matched_iou_ge_0_5": 45,
         "mean_iou": 0.99955,
         "min_iou": 0.99853
-      }
+      },
+      "speedup_trt_vs_cpu": 8.45
     },
     "wav2vec2": {
       "cpu_warm": {
@@ -643,19 +643,19 @@
           "CPUExecutionProvider"
         ],
         "ep_info": {},
-        "session_create_s": 1.5002,
-        "first_infer_s": 0.9652,
-        "first_total_s": 2.4654,
+        "session_create_s": 1.796,
+        "first_infer_s": 0.9418,
+        "first_total_s": 2.7378,
         "steady_iters": 20,
-        "latency_mean_ms": 927.038,
-        "latency_median_ms": 931.648,
-        "latency_p95_ms": 963.066,
-        "throughput_per_s": 1.07,
+        "latency_mean_ms": 901.866,
+        "latency_median_ms": 895.895,
+        "latency_p95_ms": 928.688,
+        "throughput_per_s": 1.12,
         "vram": {
-          "baseline_mib": 650,
-          "peak_mib": 650,
-          "delta_mib": 0,
-          "baseline_mib_start": 650
+          "baseline_mib": 577,
+          "peak_mib": 580,
+          "delta_mib": 3,
+          "baseline_mib_start": 577
         }
       },
       "trt_cold": {
@@ -683,17 +683,17 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000027D612926B0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001FF61E95B70>"
           ]
         },
-        "session_create_s": 9.6364,
-        "first_infer_s": 0.3082,
-        "first_total_s": 9.9446,
+        "session_create_s": 9.8744,
+        "first_infer_s": 0.2696,
+        "first_total_s": 10.144,
         "vram": {
-          "baseline_mib": 623,
-          "peak_mib": 2070,
+          "baseline_mib": 580,
+          "peak_mib": 2027,
           "delta_mib": 1447,
-          "baseline_mib_start": 623
+          "baseline_mib_start": 580
         }
       },
       "trt_warm": {
@@ -721,22 +721,22 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x00000179A118EE70>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001F2EB0FBE30>"
           ]
         },
-        "session_create_s": 7.7541,
+        "session_create_s": 7.5235,
         "first_infer_s": 0.0767,
-        "first_total_s": 7.8308,
+        "first_total_s": 7.6002,
         "steady_iters": 20,
-        "latency_mean_ms": 54.581,
-        "latency_median_ms": 54.505,
-        "latency_p95_ms": 55.172,
-        "throughput_per_s": 18.35,
+        "latency_mean_ms": 55.277,
+        "latency_median_ms": 55.183,
+        "latency_p95_ms": 55.964,
+        "throughput_per_s": 18.12,
         "vram": {
-          "baseline_mib": 623,
-          "peak_mib": 2074,
-          "delta_mib": 1451,
-          "baseline_mib_start": 623
+          "baseline_mib": 580,
+          "peak_mib": 2019,
+          "delta_mib": 1439,
+          "baseline_mib_start": 580
         }
       },
       "trt_profile": {
@@ -764,20 +764,20 @@
           "ep_name": "NvTensorRTRTXExecutionProvider",
           "num_devices": 1,
           "device_desc": [
-            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000014051A46FF0>"
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000023976B09030>"
           ]
         },
-        "session_create_s": 7.6595,
-        "first_infer_s": 0.0699,
-        "first_total_s": 7.7294,
+        "session_create_s": 7.4858,
+        "first_infer_s": 0.0734,
+        "first_total_s": 7.5592,
         "vram": {
-          "baseline_mib": 623,
-          "peak_mib": 2070,
-          "delta_mib": 1447,
-          "baseline_mib_start": 623
+          "baseline_mib": 568,
+          "peak_mib": 2012,
+          "delta_mib": 1444,
+          "baseline_mib_start": 568
         },
         "profile": {
-          "profile_file": "wav2vec2_trt_2026-12-30_09-44-37_750.json",
+          "profile_file": "wav2vec2_trt_2026-12-30_10-30-33_297.json",
           "total_nodes": 1,
           "provider_counts": {
             "NvTensorRTRTXExecutionProvider": 1
@@ -804,7 +804,7 @@
         "matching_tokens": 4989,
         "token_match_pct": 99.98
       },
-      "speedup_trt_vs_cpu": 17.09
+      "speedup_trt_vs_cpu": 16.23
     }
   },
   "trt_ep_version": "0.5.1",

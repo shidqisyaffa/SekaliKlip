@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT / "models"
 DATA_DIR = ROOT / "data"
 FONTS_DIR = ROOT / "assets" / "fonts"
+LICENSES_DIR = ROOT / "assets" / "licenses"
 REPORTS_DIR = ROOT / "reports"
 
 # Commit SHA dipin agar unduhan dapat diulang persis.
@@ -50,7 +51,9 @@ FONT_FILES = {
     "Montserrat-Regular.ttf": f"{FONT_BASE}/fonts/ttf/Montserrat-Regular.ttf",
     "Montserrat-Bold.ttf": f"{FONT_BASE}/fonts/ttf/Montserrat-Bold.ttf",
     "Montserrat-ExtraBold.ttf": f"{FONT_BASE}/fonts/ttf/Montserrat-ExtraBold.ttf",
-    "OFL.txt": f"{FONT_BASE}/OFL.txt",
+}
+FONT_LICENSE_FILES = {
+    "Montserrat-OFL.txt": f"{FONT_BASE}/OFL.txt",
 }
 
 
@@ -118,7 +121,10 @@ def main() -> int:
         print("=== Font Montserrat (OFL-1.1) ===")
         for fname, url in FONT_FILES.items():
             download_url(url, FONTS_DIR / fname)
+        for fname, url in FONT_LICENSE_FILES.items():
+            download_url(url, LICENSES_DIR / fname)
         manifest["items"].update(record_dir(FONTS_DIR))
+        manifest["items"].update(record_dir(LICENSES_DIR))
         manifest["sources"]["fonts"] = {"repo": "JulietaUla/Montserrat", "license": "OFL-1.1"}
 
     if "yunet" in targets:

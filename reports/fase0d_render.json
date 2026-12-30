@@ -10,7 +10,36 @@
       "use_nvdec": true,
       "fast_seek_inputs": false,
       "num_segments": 24,
-      "wall_time_s": 15.12,
+      "repeats": 3,
+      "wall_times_s": [
+        13.877,
+        13.911,
+        13.917
+      ],
+      "wall_time_median_s": 13.911,
+      "wall_time_mean_s": 13.902,
+      "wall_time_min_s": 13.877,
+      "wall_time_max_s": 13.917,
+      "wall_time_s": 13.911,
+      "vram_runs": [
+        {
+          "baseline_mib": 385,
+          "peak_mib": 798,
+          "delta_mib": 413
+        },
+        {
+          "baseline_mib": 385,
+          "peak_mib": 798,
+          "delta_mib": 413
+        },
+        {
+          "baseline_mib": 385,
+          "peak_mib": 798,
+          "delta_mib": 413
+        }
+      ],
+      "vram_peak_max_mib": 798,
+      "vram_delta_max_mib": 413,
       "out_size_mb": 41.77,
       "video_duration_s": 60.0,
       "audio_duration_s": 59.9922,
@@ -26,7 +55,36 @@
       "use_nvdec": false,
       "fast_seek_inputs": false,
       "num_segments": 24,
-      "wall_time_s": 14.316,
+      "repeats": 3,
+      "wall_times_s": [
+        13.974,
+        14.098,
+        14.02
+      ],
+      "wall_time_median_s": 14.02,
+      "wall_time_mean_s": 14.031,
+      "wall_time_min_s": 13.974,
+      "wall_time_max_s": 14.098,
+      "wall_time_s": 14.02,
+      "vram_runs": [
+        {
+          "baseline_mib": 385,
+          "peak_mib": 628,
+          "delta_mib": 243
+        },
+        {
+          "baseline_mib": 385,
+          "peak_mib": 627,
+          "delta_mib": 242
+        },
+        {
+          "baseline_mib": 385,
+          "peak_mib": 627,
+          "delta_mib": 242
+        }
+      ],
+      "vram_peak_max_mib": 628,
+      "vram_delta_max_mib": 243,
       "out_size_mb": 41.77,
       "video_duration_s": 60.0,
       "audio_duration_s": 59.9922,
@@ -42,7 +100,36 @@
       "use_nvdec": true,
       "fast_seek_inputs": true,
       "num_segments": 24,
-      "wall_time_s": 8.412,
+      "repeats": 3,
+      "wall_times_s": [
+        7.971,
+        8.196,
+        8.718
+      ],
+      "wall_time_median_s": 8.196,
+      "wall_time_mean_s": 8.295,
+      "wall_time_min_s": 7.971,
+      "wall_time_max_s": 8.718,
+      "wall_time_s": 8.196,
+      "vram_runs": [
+        {
+          "baseline_mib": 385,
+          "peak_mib": 4719,
+          "delta_mib": 4334
+        },
+        {
+          "baseline_mib": 411,
+          "peak_mib": 4741,
+          "delta_mib": 4330
+        },
+        {
+          "baseline_mib": 397,
+          "peak_mib": 4742,
+          "delta_mib": 4345
+        }
+      ],
+      "vram_peak_max_mib": 4742,
+      "vram_delta_max_mib": 4345,
       "out_size_mb": 41.76,
       "video_duration_s": 60.0,
       "audio_duration_s": 59.9922,
@@ -58,7 +145,36 @@
       "use_nvdec": false,
       "fast_seek_inputs": true,
       "num_segments": 24,
-      "wall_time_s": 9.335,
+      "repeats": 3,
+      "wall_times_s": [
+        8.747,
+        8.734,
+        8.614
+      ],
+      "wall_time_median_s": 8.734,
+      "wall_time_mean_s": 8.698,
+      "wall_time_min_s": 8.614,
+      "wall_time_max_s": 8.747,
+      "wall_time_s": 8.734,
+      "vram_runs": [
+        {
+          "baseline_mib": 465,
+          "peak_mib": 703,
+          "delta_mib": 238
+        },
+        {
+          "baseline_mib": 431,
+          "peak_mib": 691,
+          "delta_mib": 260
+        },
+        {
+          "baseline_mib": 428,
+          "peak_mib": 691,
+          "delta_mib": 263
+        }
+      ],
+      "vram_peak_max_mib": 703,
+      "vram_delta_max_mib": 263,
       "out_size_mb": 41.76,
       "video_duration_s": 60.0,
       "audio_duration_s": 59.9922,
@@ -74,7 +190,36 @@
       "use_nvdec": true,
       "fast_seek_inputs": false,
       "num_segments": 24,
-      "wall_time_s": 8.147,
+      "repeats": 3,
+      "wall_times_s": [
+        8.106,
+        8.013,
+        7.49
+      ],
+      "wall_time_median_s": 8.013,
+      "wall_time_mean_s": 7.87,
+      "wall_time_min_s": 7.49,
+      "wall_time_max_s": 8.106,
+      "wall_time_s": 8.013,
+      "vram_runs": [
+        {
+          "baseline_mib": 451,
+          "peak_mib": 845,
+          "delta_mib": 394
+        },
+        {
+          "baseline_mib": 481,
+          "peak_mib": 869,
+          "delta_mib": 388
+        },
+        {
+          "baseline_mib": 485,
+          "peak_mib": 841,
+          "delta_mib": 356
+        }
+      ],
+      "vram_peak_max_mib": 869,
+      "vram_delta_max_mib": 394,
       "out_size_mb": 2.76,
       "video_duration_s": 60.0,
       "audio_duration_s": 60.0,
@@ -108,7 +253,36 @@
       "use_nvdec": true,
       "fast_seek_inputs": true,
       "num_segments": 24,
-      "wall_time_s": 9.457,
+      "repeats": 3,
+      "wall_times_s": [
+        9.527,
+        9.292,
+        9.209
+      ],
+      "wall_time_median_s": 9.292,
+      "wall_time_mean_s": 9.343,
+      "wall_time_min_s": 9.209,
+      "wall_time_max_s": 9.527,
+      "wall_time_s": 9.292,
+      "vram_runs": [
+        {
+          "baseline_mib": 465,
+          "peak_mib": 3556,
+          "delta_mib": 3091
+        },
+        {
+          "baseline_mib": 468,
+          "peak_mib": 3544,
+          "delta_mib": 3076
+        },
+        {
+          "baseline_mib": 424,
+          "peak_mib": 3513,
+          "delta_mib": 3089
+        }
+      ],
+      "vram_peak_max_mib": 3556,
+      "vram_delta_max_mib": 3091,
       "out_size_mb": 2.76,
       "video_duration_s": 60.0,
       "audio_duration_s": 60.0,

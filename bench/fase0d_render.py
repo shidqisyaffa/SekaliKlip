@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -32,6 +33,50 @@ FPS = 30
 TARGET_DURATION = 60.0
 NUM_SEGMENTS = 24
 SEG_DUR = TARGET_DURATION / NUM_SEGMENTS  # 2.5 detik tepat = 75 frame @ 30 fps
+REPEATS = 3
+
+
+class VramMonitor:
+    """Pantau pemakaian VRAM GPU (MiB) di thread latar via nvidia-smi."""
+
+    def __init__(self, interval_s: float = 0.05) -> None:
+        self.interval_s = interval_s
+        self.samples: list[int] = []
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _query(self) -> int | None:
+        try:
+            out = subprocess.check_output(
+                ["nvidia-smi", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
+                text=True,
+                timeout=3,
+            ).strip().splitlines()[0]
+            return int(out.strip())
+        except Exception:
+            return None
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            val = self._query()
+            if val is not None:
+                self.samples.append(val)
+            self._stop.wait(self.interval_s)
+
+    def start(self) -> None:
+        val = self._query()
+        if val is not None:
+            self.samples.append(val)
+        self._thread.start()
+
+    def stop(self) -> dict:
+        self._stop.set()
+        self._thread.join(timeout=3)
+        if not self.samples:
+            return {"baseline_mib": None, "peak_mib": None, "delta_mib": None}
+        base = self.samples[0]
+        peak = max(self.samples)
+        return {"baseline_mib": base, "peak_mib": peak, "delta_mib": peak - base}
 
 
 def ff_escape_path(p: Path) -> str:
@@ -322,7 +367,11 @@ def make_segments(total_src: float) -> list[tuple[float, float, int, int]]:
 
 
 def run_benchmark(
-    src: Path, label: str, use_nvdec: bool, fast_seek_inputs: bool = False
+    src: Path,
+    label: str,
+    use_nvdec: bool,
+    fast_seek_inputs: bool = False,
+    repeats: int = REPEATS,
 ) -> dict:
     ass_path = DATA_DIR / "bench0d.ass"
     write_sample_ass(ass_path, TARGET_DURATION)
@@ -337,13 +386,22 @@ def run_benchmark(
 
     print(
         f"=== Render {label} (nvdec={use_nvdec}, fast_seek={fast_seek_inputs}, "
-        f"{len(segs)} segmen) ==="
+        f"{len(segs)} segmen, {repeats}x) ==="
     )
-    t0 = time.perf_counter()
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    elapsed = time.perf_counter() - t0
-    if res.returncode != 0:
-        raise RuntimeError(f"FFmpeg gagal ({label}):\n{res.stderr}")
+    times_s: list[float] = []
+    vram_runs: list[dict] = []
+    for r_idx in range(1, repeats + 1):
+        mon = VramMonitor(interval_s=0.05)
+        mon.start()
+        t0 = time.perf_counter()
+        res = subprocess.run(cmd, capture_output=True, text=True)
+        elapsed = time.perf_counter() - t0
+        vram = mon.stop()
+        if res.returncode != 0:
+            raise RuntimeError(f"FFmpeg gagal ({label} run {r_idx}):\n{res.stderr}")
+        times_s.append(round(elapsed, 3))
+        vram_runs.append(vram)
+        print(f"  run {r_idx}/{repeats}: {elapsed:.3f}s | VRAM peak={vram['peak_mib']} MiB")
 
     info_out = ffprobe_info(out_video)
     v_stream = next(s for s in info_out["streams"] if s["codec_type"] == "video")
@@ -351,13 +409,24 @@ def run_benchmark(
     v_dur = float(v_stream.get("duration") or info_out["format"]["duration"])
     a_dur = float(a_stream.get("duration") or info_out["format"]["duration"])
     nb_frames = int(v_stream.get("nb_frames", 0))
+    peaks = [v["peak_mib"] for v in vram_runs if v["peak_mib"] is not None]
+    deltas = [v["delta_mib"] for v in vram_runs if v["delta_mib"] is not None]
     return {
         "label": label,
         "source": src.name,
         "use_nvdec": use_nvdec,
         "fast_seek_inputs": fast_seek_inputs,
         "num_segments": len(segs),
-        "wall_time_s": round(elapsed, 3),
+        "repeats": repeats,
+        "wall_times_s": times_s,
+        "wall_time_median_s": round(float(np.median(times_s)), 3),
+        "wall_time_mean_s": round(float(np.mean(times_s)), 3),
+        "wall_time_min_s": min(times_s),
+        "wall_time_max_s": max(times_s),
+        "wall_time_s": round(float(np.median(times_s)), 3),
+        "vram_runs": vram_runs,
+        "vram_peak_max_mib": max(peaks) if peaks else None,
+        "vram_delta_max_mib": max(deltas) if deltas else None,
         "out_size_mb": round(out_video.stat().st_size / 1e6, 2),
         "video_duration_s": round(v_dur, 4),
         "audio_duration_s": round(a_dur, 4),

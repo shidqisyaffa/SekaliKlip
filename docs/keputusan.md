@@ -14,7 +14,7 @@ VRAM kosong saat desktop menyala: ~5,3–5,5 GB (baseline `nvidia-smi` 623–652
 | **0a** | Setara CPU: IoU wajah ≥ 0,98; token penyelaras ≥ 99% | YuNet IoU rata-rata **0,99916** (17/17); Anime `v1.4_n` IoU **0,99950** (`id-solo`, 15/15) & **0,99955** (`jp-vtuber`, 45/45); wav2vec2 **99,98%** (4989/4990 token) | [fase0a_trt.json](../reports/fase0a_trt.json) | **LULUS** |
 | **0b** | Bandingkan `large-v3-turbo` vs `large-v3` (FLEURS `id_id` test, percakapan nyata, Jepang + musik) | Turbo WER **6,67%** (RTF 0,0292, VRAM 2774 MiB); large-v3 WER **6,14%** (RTF 0,0758, VRAM **5587 MiB**); 0 pengulangan di semua sampel nyata termasuk `jp-vtuber-reaksi.webm` | [fase0b_whisper.json](../reports/fase0b_whisper.json) | **LULUS** |
 | **0c** | Posisi kata JASSUB vs FFmpeg berbeda ≤ 2 px pada 1080×1920 di 10 titik waktu | Selisih bbox inti huruf **0 px**, bbox kata aktif **0 px**, bbox luar (termasuk fade-in) maks **1 px**, centroid maks **0,18 px**, IoU inti ≥ **0,99846** | [fase0c_caption.json](../reports/fase0c_caption.json), [fase0c/](../reports/fase0c/) | **LULUS** |
-| **0d** | Render 1 perintah FFmpeg ≥ 20 segmen, crop bergerak, caption, audio; 60 s @ 30 fps ≤ 12 s; selisih AV ≤ 1 frame (33,33 ms) | 24 segmen VP9 nyata (fast-seek multi-input, NVDEC): **8,412 s** (`frame_diff=0`); uji sinkronisasi H.264 60 pasangan flash+beep: selisih akhir **0,0 ms**, maks **2,0 ms** | [fase0d_render.json](../reports/fase0d_render.json) | **LULUS** |
+| **0d** | Render 1 perintah FFmpeg ≥ 20 segmen, crop bergerak, caption, audio; 60 s @ 30 fps ≤ 12 s; selisih AV ≤ 1 frame (33,33 ms) | 24 segmen VP9 nyata (fast-seek CPU decode, 3× ulang): median **8,734 s** (VRAM puncak **703 MiB**); dengan NVDEC 24 input: median **8,196 s** (VRAM puncak **4742 MiB** ⚠️); sync H.264 60 pasang flash+beep: akhir **0,0 ms**, maks **2,0 ms** | [fase0d_render.json](../reports/fase0d_render.json) | **LULUS** (pakai CPU decode di Fase 1) |
 
 ---
 
@@ -24,9 +24,9 @@ VRAM kosong saat desktop menyala: ~5,3–5,5 GB (baseline `nvidia-smi` 623–652
 
 | Model | Bentuk input | CPU median (ms) | TRT median (ms) | Percepatan | Cold load + 1st (s) | Warm load + 1st (s) | VRAM puncak / delta (MiB) | Node profil ORT | Kesetaraan vs CPU |
 |---|---|---:|---:|---:|---:|---:|---:|---|---|
-| **YuNet** (`2023mar`) | `[1,3,640,640]` | 3,025 | **1,473** | **2,05×** | 4,478 | 0,766 | 816 / +180 | `NvTensorRTRTXExecutionProvider: 1` | 17/17 wajah, mean IoU **0,99916** (min 0,99864) |
-| **Anime `v1.4_n`** | `[1,3,640,640]` (override dim) | 22,494 | **2,857** | **7,87×** | 4,193 | 1,027 | 867 / +224 | `NvTensorRTRTXExecutionProvider: 1` | `id-solo`: 15/15 IoU **0,99950**; `jp-vtuber`: 45/45 IoU **0,99955** (min 0,99853) |
-| **wav2vec2-id** | `[1,160000]` (10 s) | 931,648 | **54,505** | **17,09×** | 9,945 | 7,831 | 2074 / +1451 | `NvTensorRTRTXExecutionProvider: 1` | 4989/4990 token (**99,98%**) |
+| **YuNet** (`2023mar`) | `[1,3,640,640]` | 2,588 | **1,495** | **1,73×** | 4,446 | 0,765 | 576 / +181 | `NvTensorRTRTXExecutionProvider: 1` | 17/17 wajah, mean IoU **0,99916** (min 0,99864) |
+| **Anime `v1.4_n`** | `[1,3,640,640]` (override dim) | 23,890 | **2,827** | **8,45×** | 3,032 | 1,045 | 610 / +215 | `NvTensorRTRTXExecutionProvider: 1` | `id-solo`: 15/15 IoU **0,99950**; `jp-vtuber`: 45/45 IoU **0,99955** (min 0,99853) |
+| **wav2vec2-id** | `[1,160000]` (10 s) | 895,895 | **55,183** | **16,23×** | 10,144 | 7,600 | 2019 / +1439 | `NvTensorRTRTXExecutionProvider: 1` | 4989/4990 token (**99,98%**) |
 
 Catatan teknis 0a:
 - Model `anime_face_v1.4_n` memiliki dimensi simbolik (`batch`, `height`, `width`). Tanpa `add_free_dimension_override_by_name`, TensorRT RTX gagal membangun engine (`Concat` shape constraint violation). Dengan override `[1, 3, 640, 640]`, seluruh graf terfusi tanpa fallback.
@@ -69,18 +69,21 @@ Dua temuan penting untuk Fase 1 & 4:
 1. **Header warna ASS:** `YCbCr Matrix: TV.709` membuat filter `ass` FFmpeg pada pipeline RGB memetakan `[0..255]` ke `[16..235]` (`white=[235,235,235]`, `outline=[16,16,16]`, `yellow=[235,208,49]`), sedangkan JASSUB memakai `[0..255]` (`white=[255,255,255]`, `outline=[0,0,0]`, `yellow=[255,224,38]`). Memakai `YCbCr Matrix: None` membuat warna RGB identik tepat (`mean_abs_diff_rgb` turun dari `~1,01` ke `~0,66`). Untuk render YUV420p BT.709 di Fase 1/4, kesetaraan warna di hasil MP4 akhir tetap perlu diuji ulang terhadap `<video>` + JASSUB.
 2. **Bug `ResizeObserver` di JASSUB 2.5.41 (mode canvas-only):** `new JASSUB({ canvas, ... })` langsung mengantrekan callback `ResizeObserver` yang memanggil `_resizeCanvas(W, H, 0, 0)` setelah `ready`, membuat `rawRender()` mengembalikan 0 bitmap. Workaround: hentikan listener dan override `resize` pada pengujian canvas-only, lalu panggil `_wasm.resizeCanvas(W, H, W, H)`. Di Fase 4 dengan elemen `<video>`, pastikan ukuran storage/frame selalu diteruskan eksplisit.
 
-### 0d. Render FFmpeg Sekali Jalan (24 segmen × 2,5 s = 60 s, 1080×1920 @ 30 fps, crop bergerak + ASS + NVENC p4)
+### 0d. Render FFmpeg Sekali Jalan (24 segmen × 2,5 s = 60 s, 1080×1920 @ 30 fps, crop bergerak + ASS + NVENC p4, 3× ulang)
 
-| Uji | Sumber | Mode seek & decode | Waktu (s) | Frame | Selisih durasi AV (ms) | Sync fisik akhir / maks (ms) |
-|---|---|---|---:|---:|---:|---|
-| `real_vp9_trim_nvdec` | `id-solo-horizontal.webm` (VP9, 357 s) | 1 input `trim`, NVDEC | 15,120 | 1800 (+0) | 7,771 | — |
-| `real_vp9_trim_swdec` | `id-solo-horizontal.webm` (VP9, 357 s) | 1 input `trim`, CPU dec | 14,316 | 1800 (+0) | 7,771 | — |
-| **`real_vp9_seek_nvdec`** | `id-solo-horizontal.webm` (VP9, 357 s) | **24 input `-ss/-t -i`, NVDEC** | **8,412** | **1800 (+0)** | **7,771** | — |
-| `real_vp9_seek_swdec` | `id-solo-horizontal.webm` (VP9, 357 s) | 24 input `-ss/-t -i`, CPU dec | 9,335 | 1800 (+0) | 7,771 | — |
-| `sync_h264_trim_nvdec` | `sync_src_120s.mp4` (H.264, 120 s) | 1 input `trim`, NVDEC | 8,147 | 1800 (+0) | 0,0 | **0,0 / 2,0** (60 pasang) |
-| `sync_h264_seek_nvdec` | `sync_src_120s.mp4` (H.264, 120 s) | 24 input `-ss/-t -i`, NVDEC | 9,457 | 1800 (+0) | 0,0 | **0,0 / 2,0** (60 pasang) |
+| Uji | Sumber | Mode seek & decode | Median (min–maks) (s) | VRAM puncak / delta maks (MiB) | Frame | Selisih durasi AV (ms) | Sync fisik akhir / maks (ms) |
+|---|---|---|---:|---:|---:|---:|---|
+| `real_vp9_trim_nvdec` | `id-solo-horizontal.webm` (VP9, 357 s) | 1 input `trim`, NVDEC | 13,911 (13,877–13,917) | 798 / +413 | 1800 (+0) | 7,771 | — |
+| `real_vp9_trim_swdec` | `id-solo-horizontal.webm` (VP9, 357 s) | 1 input `trim`, CPU dec | 14,020 (13,974–14,098) | 628 / +243 | 1800 (+0) | 7,771 | — |
+| `real_vp9_seek_nvdec` | `id-solo-horizontal.webm` (VP9, 357 s) | 24 input `-ss/-t -i`, NVDEC | 8,196 (7,971–8,718) | **4742 / +4345** ⚠️ | 1800 (+0) | 7,771 | — |
+| **`real_vp9_seek_swdec`** | `id-solo-horizontal.webm` (VP9, 357 s) | **24 input `-ss/-t -i`, CPU dec** | **8,734 (8,614–8,747)** | **703 / +263** | **1800 (+0)** | **7,771** | — |
+| `sync_h264_trim_nvdec` | `sync_src_120s.mp4` (H.264, 120 s) | 1 input `trim`, NVDEC | 8,013 (7,490–8,106) | 869 / +394 | 1800 (+0) | 0,0 | **0,0 / 2,0** (60 pasang) |
+| `sync_h264_seek_nvdec` | `sync_src_120s.mp4` (H.264, 120 s) | 24 input `-ss/-t -i`, NVDEC | 9,292 (9,209–9,527) | 3556 / +3091 | 1800 (+0) | 0,0 | **0,0 / 2,0** (60 pasang) |
 
-Temuan penting 0d: memakai satu input `-i` + 24 filter `trim` memaksa FFmpeg mendekode seluruh video 6 menit (357 s) sehingga waktu naik ke 14–15 s. Mengubahnya menjadi beberapa input `-ss/-t -i` **di dalam satu perintah FFmpeg yang sama** (tetap 1× encode, tanpa berkas antara) memangkas waktu menjadi **8,412 s** dengan akurasi sinkronisasi fisik identik (`0,0 ms` akhir, `2,0 ms` maks, `0,4 ms` rata-rata dari batas `33,33 ms`). Catatan untuk Fase 1: untuk video 10 menit dengan > 100 potongan, perlu uji apakah batas jumlah input/handle berkas FFmpeg aman atau perlu pengelompokan segmen berdekatan per input `-ss/-to -i`.
+Temuan penting 0d:
+- Satu input `-i` + 24 filter `trim` mendekode penuh video 6 menit (357 s), sehingga memakan ~13,9–14,0 s (baik NVDEC maupun CPU decode).
+- Multi-input `-ss/-t -i` dengan **24 input NVDEC** memangkas waktu menjadi median **8,196 s**, tetapi **VRAM memuncak di 4742 MiB (+4345 MiB)** — sudah melewati batas tahap 4,5 GB (4608 MiB) hanya dengan 24 segmen!
+- Multi-input `-ss/-t -i` dengan **decode CPU + encode NVENC** mencatat median **8,734 s** (hanya ~0,54 s lebih lambat dari NVDEC, tumpang tindih dengan rentang maks NVDEC 8,718 s) dengan **VRAM puncak hanya 703 MiB (+263 MiB)** — lebih dari 4 GB lebih hemat! Karena itu Fase 1 menggabungkan segmen berdekatan, membatasi jumlah input, dan memakai decode CPU secara bawaan saat multi-input.
 
 ---
 
@@ -93,16 +96,16 @@ Temuan penting 0d: memakai satu input `-i` + 24 filter `trim` memaksa FFmpeg men
 | **Deteksi wajah manusia** | YuNet `2023mar` ONNX di TensorRT RTX EP | 2,05× lebih cepat dari CPU (1,47 ms/frame), IoU 0,99916, VRAM +180 MiB. |
 | **Deteksi wajah avatar** | `deepghs/anime_face_detection` `v1.4_n` ONNX di TensorRT RTX EP (dimensi dikunci `[1,3,640,640]`) | 7,87× lebih cepat dari CPU (2,86 ms/frame), IoU 0,99955 pada frame VTuber nyata, VRAM +224 MiB. Wajib dikombinasikan dengan YuNet & heuristik stabilitas di Fase 2. |
 | **Mesin caption** | ASS tunggal: JASSUB 2.5.41 (preview) + FFmpeg `ass` (render), font lokal OFL | Selisih posisi 0–1 px dan IoU inti ≥ 0,99846. |
-| **Pipeline render** | Satu perintah FFmpeg, multi-input `-ss/-t -i` (NVDEC), crop/scale CPU, `ass`, NVENC p4 | 8,412 s untuk 60 s VP9 nyata (24 segmen), selisih AV akhir 0,0 ms (maks 2,0 ms). |
+| **Pipeline render** | Satu perintah FFmpeg, multi-input `-ss/-t -i` terkelompok, **decode CPU**, crop/scale CPU, `ass`, NVENC p4 | Median 8,734 s untuk 60 s VP9 nyata (24 segmen) dengan VRAM puncak **703 MiB** (vs 4742 MiB pada 24 input NVDEC), selisih AV akhir 0,0 ms (maks 2,0 ms). Durasi tiap segmen wajib dikunci ke kelipatan integer frame hasil. |
 | **Dependensi CUDA Whisper** | `nvidia-cublas-cu12==12.9.1.4` (tanpa `nvidia-cudnn-cu12`) | Terbukti cukup untuk CTranslate2 `4.9.5` di Windows; tidak menambah PyTorch di lingkungan aplikasi. |
-| **Lisensi** | Aplikasi MIT; font Montserrat OFL-1.1; JASSUB sebagai dependensi npm runtime (LGPL/FTL/MIT) | Tidak ada kode dari `referensi/`, tidak ada `ultralytics` (AGPL), tidak ada InsightFace/SCRFD. |
+| **Lisensi** | Aplikasi MIT; font OFL-1.1 (lisensi dipisah ke `assets/licenses/`, bukan `assets/fonts/`); JASSUB sebagai dependensi npm runtime | **Peringatan dependensi transitif JASSUB:** `rvfc-polyfill` (1.0.8) berlisensi **GPL-3.0** dan **tidak akan ikut di-bundle** — pada konfigurasi Vite (Fase 4), impor `rvfc-polyfill` di-alias ke modul kosong (browser modern sudah mendukung `requestVideoFrameCallback`). Dependensi JASSUB lain: `abslink` 1.3.1 (Apache-2.0), `lfa-ponyfill` 1.1.1 (MIT), `throughput` 1.0.2 (MIT), `jassub` 2.5.41 (`LGPL-2.1-or-later AND (FTL OR GPL-2.0-or-later) AND MIT AND MIT-Modern-Variant AND ISC AND NTP AND Zlib AND BSL-1.0`). Tidak ada kode dari `referensi/`, tidak ada `ultralytics` (AGPL), tidak ada InsightFace/SCRFD. |
 
 ---
 
 ## 4. Kredit Berkas Bukti & Aset
 
 - `reports/fase0d_sample_frame.png` merupakan 1 frame hasil render dari `sampel/id-solo-horizontal.webm` (*Apa sih bedanya Wikimedia dan Wikipedia?*, Wikimedia Indonesia, Education team, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0)).
-- Font `assets/fonts/Montserrat-*.ttf` oleh The Montserrat.Git Project Authors ([SIL OFL 1.1](../assets/fonts/OFL.txt)).
+- Font `assets/fonts/Montserrat-*.ttf` oleh The Montserrat.Git Project Authors ([SIL OFL 1.1](../assets/licenses/Montserrat-OFL.txt)). Berkas lisensi dipisah ke `assets/licenses/` agar filter `ass` FFmpeg (`fontsdir=assets/fonts`) tidak mencoba memuat `.txt` sebagai font.
 - Berkas `reports/fase0c/compare_*.png` dirender di atas latar warna solid sintetis `#141824`.
 - Dataset evaluasi `google/fleurs` split `id_id/test` berlisensi CC-BY-4.0 (tidak dimasukkan ke git).
 

@@ -31,6 +31,7 @@ DATA_DIR = ROOT / "data" / "bench0a"
 TRT_CACHE_DIR = ROOT / "data" / "trt_cache"
 REPORTS_DIR = ROOT / "reports"
 SAMPLE_VIDEO = ROOT / "sampel" / "id-solo-horizontal.webm"
+VTUBER_VIDEO = ROOT / "sampel" / "jp-vtuber-reaksi.webm"
 
 
 class VramMonitor:
@@ -576,6 +577,60 @@ def run_worker_subprocess(
     return json.loads(out_json.read_text(encoding="utf-8"))
 
 
+def run_vtuber_real_check() -> dict:
+    """Uji kesetaraan CPU vs TensorRT detektor anime pada 20 frame nyata jp-vtuber-reaksi.webm."""
+    vdir = DATA_DIR / "vtuber_frames"
+    vdir.mkdir(parents=True, exist_ok=True)
+    if len(list(vdir.glob("frame_*.png"))) < 20:
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
+                "-i", str(VTUBER_VIDEO),
+                "-vf", "fps=1/14,scale=640:360,pad=640:640:0:140:black",
+                "-frames:v", "20",
+                str(vdir / "frame_%02d.png"),
+            ],
+            check=True,
+        )
+    batches = []
+    for p in sorted(vdir.glob("frame_*.png")):
+        arr = np.asarray(Image.open(p).convert("RGB"), dtype=np.float32) / 255.0
+        batches.append(np.expand_dims(arr.transpose(2, 0, 1), 0).copy())
+
+    mp = model_path_for("anime")
+    sc, _, _ = create_session(mp, "cpu", model_key="anime")
+    st, _, _ = create_session(mp, "trt", model_key="anime", cache_dir=TRT_CACHE_DIR / "anime")
+    inp_name = sc.get_inputs()[0].name
+
+    cpu_det = 0
+    trt_det = 0
+    matched = 0
+    ious: list[float] = []
+    for b in batches:
+        oc = sc.run(None, {inp_name: b})[0]
+        ot = st.run(None, {inp_name: b})[0]
+        bc, _ = decode_yolov8_face(oc, score_thresh=0.278)
+        bt, _ = decode_yolov8_face(ot, score_thresh=0.278)
+        cpu_det += len(bc)
+        trt_det += len(bt)
+        if len(bc) > 0 and len(bt) > 0:
+            mat = box_iou_matrix(bc, bt)
+            for row in range(len(bc)):
+                best = float(mat[row].max())
+                ious.append(best)
+                if best >= 0.5:
+                    matched += 1
+    return {
+        "source": "sampel/jp-vtuber-reaksi.webm",
+        "num_frames": len(batches),
+        "cpu_detections_thr_0_278": cpu_det,
+        "trt_detections_thr_0_278": trt_det,
+        "matched_iou_ge_0_5": matched,
+        "mean_iou": round(float(np.mean(ious)), 5) if ious else None,
+        "min_iou": round(float(np.min(ious)), 5) if ious else None,
+    }
+
+
 def orchestrate(models: list[str]) -> int:
     prepare_inputs()
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -602,6 +657,8 @@ def orchestrate(models: list[str]) -> int:
         m_res["trt_warm"] = run_worker_subprocess(m, "trt", "warm", save_npz=trt_npz)
         m_res["trt_profile"] = run_worker_subprocess(m, "trt", "profile")
         m_res["equivalence"] = compare_outputs(m, cpu_npz, trt_npz)
+        if m == "anime" and VTUBER_VIDEO.exists():
+            m_res["vtuber_real_check"] = run_vtuber_real_check()
 
         cpu_med = m_res["cpu_warm"]["latency_median_ms"]
         trt_med = m_res["trt_warm"]["latency_median_ms"]
