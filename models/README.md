@@ -11,6 +11,7 @@ Ringkasan lengkap SHA-256 juga tersimpan di [model_sha256.json](../reports/model
 | **wav2vec2-large-xlsr-indonesian** | `wav2vec2_id_hf/pytorch_model.bin` (1.262.048.599 byte) → `wav2vec2_id_onnx/wav2vec2_id_160000.onnx` (1.262.182.483 byte) | `cahya/wav2vec2-large-xlsr-indonesian` (`fe66c9f1114e958d0c08de5dcc7e82bb8001d4a1`) | Apache-2.0 | Bobot pickle hanya dibuka di `ekspor/ekspor_wav2vec2.py` dengan `torch.load(..., map_location="cpu", weights_only=True)`. Diekspor ke ONNX bentuk tetap `[1, 160000]`. |
 | **YuNet** | `yunet/face_detection_yunet_2023mar.onnx` (232.589 byte) | `opencv/opencv_zoo` (`face_detection_yunet_2023mar.onnx`) | MIT | Dijalankan lewat ONNX Runtime / TensorRT RTX EP. |
 | **Anime Face Detection `v1.4_n`** | `anime_face_v1.4_n/face_detect_v1.4_n/model.onnx` (12.102.558 byte) | `deepghs/anime_face_detection` (`784dc4c0bb692351ddcdbe6131a050b17d3025d5`) | MIT (menurut kartu model) | **Catatan lisensi & arsitektur:** kartu model menyatakan lisensi MIT, tetapi arsitekturnya YOLOv8. Paket `ultralytics` (AGPL) **tidak** dipasang; model hanya dijalankan lewat ONNX Runtime / TensorRT RTX EP dengan bobot di luar git. |
+| **LR-ASD** | `ekspor/lr_asd_src/weight/finetuning_TalkSet.model` (3.426.337 byte) → `lrasd_onnx/lrasd_t50.onnx` (3.361.846 byte) | `Junhua-Liao/LR-ASD` (`1b6dcd2d8fc2895683de6508ec6294ec47d388ca`) | MIT (`Copyright (c) 2025 Liao Junhua`) | Bobot pickle hanya dibuka di `ekspor/ekspor_lrasd.py` dengan `torch.load(..., map_location="cpu", weights_only=True)`. Dua `MaxPool3d((1,1,3))` pada tensor 4D diganti `MaxPool2d((1,3))` yang identik secara matematis agar ONNX valid. Bentuk tetap `[1, 200, 13]` + `[1, 50, 112, 112]` (2,0 s @ 25 fps). |
 
 ## SHA-256 berkas utama
 
@@ -20,5 +21,7 @@ Ringkasan lengkap SHA-256 juga tersimpan di [model_sha256.json](../reports/model
 - `models/wav2vec2_id_onnx/wav2vec2_id_160000.onnx`: `b0ddd6b1daf39e35087f104300b4d2ebcd2f9aba0383f311f6d0d26141ac8a1d`
 - `models/yunet/face_detection_yunet_2023mar.onnx`: `8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4`
 - `models/anime_face_v1.4_n/face_detect_v1.4_n/model.onnx`: `fd860b650a4377046842c3cd80d01b0b408bdfbdb4acee5759630f82c6ef04a9`
+- `ekspor/lr_asd_src/weight/finetuning_TalkSet.model`: `6b4ef53694e874e96cf630198dc479c78aebb3993bbf166aee3d926dfe7d9342`
+- `models/lrasd_onnx/lrasd_t50.onnx`: `07a0b293a3bfdd6ce2aa29b7c063100e4a0421e684d817cdfa13364673a42406`
 
 Model non-komersial seperti InsightFace/SCRFD tidak digunakan.

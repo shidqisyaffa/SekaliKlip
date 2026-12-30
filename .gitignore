@@ -27,6 +27,7 @@ cache/
 # Lingkungan Python & Node
 .venv/
 /ekspor/.venv/
+/ekspor/lr_asd_src/
 __pycache__/
 *.py[cod]
 *$py.class
