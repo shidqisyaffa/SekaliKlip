@@ -1,0 +1,44 @@
+# Berkas lokal & rahasia (jangan pernah masuk git)
+/referensi/
+/sampel/
+/PROMPT_AGENT.md
+/ANALISIS.md
+.env
+*.env
+cookies*.txt
+
+# Bobot model (hanya README.md yang masuk git)
+/models/*
+!/models/README.md
+
+# Data proyek, dataset, cache, dan keluaran render besar
+/data/
+*.db
+*.db-journal
+*.db-wal
+*.sqlite
+*.sqlite3
+*.onnx
+*.engine
+*.plan
+trt_cache/
+cache/
+
+# Lingkungan Python & Node
+.venv/
+/ekspor/.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+node_modules/
+/web/dist/
+/bench/jassub_test/node_modules/
+
+# Berkas sementara
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
