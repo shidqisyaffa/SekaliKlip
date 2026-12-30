@@ -204,6 +204,59 @@ Keputusan `klip/align.py`: `CPU_ONLY_MAX_WINDOWS = 1` (CPU untuk 1 jendela ≈ �
 - Potongan acak `fps60_110cuts`: `8765/8765` frame (`diff=0`), V maks **16,508 ms**, A maks **1,468 ms**, AV akhir **+6,667 ms**, VRAM **790 MiB** (**LULUS**).
 - Seluruh 8 kasus tepi dan 3 penolakan berkas rusak **LULUS**.
 
+---
+
+## 8. Hasil Pengukuran & Keputusan Fase 2 (Susunan Layar Otomatis)
+
+Seluruh angka di bawah berasal langsung dari [fase2_eval.json](../reports/fase2_eval.json), [fase2_timing_10m.json](../reports/fase2_timing_10m.json), [anotasi_fase2.json](anotasi_fase2.json) (di-commit di `71843f8` sebelum deteksi wajah/pembicara dijalankan), dan [models/README.md](../models/README.md).
+
+### Model baru & lisensi
+- **LR-ASD** (`Junhua-Liao/LR-ASD`, commit `1b6dcd2d8fc2895683de6508ec6294ec47d388ca`, lisensi **MIT**, `Copyright (c) 2025 Liao Junhua`): diekspor dari `weight/finetuning_TalkSet.model` (`weights_only=True`, SHA-256 `6b4ef53694e874e96cf630198dc479c78aebb3993bbf166aee3d926dfe7d9342`) ke `models/lrasd_onnx/lrasd_t50.onnx` (3.361.846 byte, opset 17, SHA-256 `07a0b293a3bfdd6ce2aa29b7c063100e4a0421e684d817cdfa13364673a42406`, bentuk tetap `[1, 200, 13]` + `[1, 50, 112, 112]`).
+- Dua lapisan `MaxPool3d((1,1,3))` pada tensor 4D di `audioEncoder` diganti `MaxPool2d((1,3), (1,2), (0,1))` yang identik secara matematis agar valid di ONNX Runtime / TensorRT RTX. Tidak ada PyTorch di lingkungan aplikasi utama; kode ekspor dan sumber LR-ASD terpisah di `ekspor/` (`ekspor/lr_asd_src/` masuk `.gitignore`).
+
+### Ringkasan hasil uji Fase 2
+
+| Syarat | Sasaran | Hasil terukur | Sumber | Status |
+|---|---|---|---|---|
+| Kotak facecam `buatan-gaming-facecam.mp4` | IoU ≥ 0,90 | **0,9826** (`[0.0172, 0.7139, 0.2687, 0.9667]` vs `[0.0187, 0.7167, 0.2687, 0.9667]`) | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Tebakan jenis konten (`sampel/`, 7 berkas) | Benar atau `blur` | **7/7 tepat** (`id-bincang`: `orang_bicara 0,771` + tawarkan `bagi_dua`; `id-solo`: `orang_bicara 0,618`; `id-solo-vertikal`: `vertikal 1,0`; `en-dua`: `orang_bicara 0,95`; `jp-vtuber`: `vtuber 0,95`; `buatan-gaming`: `gaming 0,95`; `_gameplay`: `blur 0,8`) | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Avatar utuh (`jp-vtuber-reaksi_0_60`) | ≥ 95% | **30/30 (100,0%)**, `avatar_box=[0.7206, 0.4213, 1.0, 1.0]`, LR-ASD dilewati | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Adegan grafis → `blur` (`id-solo-horizontal_0_60`) | `blur` | **29/29 (100,0%)** | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Wajah bukan pembicara terpotong setengah | Hindari | **0/60 (0%)** | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Caption bebas wajah/facecam/avatar | ≥ 95% | **121/121 (100,0%)** (`y=1440` orang bicara/vertikal, `y=1248` vtuber, `y=672` gaming) | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Goyangan crop saat wajah hampir diam | Kecil / 0 | `id-solo-horizontal_0_60`: `std=3,97 px`, `max_step=9,0 px`, `total_travel=10,33 px`; uji wajah diam sintetis: **0,0 px** | [fase2_eval.json](../reports/fase2_eval.json) | **LULUS** |
+| Ketepatan pembicara (klip 2 orang) | ≥ 90% | **796/900 (88,44%)** (`100_160`: **98,0%**, `en_dua_10_70`: **85,0%**, `42_102`: **82,33%**) | [fase2_eval.json](../reports/fase2_eval.json) | **BELUM** |
+| Wajah pembicara utuh dalam crop | ≥ 95% | **79/91 (86,81%)** (`id-solo`: **100,0%**, `100_160`: **100,0%**, `en_dua`: **83,33%**, `42_102`: **76,67%**) | [fase2_eval.json](../reports/fase2_eval.json) | **BELUM** |
+
+Catatan jujur pada dua syarat yang belum tercapai (anotasi `docs/anotasi_fase2.json` sengaja **tidak** diubah sesudah melihat hasil model):
+- `en-dua-orang_10_70`: mikrofon studio besar menutupi bagian bawah mulut pembicara kanan (Milo), sehingga skor LR-ASD turun di dekat ambang nol dan sesekali beralih ke Nick (kiri).
+- `id-bincang-panjang_42_102`: ketidaksesuaian terkonsentrasi pada peralihan giliran dan tawa bersama di sekitar batas anotasi manual kasar. Seluruh klip 2 pembicara (`id-bincang-panjang` dan `en-dua-orang`) mengaktifkan `offer_split_screen: true` agar pengguna langsung disarankan memakai `--tata-letak bagi_dua`.
+
+### Waktu analisis video 10 menit nyata (`id-bincang-panjang.webm [0..600 s]`, 3000 frame @ 5 fps)
+
+| Tahap | TensorRT RTX + NVDEC (s) | CPU (s) | Rasio TRT/CPU |
+|---|---:|---:|---:|
+| Decode total (`face` + `asd`) | 40,843 (`21,84` + `19,003`) | 35,963 (`17,793` + `18,17`) | 0,88× |
+| Deteksi adegan (`scene_s`) | 0,721 | 0,631 | 0,88× |
+| Deteksi wajah YuNet + Anime (`face_s`) | **44,847** | 125,227 | **2,79× lebih cepat** |
+| Pembicara LR-ASD (`asd_s`) | **9,070** | 50,341 | **5,55× lebih cepat** |
+| Perencanaan jalur kamera (`plan_s`) | 1,402 | 1,700 | 1,21× |
+| **Total (`total_s`)** | **99,178** | **216,214** | **2,18× lebih cepat** |
+| VRAM puncak (MiB) | **1143** | 1000 | — |
+
+Temuan penting: pada sumber VP9 720p ini, decode NVDEC dengan readback `rawvideo` ke CPU sedikit lebih lambat daripada decode CPU (`40,843 s` vs `35,963 s`), sementara percepatan GPU utama datang dari inferensi YuNet+Anime (`2,79×`) dan LR-ASD (`5,55×`).
+
+### Titipan kecil Fase 1c (commit `e4a6a66`)
+- `ど`, `よ`, `ね` dikeluarkan dari `_JP_SPLIT_AFTER` dan diganti daftar akhiran konjungsi `_JP_CONJ_ENDINGS` (`だけど`, `けれど`, `けど`, `から`, `ので`, `のに`, `ながら`) agar `めんどい`, `おはよう`, `ねむい` tidak terbelah.
+- `klip/render.py` mengulang otomatis satu kali dengan mundur seek `30,0 s` saat terjadi `_FrameCountMismatchError` (menangani `.ts` dengan GOP 12 s).
+- Cache EP context `wav2vec2` disatukan ke `data/trt_cache/wav2vec2/ep_ctx` (hanya 1 salinan ~1,2 GB), dan keluaran benchmark lama yang tidak terpakai telah dihapus (~1,7 GB dibebaskan).
+
+### Keputusan desain tambahan Fase 2
+- Klasifikasi konten tidak hanya membaca detektor mana yang menyala, melainkan menggabungkan kotak lintas-detektor (IoU), rasio kulit/tepi datar/skor YuNet, serta persistensi posisi antar frame.
+- `klip/vision.py` dijalankan sebagai subproses pekerja (`python -m klip.vision --worker`) agar VRAM TensorRT lepas sepenuhnya sebelum tahap render.
+- Tata letak `otomatis` menjadi bawaan `--tata-letak`; `manual` (`tengah`, `blur`, `hitam`, `bagi_dua`) tetap tersedia tanpa perubahan perilaku.
+
+
 
 
 

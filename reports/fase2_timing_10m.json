@@ -1,0 +1,40 @@
+{
+  "source": "sampel/id-bincang-panjang.webm [0..600 s] (10 menit, 2 pembicara)",
+  "sample_fps": 5.0,
+  "trt": {
+    "content_type": "orang_bicara",
+    "timings": {
+      "num_sample_frames": 3000,
+      "decode_s": 40.843,
+      "decode_face_s": 21.84,
+      "decode_asd_s": 19.003,
+      "scene_s": 0.721,
+      "face_s": 44.847,
+      "asd_s": 9.07,
+      "plan_s": 1.402,
+      "total_s": 99.178,
+      "decode_backend": "NVDEC",
+      "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
+      "asd_backend": "TensorRT-RTX",
+      "vram_peak_mib": 1143
+    }
+  },
+  "cpu": {
+    "content_type": "orang_bicara",
+    "timings": {
+      "num_sample_frames": 3000,
+      "decode_s": 35.963,
+      "decode_face_s": 17.793,
+      "decode_asd_s": 18.17,
+      "scene_s": 0.631,
+      "face_s": 125.227,
+      "asd_s": 50.341,
+      "plan_s": 1.7,
+      "total_s": 216.214,
+      "decode_backend": "CPU",
+      "face_backend": "YuNet:CPU/Anime:CPU",
+      "asd_backend": "CPU",
+      "vram_peak_mib": 1000
+    }
+  }
+}
