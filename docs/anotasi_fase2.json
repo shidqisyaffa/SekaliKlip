@@ -1,0 +1,254 @@
+{
+  "dibuat_sebelum_melihat_keluaran_program": true,
+  "catatan": "Anotasi manual dibuat dari contact sheet ber-grid dan pemutaran video+audio ringan sebelum modul klip/vision.py ditulis atau dijalankan. Koordinat bbox dalam rasio [x0, y0, x1, y1] ternormalisasi (0..1). Tidak menyertakan sampel/buatan-gaming-facecam.json.",
+  "jenis_konten_sampel": {
+    "id-bincang-panjang.webm": {
+      "jenis": "orang_bicara",
+      "catatan": "Dua pembicara berdampingan (Hardi kiri, Rachmat kanan); kadang beralih ke layar berbagi."
+    },
+    "id-solo-horizontal.webm": {
+      "jenis": "orang_bicara",
+      "catatan": "Pembicara tunggal bergantian dengan adegan grafis/peta/slide (adegan grafis harus jatuh ke latar blur)."
+    },
+    "id-solo-vertikal.webm": {
+      "jenis": "vertikal",
+      "catatan": "Sudah 1080x1920 vertikal dengan teks bawaan; tidak boleh di-crop lagi."
+    },
+    "en-dua-orang.webm": {
+      "jenis": "orang_bicara",
+      "catatan": "Dua pembicara dalam kotak sejajar tetap (Nick kiri, Milo kanan)."
+    },
+    "jp-vtuber-reaksi.webm": {
+      "jenis": "vtuber",
+      "catatan": "Avatar diam di kanan bawah menanggapi foto penonton (sebagian foto berisi poster berwajah anime)."
+    },
+    "buatan-gaming-facecam.mp4": {
+      "jenis": "gaming",
+      "catatan": "Permainan balap layar penuh dengan kotak facecam kecil diam. Lokasi facecam tidak ditulis di sini."
+    },
+    "_gameplay.webm": {
+      "jenis": "blur",
+      "catatan": "Permainan balap tanpa wajah; harus jatuh ke latar blur."
+    }
+  },
+  "klip": {
+    "id-bincang-panjang_42_102": {
+      "file": "sampel/id-bincang-panjang.webm",
+      "mulai_s": 42.0,
+      "selesai_s": 102.0,
+      "jenis": "orang_bicara_dua_orang",
+      "jumlah_frame_ditandai": 30,
+      "wajah": {
+        "kiri": [0.16, 0.16, 0.35, 0.68],
+        "kanan": [0.70, 0.22, 0.85, 0.64]
+      },
+      "segmen_pembicara": [
+        {"mulai_s": 42.0, "selesai_s": 72.0, "pembicara": "kiri", "nama": "Hardi"},
+        {"mulai_s": 72.0, "selesai_s": 90.0, "pembicara": "kanan", "nama": "Rachmat"},
+        {"mulai_s": 90.0, "selesai_s": 92.5, "pembicara": "kiri", "nama": "Hardi"},
+        {"mulai_s": 92.5, "selesai_s": 95.0, "pembicara": "kanan", "nama": "Rachmat"},
+        {"mulai_s": 95.0, "selesai_s": 102.0, "pembicara": "kiri", "nama": "Hardi"}
+      ],
+      "frame_sampel": [
+        {"t_s": 42.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 44.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 46.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 48.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 50.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 52.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 54.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 56.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 58.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 60.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 62.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 64.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 66.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 68.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 70.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 72.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 74.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 76.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 78.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 80.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 82.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 84.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 86.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 88.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 90.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 92.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 94.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 96.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 98.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 100.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]}
+      ]
+    },
+    "id-bincang-panjang_100_160": {
+      "file": "sampel/id-bincang-panjang.webm",
+      "mulai_s": 100.0,
+      "selesai_s": 160.0,
+      "jenis": "orang_bicara_dua_orang",
+      "jumlah_frame_ditandai": 15,
+      "segmen_pembicara": [
+        {"mulai_s": 100.0, "selesai_s": 146.5, "pembicara": "kiri", "nama": "Hardi"},
+        {"mulai_s": 146.5, "selesai_s": 160.0, "pembicara": "kanan", "nama": "Rachmat"}
+      ],
+      "frame_sampel": [
+        {"t_s": 100.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 104.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 108.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 112.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 116.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 120.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 124.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 128.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 132.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 136.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 140.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 144.0, "pembicara": "kiri", "bbox": [0.16, 0.16, 0.35, 0.68]},
+        {"t_s": 148.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 152.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]},
+        {"t_s": 156.0, "pembicara": "kanan", "bbox": [0.70, 0.22, 0.85, 0.64]}
+      ]
+    },
+    "en-dua-orang_10_70": {
+      "file": "sampel/en-dua-orang.webm",
+      "mulai_s": 10.0,
+      "selesai_s": 70.0,
+      "jenis": "orang_bicara_dua_orang",
+      "jumlah_frame_ditandai": 30,
+      "wajah": {
+        "kiri": [0.18, 0.22, 0.33, 0.56],
+        "kanan": [0.69, 0.20, 0.84, 0.58]
+      },
+      "segmen_pembicara": [
+        {"mulai_s": 10.0, "selesai_s": 70.0, "pembicara": "kanan", "nama": "Milo Wolf"}
+      ],
+      "frame_sampel": [
+        {"t_s": 10.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 12.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 14.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 16.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 18.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 20.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 22.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 24.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 26.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 28.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 30.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 32.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 34.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 36.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 38.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 40.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 42.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 44.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 46.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 48.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 50.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 52.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 54.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 56.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 58.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 60.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 62.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 64.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]},
+        {"t_s": 66.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.60]},
+        {"t_s": 68.0, "pembicara": "kanan", "bbox": [0.69, 0.20, 0.84, 0.58]}
+      ]
+    },
+    "id-solo-horizontal_0_60": {
+      "file": "sampel/id-solo-horizontal.webm",
+      "mulai_s": 0.0,
+      "selesai_s": 60.0,
+      "jenis": "orang_bicara_dan_grafis",
+      "jumlah_frame_ditandai": 45,
+      "frame_sampel": [
+        {"t_s": 0.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 1.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 2.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 3.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 4.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 5.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 7.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 8.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 9.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 10.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 11.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 12.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 13.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 14.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 15.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 16.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 17.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 18.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 19.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.65, 0.16, 0.84, 0.56]},
+        {"t_s": 20.0, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.57, 0.20, 0.73, 0.58]},
+        {"t_s": 24.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 26.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 28.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 30.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 32.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 34.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 36.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 38.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 40.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 42.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 44.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 46.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 48.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 50.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 52.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 54.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 56.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 58.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 22.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 23.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 25.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 27.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 29.0, "pembicara": "none", "mode_harap": "blur"},
+        {"t_s": 6.5, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]},
+        {"t_s": 13.5, "pembicara": "tunggal", "mode_harap": "crop", "bbox": [0.58, 0.20, 0.74, 0.58]}
+      ]
+    },
+    "jp-vtuber-reaksi_0_60": {
+      "file": "sampel/jp-vtuber-reaksi.webm",
+      "mulai_s": 0.0,
+      "selesai_s": 60.0,
+      "jenis": "vtuber",
+      "jumlah_frame_ditandai": 30,
+      "avatar_bbox": [0.74, 0.44, 0.90, 0.78],
+      "frame_sampel": [
+        {"t_s": 0.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 2.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 4.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 6.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 8.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 10.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 12.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 14.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 16.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 18.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 20.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 22.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 24.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 26.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 28.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 30.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 32.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 34.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 36.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 38.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 40.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 42.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 44.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 46.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 48.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 50.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 52.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 54.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 56.0, "bbox": [0.74, 0.44, 0.90, 0.78]},
+        {"t_s": 58.0, "bbox": [0.74, 0.44, 0.90, 0.78]}
+      ]
+    }
+  }
+}
