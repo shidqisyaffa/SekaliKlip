@@ -33,7 +33,9 @@ def _interp_camera(camera_path: list[dict], t_s: float) -> dict | None:
     for i in range(len(camera_path) - 1):
         a, b = camera_path[i], camera_path[i + 1]
         if a["t_s"] <= t_s <= b["t_s"]:
-            if a["scene_id"] != b["scene_id"] or b["t_s"] <= a["t_s"] + 1e-6:
+            if a["scene_id"] != b["scene_id"] or b.get("cut") or b["t_s"] <= a["t_s"] + 1e-6:
+                return a
+            if a.get("track_id") is not None and b.get("track_id") != a.get("track_id"):
                 return a
             u = (t_s - a["t_s"]) / (b["t_s"] - a["t_s"])
             return {
@@ -86,10 +88,9 @@ def render_debug_overlay(
         ),
         "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
     ]
-    raw = subprocess.run(dec_cmd, capture_output=True, check=True).stdout
+    dec_proc = subprocess.Popen(dec_cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    assert dec_proc.stdout is not None
     fb = ow * oh * 3
-    n_fr = len(raw) // fb
-    frames = np.frombuffer(raw[: n_fr * fb], dtype=np.uint8).reshape(n_fr, oh, ow, 3)
 
     use_nvenc, _ = detect_nvenc(force_cpu=force_cpu)
     enc_cmd = [
@@ -122,7 +123,18 @@ def render_debug_overlay(
     font = _load_font(max(13, int(ow / 52)))
     font_sm = _load_font(max(11, int(ow / 64)))
 
-    for fi in range(n_fr):
+    # Streaming frame per frame agar RAM konstan untuk video panjang.
+    fi = 0
+    while True:
+        buf = bytearray()
+        while len(buf) < fb:
+            chunk = dec_proc.stdout.read(fb - len(buf))
+            if not chunk:
+                break
+            buf.extend(chunk)
+        if len(buf) < fb:
+            break
+        frame = np.frombuffer(buf, dtype=np.uint8).reshape(oh, ow, 3)
         t_rel = fi / overlay_fps
         s_idx = min(
             max(0, len(plan.active_speaker_per_sample) - 1),
@@ -139,8 +151,12 @@ def render_debug_overlay(
             sid = int(cam["scene_id"])
             scene = next((s for s in plan.scenes if s.scene_id == sid), None)
 
-        img = Image.fromarray(frames[fi])
+        img = Image.fromarray(frame)
         dr = ImageDraw.Draw(img)
+
+        # 0. Pita teks bawaan (garis putus merah tipis bila terdeteksi).
+        for tb0, tb1 in getattr(plan, "text_bands", []) or []:
+            dr.rectangle([0, tb0 * oh, ow - 1, tb1 * oh], outline=(255, 80, 80), width=1)
 
         # 1. Kotak facecam / area avatar (magenta tebal).
         if plan.facecam_box is not None:
@@ -150,8 +166,13 @@ def render_debug_overlay(
                 outline=(255, 0, 220), width=4,
             )
             label = "AVATAR" if plan.content_type == "vtuber" else "FACECAM"
-            dr.rectangle([bx0 * ow, max(0, by0 * oh - 22), bx0 * ow + 92, by0 * oh], fill=(255, 0, 220))  # noqa: E501
-            dr.text((bx0 * ow + 4, max(0, by0 * oh - 20)), label, fill=(255, 255, 255), font=font_sm)  # noqa: E501
+            dr.rectangle(
+                [bx0 * ow, max(0, by0 * oh - 22), bx0 * ow + 92, by0 * oh],
+                fill=(255, 0, 220),
+            )
+            dr.text(
+                (bx0 * ow + 4, max(0, by0 * oh - 20)), label, fill=(255, 255, 255), font=font_sm
+            )
 
         # 2. Kotak tiap wajah (hijau = pembicara aktif, cyan = avatar, kuning = non-aktif).
         for tr in plan.tracks:
@@ -168,10 +189,13 @@ def render_debug_overlay(
                 col = (255, 210, 50)
             dr.rectangle([x0, y0, x1, y1], outline=col, width=4 if is_act else 2)
             asd_txt = f" asd={tr.asd_scores[s_idx]:+.1f}" if s_idx in tr.asd_scores else ""
-            tag = f"#{tr.track_id}{'*' if is_act else ''} Y:{tr.mean_yunet:.2f} A:{tr.mean_anime:.2f}{asd_txt}"  # noqa: E501
+            tag = (
+                f"#{tr.track_id}{'*' if is_act else ''} "
+                f"Y:{tr.mean_yunet:.2f} A:{tr.mean_anime:.2f}{asd_txt}"
+            )
             dr.text((x0 + 2, max(0, y0 - 18)), tag, fill=col, font=font_sm)
 
-        # 3. Bidang crop vertikal 9:16 (putih/oranye).
+        # 3. Bidang crop vertikal 9:16 (oranye).
         if cam is not None and cam["mode"] == "crop":
             cw_px = cam["crop_w"] * ow
             ch_px = cam["crop_h"] * oh
@@ -187,11 +211,17 @@ def render_debug_overlay(
         top_txt = (
             f"t={start_s + t_rel:.1f}s | {plan.content_type} ({plan.confidence:.2f}) | {sc_txt}"
             + (" | tawaran: bagi_dua" if plan.offer_split_screen else "")
+            + (" | TEKS BAWAAN" if getattr(plan, "has_burned_in_text", False) else "")
         )
         dr.rectangle([0, 0, ow, 28], fill=(12, 14, 22))
         dr.text((8, 4), top_txt, fill=(255, 255, 255), font=font)
         proc.stdin.write(np.asarray(img, dtype=np.uint8).tobytes())
+        fi += 1
 
+    dec_proc.stdout.close()
+    if dec_proc.stderr is not None:
+        dec_proc.stderr.close()
+    dec_proc.wait()
     proc.stdin.close()
     err = proc.stderr.read().decode("utf-8", errors="replace") if proc.stderr else ""
     rc = proc.wait()

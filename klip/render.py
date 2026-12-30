@@ -119,25 +119,109 @@ def _simplify_camera_points(
     return out
 
 
-def _crop_x_expr(pts: list[tuple[float, float]], max_x: int) -> str:
-    """Bangun ekspresi `x` piecewise-linear FFmpeg (tanpa nesting dalam)."""
-    pts = _simplify_camera_points(pts)
-    xs = [max(0.0, min(float(max_x), p[1])) for p in pts]
-    if not pts or (max(xs) - min(xs)) <= 2.0:
-        return str(int(round(xs[0]))) if xs else "0"
-    terms: list[str] = [f"{pts[0][1]:.1f}*lt(t\\,{pts[0][0]:.3f})"]
-    for i in range(len(pts) - 1):
-        t0, x0 = pts[i]
-        t1, x1 = pts[i + 1]
-        dt = max(0.001, t1 - t0)
-        if abs(x1 - x0) <= 1.0:
+def _crop_x_expr(
+    pts: list[tuple[float, float] | tuple[float, float, bool]], max_x: int
+) -> str:
+    """Bangun ekspresi `x` FFmpeg (lompat 1 frame pada `cut=True`, halus pada orang yang sama).
+
+    Tidak pernah menghasilkan nesting dalam sehingga aman pada video 40 menit.
+    """
+    if not pts:
+        return "0"
+    norm_pts: list[tuple[float, float, bool]] = [
+        (float(p[0]), max(0.0, min(float(max_x), float(p[1]))), bool(p[2]) if len(p) > 2 else False)
+        for p in pts
+    ]
+    xs = [p[1] for p in norm_pts]
+    if max(xs) - min(xs) <= 2.0:
+        return str(int(round(xs[0])))
+
+    # Sederhanakan hanya di antara segmen non-cut agar titik lompat `cut=True` selalu utuh.
+    kept: list[tuple[float, float, bool]] = [norm_pts[0]]
+    for i in range(1, len(norm_pts) - 1):
+        p_prev = kept[-1]
+        p_cur = norm_pts[i]
+        p_nxt = norm_pts[i + 1]
+        if p_cur[2] or p_nxt[2]:
+            kept.append(p_cur)
+            continue
+        if p_nxt[0] <= p_prev[0] + 1e-6:
+            continue
+        interp = p_prev[1] + (p_nxt[1] - p_prev[1]) * (p_cur[0] - p_prev[0]) / (p_nxt[0] - p_prev[0])  # noqa: E501
+        if abs(p_cur[1] - interp) > 3.0:
+            kept.append(p_cur)
+    kept.append(norm_pts[-1])
+
+    # Bangun segmen piecewise: bila titik berikutnya `cut=True`, tahan nilai `x0`
+    # sampai persis `t1` lalu lompat instan dalam 1 frame ke `x1`.
+    terms: list[str] = [f"{kept[0][1]:.1f}*lt(t\\,{kept[0][0]:.3f})"]
+    for i in range(len(kept) - 1):
+        t0, x0, _c0 = kept[i]
+        t1, x1, c1 = kept[i + 1]
+        if t1 <= t0 + 1e-4:
+            continue
+        dt = t1 - t0
+        if c1 or abs(x1 - x0) <= 1.0:
             seg_expr = f"{x0:.1f}"
         else:
             slope = (x1 - x0) / dt
             seg_expr = f"({x0:.1f}+({slope:.2f})*(t-{t0:.3f}))"
         terms.append(f"gte(t\\,{t0:.3f})*lt(t\\,{t1:.3f})*{seg_expr}")
-    terms.append(f"{pts[-1][1]:.1f}*gte(t\\,{pts[-1][0]:.3f})")
+    terms.append(f"{kept[-1][1]:.1f}*gte(t\\,{kept[-1][0]:.3f})")
     return f"max(0\\,min({max_x}\\,{'+'.join(terms)}))"
+
+
+def _full_panel_crop_avoiding_facecam(
+    disp_w: int,
+    disp_h: int,
+    panel_w: int,
+    panel_h: int,
+    facecam_box: tuple[float, float, float, float] | None,
+) -> tuple[int, int, int, int]:
+    """Hitung crop isi layar penuh (gaming) yang menghindari kotak facecam bila memungkinkan."""
+    target_ar = panel_w / max(1, panel_h)
+    src_ar = disp_w / max(1, disp_h)
+    if src_ar > target_ar:
+        ch = disp_h & ~1
+        cw = max(2, min(disp_w, int(round(ch * target_ar)) & ~1))
+        max_x = max(0, disp_w - cw)
+        # Bawaan di tengah; bila facecam ada di kiri/kanan, geser menjauhinya.
+        cx = max_x // 2
+        if facecam_box is not None:
+            fc_cx = 0.5 * (facecam_box[0] + facecam_box[2])
+            if fc_cx < 0.38:
+                cx = max_x
+            elif fc_cx > 0.62:
+                cx = 0
+        cy = 0
+    else:
+        cw = disp_w & ~1
+        ch = max(2, min(disp_h, int(round(cw / target_ar)) & ~1))
+        max_y = max(0, disp_h - ch)
+        cy = max_y // 2
+        if facecam_box is not None:
+            fc_cy = 0.5 * (facecam_box[1] + facecam_box[3])
+            if fc_cy < 0.38:
+                cy = max_y
+            elif fc_cy > 0.62:
+                cy = 0
+        cx = 0
+    return (cx & ~1, cy & ~1, cw & ~1, ch & ~1)
+
+
+def _fill_panel_filter(
+    in_lbl: str,
+    out_lbl: str,
+    panel_w: int,
+    panel_h: int,
+    crop_box_px: tuple[int, int, int, int],
+) -> str:
+    """Isi penuh panel tanpa latar blur (dipakai gameplay gaming)."""
+    cx, cy, cw, ch = crop_box_px
+    return (
+        f"[{in_lbl}]crop={cw}:{ch}:{cx}:{cy},"
+        f"scale={panel_w}:{panel_h}:flags=bicubic,setsar=1[{out_lbl}]"
+    )
 
 
 def _fit_panel_filter(
@@ -201,16 +285,38 @@ def _build_auto_layout_filters(
         fy = max(0, min(disp_h - 4, int(round(by0 * disp_h)) & ~1))
         fw = max(4, min(disp_w - fx, int(round((bx1 - bx0) * disp_w)) & ~1))
         fh = max(4, min(disp_h - fy, int(round((by1 - by0) * disp_h)) & ~1))
+        # Sedikit inset pada crop gaming agar garis pinggir video sumber tidak ikut terbawa.
+        inset = max(0, int(getattr(layout_plan, "facecam_inset_px", 0)))
+        if ct == "gaming" and inset > 0 and fw > 2 * inset + 16 and fh > 2 * inset + 16:
+            fx = (fx + inset) & ~1
+            fy = (fy + inset) & ~1
+            fw = max(4, (fw - 2 * inset) & ~1)
+            fh = max(4, (fh - 2 * inset) & ~1)
 
-        top_h = max(64, min(OUT_H - 64, int(round(OUT_H * layout_plan.pip_ratio)) & ~1))
+        pip_r = max(0.20, min(0.80, float(layout_plan.pip_ratio)))
+        top_h = max(64, min(OUT_H - 64, int(round(OUT_H * pip_r)) & ~1))
         bot_h = OUT_H - top_h
+        c_mode = str(getattr(layout_plan, "pip_content_mode", "penuh" if ct == "gaming" else "utuh"))  # noqa: E501
         if ct == "gaming":
-            # Gaming: facecam di atas, permainan di bawah.
-            p_top = _fit_panel_filter("vc_t", "p_top", OUT_W, top_h, (fx, fy, fw, fh))
-            p_bot = _fit_panel_filter("vc_b", "p_bot", OUT_W, bot_h, None)
+            # Facecam penuh mengisi panel atas bila diminta, atau utuh di atas.
+            if c_mode == "penuh":
+                p_top = _fill_panel_filter("vc_t", "p_top", OUT_W, top_h, (fx, fy, fw, fh))
+                bot_crop = _full_panel_crop_avoiding_facecam(
+                    disp_w, disp_h, OUT_W, bot_h, layout_plan.facecam_box
+                )
+                p_bot = _fill_panel_filter("vc_b", "p_bot", OUT_W, bot_h, bot_crop)
+            else:
+                p_top = _fit_panel_filter("vc_t", "p_top", OUT_W, top_h, (fx, fy, fw, fh))
+                p_bot = _fit_panel_filter("vc_b", "p_bot", OUT_W, bot_h, None)
         else:
-            # VTuber: isi layar di atas, avatar utuh di bawah.
-            p_top = _fit_panel_filter("vc_t", "p_top", OUT_W, top_h, None)
+            # VTuber: isi layar di atas (utuh secara bawaan), avatar utuh di bawah.
+            if c_mode == "penuh":
+                top_crop = _full_panel_crop_avoiding_facecam(
+                    disp_w, disp_h, OUT_W, top_h, layout_plan.facecam_box
+                )
+                p_top = _fill_panel_filter("vc_t", "p_top", OUT_W, top_h, top_crop)
+            else:
+                p_top = _fit_panel_filter("vc_t", "p_top", OUT_W, top_h, None)
             p_bot = _fit_panel_filter("vc_b", "p_bot", OUT_W, bot_h, (fx, fy, fw, fh))
         return [
             "[vc]split=2[vc_t][vc_b]",
@@ -263,6 +369,120 @@ def _build_auto_layout_filters(
     slices[-1]["f1"] = time_map.total_frames
     slices = [s for s in slices if s["f1"] > s["f0"]]
 
+    # Jika hanya 1 slice atau <= 4 slice pendek, `split`+`concat` aman.
+    # Untuk banyak adegan (mis. video 40 menit dengan 50+ adegan), `split=N`+`concat`
+    # memaksa FFmpeg menahan ribuan frame di RAM; pakai `split<=4` + `overlay=enable=between(n,...)`
+    # yang berjalan lockstep 1 frame per cabang sehingga RAM konstan rendah!
+    used_modes = sorted({s["scene"].mode for s in slices})
+    if len(slices) > 4:
+        # Kelompokkan titik kamera untuk seluruh segmen `crop` dalam waktu frame keluaran.
+        crop_cw = max(2, min(disp_w, int(round(min(
+            (s["scene"].crop_w_norm for s in slices if s["scene"].mode == "crop"),
+            default=(disp_h * 9.0 / 16.0) / max(1, disp_w),
+        ) * disp_w)) & ~1))
+        crop_ch = max(2, min(disp_h, int(round(min(
+            (s["scene"].crop_h_norm for s in slices if s["scene"].mode == "crop"),
+            default=1.0,
+        ) * disp_h)) & ~1))
+        max_x = max(0, disp_w - crop_cw)
+        cy_px = max(0, (disp_h - crop_ch) // 2)
+
+        all_pts: list[tuple[float, float, bool]] = []
+        for sl in slices:
+            sc = sl["scene"]
+            if sc.mode != "crop":
+                continue
+            sc_pts = [p for p in layout_plan.camera_path if int(p["scene_id"]) == sc.scene_id]
+            t_base_out = sl["f0"] / fps_f
+            dur_loc = (sl["f1"] - sl["f0"]) / fps_f
+            sl_pts: list[tuple[float, float, bool]] = []
+            for p in sc_pts:
+                pt = float(p["t_s"])
+                if pt < sl["src_start_rel"] - 0.5 or pt > sl["src_end_rel"] + 0.5:
+                    continue
+                t_out = t_base_out + max(0.0, min(dur_loc, pt - sl["src_start_rel"]))
+                x_px = max(0.0, min(float(max_x), float(p["cx"]) * disp_w - crop_cw / 2.0))
+                sl_pts.append((t_out, x_px, bool(p.get("cut", False))))
+            if not sl_pts:
+                cx_fb = float(sc_pts[0]["cx"]) if sc_pts else 0.5
+                sl_pts = [(t_base_out, max(0.0, min(float(max_x), cx_fb * disp_w - crop_cw / 2.0)), True)]  # noqa: E501
+            else:
+                sl_pts[0] = (t_base_out, sl_pts[0][1], True)
+            all_pts.extend(sl_pts)
+
+        base_mode = "crop" if "crop" in used_modes else used_modes[0]
+        overlay_modes = [m for m in used_modes if m != base_mode]
+        parts_ls: list[str] = []
+        n_br = 1 + len(overlay_modes)
+        if n_br == 1:
+            br_labels = ["vc"]
+        else:
+            br_labels = [f"vm{i}" for i in range(n_br)]
+            parts_ls.append(f"[vc]split={n_br}" + "".join(f"[{b}]" for b in br_labels))
+
+        def _make_mode_branch(mode_name: str, in_lb: str, out_lb: str) -> None:
+            if mode_name == "blur":
+                parts_ls.append(_blur_filter_inline(in_lb, out_lb))
+            elif mode_name == "split_two":
+                half_h = OUT_H // 2
+                half_w = max(2, (disp_w // 2) & ~1)
+                panel_ar = OUT_W / half_h
+                if (half_w / disp_h) > panel_ar:
+                    pw = max(2, int(round(disp_h * panel_ar)) & ~1)
+                    ph = max(2, disp_h & ~1)
+                else:
+                    pw = half_w
+                    ph = max(2, int(round(half_w / panel_ar)) & ~1)
+                lx = max(0, (half_w - pw) // 2)
+                rx = min(max(half_w, half_w + (half_w - pw) // 2), max(0, disp_w - pw))
+                py = max(0, (disp_h - ph) // 2)
+                parts_ls.append(
+                    f"[{in_lb}]split=2[{out_lb}_st][{out_lb}_sb];"
+                    f"[{out_lb}_st]crop={pw}:{ph}:{lx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,setsar=1[{out_lb}_pt];"  # noqa: E501
+                    f"[{out_lb}_sb]crop={pw}:{ph}:{rx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,setsar=1[{out_lb}_pb];"  # noqa: E501
+                    f"[{out_lb}_pt][{out_lb}_pb]vstack=inputs=2,setsar=1[{out_lb}]"
+                )
+            elif mode_name == "pip_split" and layout_plan.facecam_box is not None:
+                bx0, by0, bx1, by1 = layout_plan.facecam_box
+                fx = max(0, min(disp_w - 4, int(round(bx0 * disp_w)) & ~1))
+                fy = max(0, min(disp_h - 4, int(round(by0 * disp_h)) & ~1))
+                fw = max(4, min(disp_w - fx, int(round((bx1 - bx0) * disp_w)) & ~1))
+                fh = max(4, min(disp_h - fy, int(round((by1 - by0) * disp_h)) & ~1))
+                pip_r = max(0.20, min(0.80, float(layout_plan.pip_ratio)))
+                top_h = max(64, min(OUT_H - 64, int(round(OUT_H * pip_r)) & ~1))
+                bot_h = OUT_H - top_h
+                parts_ls.append(f"[{in_lb}]split=2[{out_lb}_t][{out_lb}_b]")
+                parts_ls.append(_fit_panel_filter(f"{out_lb}_t", f"{out_lb}_pt", OUT_W, top_h, (fx, fy, fw, fh)))  # noqa: E501
+                parts_ls.append(_fit_panel_filter(f"{out_lb}_b", f"{out_lb}_pb", OUT_W, bot_h, None))  # noqa: E501
+                parts_ls.append(f"[{out_lb}_pt][{out_lb}_pb]vstack=inputs=2,setsar=1[{out_lb}]")
+            else:
+                x_expr = _crop_x_expr(all_pts, max_x)
+                parts_ls.append(
+                    f"[{in_lb}]crop={crop_cw}:{crop_ch}:x='{x_expr}':y={cy_px},"
+                    f"scale={OUT_W}:{OUT_H}:flags=bicubic,setsar=1[{out_lb}]"
+                )
+
+        if not overlay_modes:
+            _make_mode_branch(base_mode, br_labels[0], "vl")
+            return parts_ls
+
+        _make_mode_branch(base_mode, br_labels[0], "vbase")
+        cur_lb = "vbase"
+        for mi, m_name in enumerate(overlay_modes):
+            m_lb = f"vov{mi}"
+            _make_mode_branch(m_name, br_labels[mi + 1], m_lb)
+            conds = [
+                f"between(n\\,{s['f0']}\\,{s['f1'] - 1})"
+                for s in slices if s["scene"].mode == m_name
+            ]
+            enable_expr = "+".join(conds)
+            nxt_lb = "vl" if mi == len(overlay_modes) - 1 else f"vcomp{mi}"
+            parts_ls.append(
+                f"[{cur_lb}][{m_lb}]overlay=0:0:eof_action=pass:enable='{enable_expr}',setsar=1[{nxt_lb}]"  # noqa: E501
+            )
+            cur_lb = nxt_lb
+        return parts_ls
+
     parts: list[str] = []
     if len(slices) == 1:
         in_labels = ["vc"]
@@ -280,6 +500,38 @@ def _build_auto_layout_filters(
         parts.append(f"[{lb_in}]trim=start_frame={f0}:end_frame={f1},setpts=PTS-STARTPTS[{lb_trim}]")  # noqa: E501
         if sc.mode == "blur":
             parts.append(_blur_filter_inline(lb_trim, lb_out))
+        elif sc.mode == "split_two":
+            half_h = OUT_H // 2
+            half_w = max(2, (disp_w // 2) & ~1)
+            panel_ar = OUT_W / half_h
+            if (half_w / disp_h) > panel_ar:
+                pw = max(2, int(round(disp_h * panel_ar)) & ~1)
+                ph = max(2, disp_h & ~1)
+            else:
+                pw = half_w
+                ph = max(2, int(round(half_w / panel_ar)) & ~1)
+            lx = max(0, (half_w - pw) // 2)
+            rx = min(max(half_w, half_w + (half_w - pw) // 2), max(0, disp_w - pw))
+            py = max(0, (disp_h - ph) // 2)
+            parts.append(
+                f"[{lb_trim}]split=2[{lb_out}_st][{lb_out}_sb];"
+                f"[{lb_out}_st]crop={pw}:{ph}:{lx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,setsar=1[{lb_out}_pt];"  # noqa: E501
+                f"[{lb_out}_sb]crop={pw}:{ph}:{rx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,setsar=1[{lb_out}_pb];"  # noqa: E501
+                f"[{lb_out}_pt][{lb_out}_pb]vstack=inputs=2,setsar=1[{lb_out}]"
+            )
+        elif sc.mode == "pip_split" and layout_plan.facecam_box is not None:
+            bx0, by0, bx1, by1 = layout_plan.facecam_box
+            fx = max(0, min(disp_w - 4, int(round(bx0 * disp_w)) & ~1))
+            fy = max(0, min(disp_h - 4, int(round(by0 * disp_h)) & ~1))
+            fw = max(4, min(disp_w - fx, int(round((bx1 - bx0) * disp_w)) & ~1))
+            fh = max(4, min(disp_h - fy, int(round((by1 - by0) * disp_h)) & ~1))
+            pip_r = max(0.20, min(0.80, float(layout_plan.pip_ratio)))
+            top_h = max(64, min(OUT_H - 64, int(round(OUT_H * pip_r)) & ~1))
+            bot_h = OUT_H - top_h
+            parts.append(f"[{lb_trim}]split=2[{lb_out}_t][{lb_out}_b]")
+            parts.append(_fit_panel_filter(f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, (fx, fy, fw, fh)))  # noqa: E501
+            parts.append(_fit_panel_filter(f"{lb_out}_b", f"{lb_out}_pb", OUT_W, bot_h, None))
+            parts.append(f"[{lb_out}_pt][{lb_out}_pb]vstack=inputs=2,setsar=1[{lb_out}]")
         else:
             cw = max(2, min(disp_w, int(round(sc.crop_w_norm * disp_w)) & ~1))
             ch = max(2, min(disp_h, int(round(sc.crop_h_norm * disp_h)) & ~1))
@@ -289,7 +541,7 @@ def _build_auto_layout_filters(
             sc_pts_raw = [
                 p for p in layout_plan.camera_path if int(p["scene_id"]) == sc.scene_id
             ]
-            pts: list[tuple[float, float]] = []
+            pts: list[tuple[float, float, bool]] = []
             for p in sc_pts_raw:
                 t_loc = max(0.0, float(p["t_s"]) - sl["src_start_rel"])
                 dur_loc = (f1 - f0) / fps_f
@@ -298,10 +550,11 @@ def _build_auto_layout_filters(
                 if float(p["t_s"]) > sl["src_end_rel"] + 0.5:
                     continue
                 x_px = max(0.0, min(float(max_x), float(p["cx"]) * disp_w - cw / 2.0))
-                pts.append((min(dur_loc, t_loc), x_px))
+                is_cut = bool(p.get("cut", False))
+                pts.append((min(dur_loc, t_loc), x_px, is_cut))
             if not pts:
                 cx_fb = float(sc_pts_raw[0]["cx"]) if sc_pts_raw else 0.5
-                pts = [(0.0, max(0.0, min(float(max_x), cx_fb * disp_w - cw / 2.0)))]
+                pts = [(0.0, max(0.0, min(float(max_x), cx_fb * disp_w - cw / 2.0)), False)]
             x_expr = _crop_x_expr(pts, max_x)
             parts.append(
                 f"[{lb_trim}]crop={cw}:{ch}:x='{x_expr}':y={cy_px},"

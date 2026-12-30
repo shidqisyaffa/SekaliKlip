@@ -363,3 +363,20 @@ class TimeMap:
             "total_audio_samples": self.total_audio_samples,
             "segments": [s.to_dict() for s in self.segments],
         }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "TimeMap":
+        out_fps = parse_fps(data["fps"])
+        sr = int(data.get("sample_rate", 48000))
+        segs = [
+            Segment(
+                index=int(s["index"]),
+                src_start_s=float(s["src_start_s"]),
+                dst_start_frame=int(s["dst_start_frame"]),
+                frame_count=int(s["frame_count"]),
+                fps=out_fps,
+                sample_rate=sr,
+            )
+            for s in data["segments"]
+        ]
+        return cls(segs, out_fps, sample_rate=sr)

@@ -23,7 +23,45 @@ from klip.proyek import Project, Transcript
 from klip.render import LAYOUTS, render_clip
 from klip.timemap import TimeMap
 from klip.vad import build_keep_intervals
-from klip.vision import analyze_video
+from klip.vision import analyze_video, deserialize_plan_full
+
+
+def _parse_kotak_facecam(raw: str | None, disp_w: int, disp_h: int) -> tuple[float, float, float, float] | None:  # noqa: E501
+    if not raw:
+        return None
+    parts = [p.strip() for p in raw.split(",")]
+    if len(parts) != 4:
+        raise ValueError("Format --kotak-facecam harus 'x,y,w,h' (piksel video asli).")
+    x, y, w, h = (float(p) for p in parts)
+    if w <= 4 or h <= 4:
+        raise ValueError("Lebar/tinggi --kotak-facecam harus > 4 piksel.")
+    return (
+        round(max(0.0, min(1.0, x / disp_w)), 4),
+        round(max(0.0, min(1.0, y / disp_h)), 4),
+        round(max(0.0, min(1.0, (x + w) / disp_w)), 4),
+        round(max(0.0, min(1.0, (y + h) / disp_h)), 4),
+    )
+
+
+def _apply_layout_overrides(
+    layout_plan,
+    info,
+    kotak_facecam: str | None,
+    rasio_bagi: float | None,
+    mode_isi_pip: str | None,
+) -> None:
+    if layout_plan is None:
+        return
+    fc_ov = _parse_kotak_facecam(kotak_facecam, info.display_width, info.display_height)
+    if fc_ov is not None:
+        layout_plan.facecam_box = fc_ov
+        layout_plan.facecam_inset_px = 0  # hormati kotak pilihan pengguna tepat
+    if rasio_bagi is not None:
+        layout_plan.pip_ratio = round(max(0.20, min(0.80, float(rasio_bagi))), 3)
+        if layout_plan.content_type in ("gaming", "vtuber"):
+            layout_plan.recommended_caption_y = max(290, min(1440, int(round(1920 * layout_plan.pip_ratio))))  # noqa: E501
+    if mode_isi_pip is not None:
+        layout_plan.pip_content_mode = mode_isi_pip
 
 
 def _cmd_gaya(_args: argparse.Namespace) -> int:
@@ -157,6 +195,9 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         layout_plan, vis_timings = analyze_video(
             src, start_s=mulai, end_s=selesai, force_cpu=args.cpu
         )
+        _apply_layout_overrides(
+            layout_plan, info, args.kotak_facecam, args.rasio_bagi, args.mode_isi_pip
+        )
         print(
             f"      Jenis: {layout_plan.content_type} ({layout_plan.confidence:.2f}) | "
             f"{len(layout_plan.scenes)} adegan | {len(layout_plan.camera_path)} titik kamera | "
@@ -164,6 +205,11 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         )
         for rsn in layout_plan.reasons:
             print(f"        - {rsn}")
+        if layout_plan.has_burned_in_text and not args.tanpa_caption:
+            print(
+                "      [peringatan] Video sudah memiliki teks ucapan bawaan; "
+                "sarankan pakai --tanpa-caption atau --posisi-caption atas."
+            )
         if layout_plan.offer_split_screen:
             print("      [saran] Dua pembicara sering bersahutan; coba juga --tata-letak bagi_dua.")
 
@@ -230,6 +276,61 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         print(f"  Proyek tersimpan -> {args.simpan_proyek}")
     if args.simpan_ass and ass_content is not None:
         Path(args.simpan_ass).write_text(ass_content, encoding="utf-8")
+    return 0
+
+
+def _cmd_render_proyek(args: argparse.Namespace) -> int:
+    """Bangun ulang klip langsung dari `proyek.json` tanpa transkripsi & analisis ulang."""
+    t_all = time.perf_counter()
+    proj_path = Path(args.proyek)
+    proj = Project.load(proj_path)
+    info = probe_media(proj.source_path)
+    if not proj.time_map:
+        raise ValueError("proyek.json tidak memiliki time_map untuk dirender.")
+    time_map = TimeMap.from_dict(proj.time_map)
+    transcript = Transcript.from_dict(proj.transcript) if proj.transcript else None
+    layout = args.tata_letak or proj.layout
+    style = args.gaya or proj.caption_style
+    pos_arg = args.posisi_caption or "auto"
+    layout_plan = None
+    if proj.layout_plan is not None:
+        layout_plan, _ = deserialize_plan_full(proj.layout_plan)
+    _apply_layout_overrides(
+        layout_plan, info, args.kotak_facecam, args.rasio_bagi, args.mode_isi_pip
+    )
+
+    cap_y_override: int | None = None
+    if layout == "otomatis" and pos_arg == "auto" and layout_plan is not None:
+        cap_y_override = layout_plan.recommended_caption_y
+        eff_pos = "bawah"
+    else:
+        eff_pos = resolve_caption_position(
+            pos_arg if args.posisi_caption else proj.caption_position, layout=layout
+        )
+
+    ass_content: str | None = None
+    if transcript and transcript.words and not args.tanpa_caption:
+        dst_words = map_words_to_output(transcript.words, time_map)
+        ass_content, _ = build_ass(
+            dst_words, preset_name=style, total_duration_s=time_map.total_duration_s,
+            ycbcr_matrix="TV.709", position=eff_pos, center_y_override=cap_y_override,
+        )
+
+    out_path = Path(args.output) if args.output else Path(proj.output_path or proj_path.with_suffix(".mp4"))  # noqa: E501
+    analysis_start_s = time_map.segments[0].src_start_s if time_map.segments else 0.0
+    print(
+        f"[{APP_NAME}] Merender ulang dari {proj_path.name} "
+        f"(tanpa transkripsi & analisis ulang) -> {out_path}"
+    )
+    res = render_clip(
+        info=info, time_map=time_map, out_path=out_path, ass_content=ass_content,
+        layout=layout, force_cpu=args.cpu, layout_plan=layout_plan,
+        analysis_start_s=analysis_start_s,
+    )
+    print(
+        f"  Selesai dalam {time.perf_counter() - t_all:.2f} s -> {res['output_path']} "
+        f"({res['encoder']}, {res['total_frames']} frame)"
+    )
     return 0
 
 
@@ -316,7 +417,38 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_buat.add_argument("--simpan-proyek", default=None, help="Simpan berkas proyek.json.")
     p_buat.add_argument("--simpan-ass", default=None, help="Simpan berkas .ass hasil.")
+    p_buat.add_argument(
+        "--kotak-facecam", default=None,
+        help="Ubah kotak facecam/avatar manual dalam piksel video asli: x,y,w,h.",
+    )
+    p_buat.add_argument(
+        "--rasio-bagi", type=float, default=None,
+        help="Rasio tinggi panel atas (0,20–0,80) untuk tata letak dua bagian.",
+    )
+    p_buat.add_argument(
+        "--mode-isi-pip", choices=["penuh", "utuh"], default=None,
+        help="Isi layar pada dua bagian: penuh (crop, bawaan gaming) atau utuh (VTuber/layar).",
+    )
     p_buat.set_defaults(func=_cmd_buat)
+
+    p_rp = sub.add_parser(
+        "render-proyek",
+        help="Render ulang klip dari proyek.json yang sudah diedit (tanpa analisis ulang).",
+    )
+    p_rp.add_argument("proyek", help="Path berkas proyek.json.")
+    p_rp.add_argument("-o", "--output", default=None, help="Path berkas MP4 hasil.")
+    p_rp.add_argument("--gaya", default=None, choices=sorted(PRESETS), help="Ganti preset gaya.")
+    p_rp.add_argument("--tata-letak", default=None, choices=LAYOUTS, help="Ganti tata letak.")
+    p_rp.add_argument(
+        "--posisi-caption", default=None,
+        choices=["auto", *sorted(CAPTION_POSITIONS)], help="Ganti posisi caption.",
+    )
+    p_rp.add_argument("--kotak-facecam", default=None, help="Geser kotak facecam/avatar: x,y,w,h.")
+    p_rp.add_argument("--rasio-bagi", type=float, default=None, help="Rasio panel atas 0,20–0,80.")
+    p_rp.add_argument("--mode-isi-pip", choices=["penuh", "utuh"], default=None)
+    p_rp.add_argument("--tanpa-caption", action="store_true")
+    p_rp.add_argument("--cpu", action="store_true")
+    p_rp.set_defaults(func=_cmd_render_proyek)
 
     p_dbg = sub.add_parser(
         "debug-susunan",
