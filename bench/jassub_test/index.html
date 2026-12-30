@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <title>SekaliKlip Fase 0c - Uji JASSUB</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #141824;
+      overflow: hidden;
+    }
+    #stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      background: #141824;
+    }
+    #sub-canvas {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 1920px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="sub-canvas" width="1080" height="1920"></canvas>
+  </div>
+  <script type="module">
+    import JASSUB from '/jassub/jassub.js';
+
+    window.initJassub = async (assText, fontUrls, defaultFont) => {
+      const canvas = document.getElementById('sub-canvas');
+      const jassub = new JASSUB({
+        canvas,
+        subContent: assText,
+        fonts: fontUrls,
+        defaultFont,
+        queryFonts: false,
+        workerUrl: '/jassub/worker/worker.js',
+        wasmUrl: '/jassub/wasm/jassub-worker.wasm',
+        modernWasmUrl: '/jassub/wasm/jassub-worker-modern.wasm',
+        wasmWorkerUrl: '/jassub/wasm/jassub-worker.js',
+        modernWasmWorkerUrl: '/jassub/wasm/jassub-worker-modern.js',
+        prescaleFactor: 1.0,
+        prescaleHeightLimit: 1920,
+        maxRenderHeight: 1920,
+        debug: false,
+      });
+      // Di JASSUB 2.5.41 mode canvas-only, ResizeObserver langsung memanggil this.resize()
+      // (yang memanggil _resizeCanvas(W, H, 0, 0) sehingga rawRender() mengembalikan 0 bitmap).
+      // Hentikan listener + callback yang terlanjur antre sebelum menunggu jassub.ready.
+      jassub._removeListeners();
+      jassub.resize = async () => {};
+      await jassub.ready;
+      await jassub.renderer._wasm.resizeCanvas(1080, 1920, 1080, 1920);
+      window._jassub = jassub;
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        supportsSIMD: !!JASSUB._supportsSIMD,
+      };
+    };
+
+    window.renderFramePng = async (timeSec) => {
+      const jassub = window._jassub;
+      if (!jassub) throw new Error('JASSUB belum siap');
+      const cap = await jassub.renderer._drawCapture(timeSec);
+      if (!cap) throw new Error('_drawCapture mengembalikan undefined');
+      const out = document.createElement('canvas');
+      out.width = cap.width;
+      out.height = cap.height;
+      const ctx = out.getContext('2d');
+      // Komposit di atas latar solid #141824 agar sama persis dengan FFmpeg.
+      ctx.fillStyle = '#141824';
+      ctx.fillRect(0, 0, cap.width, cap.height);
+      const ov = document.createElement('canvas');
+      ov.width = cap.width;
+      ov.height = cap.height;
+      ov.getContext('2d').putImageData(
+        new ImageData(new Uint8ClampedArray(cap.data), cap.width, cap.height),
+        0,
+        0
+      );
+      ctx.drawImage(ov, 0, 0);
+      return out.toDataURL('image/png');
+    };
+  </script>
+</body>
+</html>

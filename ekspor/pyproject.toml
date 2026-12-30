@@ -1,0 +1,21 @@
+[project]
+name = "klip-ekspor"
+version = "0.0.1"
+description = "Lingkungan terpisah untuk mengekspor model PyTorch ke ONNX (tidak dipakai saat aplikasi berjalan)"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "torch>=2.5",
+    "transformers>=4.48",
+    "onnx>=1.17",
+    "onnxscript>=0.2",
+    "numpy>=2.0",
+    "huggingface-hub>=0.28",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
