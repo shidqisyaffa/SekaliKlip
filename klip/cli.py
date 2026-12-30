@@ -10,7 +10,13 @@ from pathlib import Path
 from klip import APP_NAME, __version__
 from klip.align import align_transcript
 from klip.asr import transcribe_video
-from klip.caption import PRESETS, build_ass, map_words_to_output
+from klip.caption import (
+    CAPTION_POSITIONS,
+    PRESETS,
+    build_ass,
+    map_words_to_output,
+    resolve_caption_position,
+)
 from klip.media import UnsupportedMediaError, create_preview_proxy, extract_audio_16k, probe_media
 from klip.proyek import Project, Transcript
 from klip.render import LAYOUTS, render_clip
@@ -108,7 +114,7 @@ def _cmd_buat(args: argparse.Namespace) -> int:
     # 2. Tentukan segmen & TimeMap terkunci ke frame.
     if args.buang_jeda and info.has_audio:
         print("  3/4 Mendeteksi jeda (kata + energi audio) ...")
-        audio_seg, sr = extract_audio_16k(src, start_s=mulai, end_s=selesai)
+        audio_seg, sr = extract_audio_16k(src, start_s=mulai, end_s=selesai, info=info)
         rel_words = (
             [(max(0.0, w.start_s - mulai), max(0.0, w.end_s - mulai)) for w in transcript.words]
             if transcript
@@ -138,6 +144,7 @@ def _cmd_buat(args: argparse.Namespace) -> int:
     )
 
     # 3. Bangun ASS (bila ada kata).
+    eff_pos = resolve_caption_position(args.posisi_caption, layout=args.tata_letak)
     ass_content: str | None = None
     if transcript and transcript.words and not args.tanpa_caption:
         dst_words = map_words_to_output(transcript.words, time_map)
@@ -146,8 +153,12 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             preset_name=args.gaya,
             total_duration_s=time_map.total_duration_s,
             ycbcr_matrix="TV.709",
+            position=eff_pos,
         )
-        print(f"      ASS dibuat: {len(dst_words)} kata dalam {len(groups)} kelompok caption.")
+        print(
+            f"      ASS dibuat: {len(dst_words)} kata dalam {len(groups)} kelompok "
+            f"(posisi={eff_pos})."
+        )
 
     # 4. Render sekali jalan.
     print("  4/4 Render sekali jalan lewat FFmpeg ...")
@@ -173,6 +184,7 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             time_map=time_map.to_dict(),
             transcript=transcript.to_dict() if transcript else None,
             caption_style=args.gaya,
+            caption_position=eff_pos,
             layout=args.tata_letak,
             remove_silence=bool(args.buang_jeda),
             output_path=res["output_path"],
@@ -210,6 +222,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_buat.add_argument(
         "--tata-letak", default="tengah", choices=LAYOUTS, help="Tata letak vertikal 9:16."
     )
+    p_buat.add_argument(
+        "--posisi-caption",
+        default="auto",
+        choices=["auto", *sorted(CAPTION_POSITIONS)],
+        help="Posisi vertikal caption (auto: tengah untuk bagi_dua, bawah untuk lainnya).",
+    )
     p_buat.add_argument("--buang-jeda", action="store_true", help="Buang jeda hening panjang.")
     p_buat.add_argument(
         "--buang-suara-nonkata",
@@ -236,6 +254,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    # Pastikan stdout/stderr selalu UTF-8 saat dialihkan ke berkas atau pipa di Windows.
+    for st in (sys.stdout, sys.stderr):
+        if hasattr(st, "reconfigure"):
+            st.reconfigure(encoding="utf-8", errors="replace")
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

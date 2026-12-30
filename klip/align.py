@@ -12,12 +12,13 @@ import json
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 from pathlib import Path
 
 import numpy as np
 
-from klip.media import extract_audio_16k, force_cpu_requested
+from klip.media import extract_audio_16k, force_cpu_requested, probe_media
 from klip.proyek import Transcript, Word
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -276,40 +277,51 @@ def _create_ort_session(
 
 def _align_worker(
     audio_npy: Path,
+    audio_offset_s: float,
     transcript_json: Path,
     onnx_dir: Path,
     cache_dir: Path,
     force_cpu: bool,
     out_json: Path,
 ) -> int:
+    t_total = time.perf_counter()
     meta = json.loads((onnx_dir / "export_meta.json").read_text(encoding="utf-8"))
     onnx_path = onnx_dir / meta["model_file"]
     vocab = json.loads((onnx_dir / "vocab.json").read_text(encoding="utf-8"))
     audio = np.load(audio_npy)
-    duration_s = float(len(audio) / SAMPLE_RATE)
+    audio_dur_s = float(len(audio) / SAMPLE_RATE)
     tr = Transcript.from_dict(json.loads(transcript_json.read_text(encoding="utf-8")))
 
     all_words = tr.words
     if not all_words:
         out_json.write_text(
-            json.dumps({"transcript": tr.to_dict(), "warning": None}, ensure_ascii=False),
+            json.dumps(
+                {"transcript": tr.to_dict(), "warning": None, "timings_s": {}},
+                ensure_ascii=False,
+            ),
             encoding="utf-8",
         )
         return 0
 
+    t_load0 = time.perf_counter()
     sess, backend, warn = _create_ort_session(onnx_path, force_cpu=force_cpu, cache_dir=cache_dir)
+    ort_load_s = time.perf_counter() - t_load0
     input_name = sess.get_inputs()[0].name
 
-    windows = _build_windows(all_words, duration_s)
+    # Jendela dihitung pada rentang absolut (sumber origin) tapi di-slice relatif ke audio_offset_s.
+    max_abs_s = audio_offset_s + audio_dur_s
+    windows = _build_windows(all_words, max_abs_s)
     aligned_flat: dict[int, Word] = {}
     aligned_count = 0
+    infer_s = 0.0
+    viterbi_s = 0.0
 
     for idxs in windows:
         win_words = [all_words[i] for i in idxs]
-        ws = max(0.0, win_words[0].start_s - PAD_S)
-        we = min(duration_s, win_words[-1].end_s + PAD_S)
-        s0 = max(0, int(ws * SAMPLE_RATE))
-        s1 = min(len(audio), max(s0 + 160, int(we * SAMPLE_RATE)))
+        ws = max(audio_offset_s, win_words[0].start_s - PAD_S)
+        we = min(max_abs_s, win_words[-1].end_s + PAD_S)
+        s0 = max(0, int((ws - audio_offset_s) * SAMPLE_RATE))
+        s1 = min(len(audio), max(s0 + 160, int((we - audio_offset_s) * SAMPLE_RATE)))
         seg = audio[s0:s1]
         if len(seg) > SEQ_LEN:
             seg = seg[:SEQ_LEN]
@@ -324,13 +336,18 @@ def _align_worker(
 
         inp = np.zeros((1, SEQ_LEN), dtype=np.float32)
         inp[0, :valid_len] = seg_norm
+        ti0 = time.perf_counter()
         logits = sess.run(None, {input_name: inp})[0][0]  # [499, 28]
+        infer_s += time.perf_counter() - ti0
+
         n_valid_frames = min(
             logits.shape[0], max(1, round((valid_len / SEQ_LEN) * logits.shape[0]))
         )
         log_probs = _log_softmax(logits[:n_valid_frames])
 
+        tv0 = time.perf_counter()
         out_win = _align_window(log_probs, win_words, ws, valid_dur_s, vocab)
+        viterbi_s += time.perf_counter() - tv0
         for orig_idx, aw in zip(idxs, out_win):
             aligned_flat[orig_idx] = aw
             if aw.source == "wav2vec2":
@@ -351,7 +368,15 @@ def _align_worker(
     assert len(tr.words) == len(all_words), "Jumlah kata berubah setelah penyelarasan!"
     tr.aligned_with = f"wav2vec2-id/{backend} ({aligned_count}/{len(all_words)} kata)"
 
-    payload = {"transcript": tr.to_dict(), "warning": warn}
+    timings = {
+        "audio_read_dur_s": round(audio_dur_s, 3),
+        "ort_load_s": round(ort_load_s, 3),
+        "infer_s": round(infer_s, 3),
+        "viterbi_s": round(viterbi_s, 3),
+        "num_windows": len(windows),
+        "worker_total_s": round(time.perf_counter() - t_total, 3),
+    }
+    payload = {"transcript": tr.to_dict(), "warning": warn, "timings_s": timings}
     out_json.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     del sess
     return 0
@@ -363,8 +388,9 @@ def align_transcript(
     onnx_dir: str | Path | None = None,
     cache_dir: str | Path | None = None,
     force_cpu: bool = False,
-) -> Transcript:
-    """Selaraskan waktu kata transkrip bahasa Indonesia di subproses terpisah."""
+    return_timings: bool = False,
+) -> Transcript | tuple[Transcript, dict]:
+    """Selaraskan waktu kata Indonesia dengan membaca HANYA rentang audio yang diperlukan."""
     odir = Path(onnx_dir) if onnx_dir is not None else DEFAULT_ONNX_DIR
     cdir = Path(cache_dir) if cache_dir is not None else DEFAULT_CACHE_DIR
     if not odir.exists() or not (odir / "export_meta.json").exists():
@@ -372,9 +398,19 @@ def align_transcript(
             f"[peringatan] Model penyelaras wav2vec2 tidak ditemukan di {odir}; "
             "memakai waktu kata bawaan Whisper."
         )
-        return transcript
+        return (transcript, {}) if return_timings else transcript
+    if not transcript.words:
+        return (transcript, {}) if return_timings else transcript
 
-    audio, _sr = extract_audio_16k(src_path)
+    t_all0 = time.perf_counter()
+    info = probe_media(src_path)
+    win_lo = max(0.0, min(w.start_s for w in transcript.words) - PAD_S - 0.5)
+    win_hi = min(info.duration_s, max(w.end_s for w in transcript.words) + PAD_S + 0.5)
+
+    t_aud0 = time.perf_counter()
+    audio, _sr = extract_audio_16k(src_path, start_s=win_lo, end_s=win_hi, info=info)
+    audio_extract_s = time.perf_counter() - t_aud0
+
     with tempfile.TemporaryDirectory(prefix="klip_align_") as td:
         td_p = Path(td)
         audio_npy = td_p / "audio.npy"
@@ -387,6 +423,7 @@ def align_transcript(
             sys.executable, "-m", "klip.align",
             "--worker",
             "--audio", str(audio_npy),
+            "--audio-offset", f"{win_lo:.6f}",
             "--transcript", str(tr_json),
             "--onnx-dir", str(odir),
             "--cache-dir", str(cdir),
@@ -394,9 +431,11 @@ def align_transcript(
         ]
         if force_cpu_requested(force_cpu):
             cmd += ["--cpu"]
+        t_sub0 = time.perf_counter()
         proc = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
         )
+        sub_s = time.perf_counter() - t_sub0
         if proc.returncode != 0:
             raise RuntimeError(
                 f"Subproses penyelaras gagal (exit={proc.returncode}):\n"
@@ -409,13 +448,25 @@ def align_transcript(
     out_tr = Transcript.from_dict(payload["transcript"])
     if len(out_tr.words) != len(transcript.words):
         raise RuntimeError("Kata hilang saat penyelarasan — dibatalkan demi keamanan data.")
+
+    timings = dict(payload.get("timings_s") or {})
+    timings["audio_extract_s"] = round(audio_extract_s, 3)
+    timings["subprocess_s"] = round(sub_s, 3)
+    timings["total_s"] = round(time.perf_counter() - t_all0, 3)
+    timings["range_s"] = [round(win_lo, 3), round(win_hi, 3)]
+    if return_timings:
+        return out_tr, timings
     return out_tr
 
 
 def main() -> int:
+    for st in (sys.stdout, sys.stderr):
+        if hasattr(st, "reconfigure"):
+            st.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--audio", type=Path, required=True)
+    parser.add_argument("--audio-offset", type=float, default=0.0)
     parser.add_argument("--transcript", type=Path, required=True)
     parser.add_argument("--onnx-dir", type=Path, required=True)
     parser.add_argument("--cache-dir", type=Path, required=True)
@@ -424,7 +475,13 @@ def main() -> int:
     args = parser.parse_args()
     if args.worker:
         return _align_worker(
-            args.audio, args.transcript, args.onnx_dir, args.cache_dir, args.cpu, args.out
+            args.audio,
+            args.audio_offset,
+            args.transcript,
+            args.onnx_dir,
+            args.cache_dir,
+            args.cpu,
+            args.out,
         )
     return 1
 

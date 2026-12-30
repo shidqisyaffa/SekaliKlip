@@ -20,6 +20,18 @@ class UnsupportedMediaError(ValueError):
     """Dilemparkan ketika berkas media tidak didukung atau rusak (pesan bahasa Indonesia)."""
 
 
+STD_OUTPUT_FPS: tuple[Fraction, ...] = (
+    Fraction(24000, 1001),
+    Fraction(24, 1),
+    Fraction(25, 1),
+    Fraction(30000, 1001),
+    Fraction(30, 1),
+    Fraction(50, 1),
+    Fraction(60000, 1001),
+    Fraction(60, 1),
+)
+
+
 @dataclass(frozen=True)
 class MediaInfo:
     path: str
@@ -44,6 +56,11 @@ class MediaInfo:
     audio_sample_rate: int | None
     audio_channels: int | None
     size_bytes: int
+    sar_num: int = 1
+    sar_den: int = 1
+    video_start_s: float = 0.0
+    audio_start_s: float = 0.0
+    media_origin_s: float = 0.0
 
     @property
     def is_vertical(self) -> bool:
@@ -51,23 +68,13 @@ class MediaInfo:
 
     @property
     def output_fps(self) -> Fraction:
-        """Tentukan FPS keluaran CFR baku dari karakteristik sumber."""
+        """Pilih FPS baku terdekat dari 23,976 / 24 / 25 / 29,97 / 30 / 50 / 59,94 / 60."""
         try:
             avg = parse_fps(self.avg_fps)
         except Exception:
             avg = Fraction(30, 1)
         f = float(avg)
-        if f >= 55.0:
-            return Fraction(60, 1)
-        if abs(f - 29.97) < 0.05:
-            return Fraction(30000, 1001)
-        if abs(f - 59.94) < 0.08:
-            return Fraction(60000, 1001)
-        if f >= 45.0:
-            return Fraction(50, 1)
-        if f <= 26.0 and f >= 22.0:
-            return Fraction(24, 1) if abs(f - 24.0) < 0.2 else Fraction(25, 1)
-        return Fraction(30, 1)
+        return min(STD_OUTPUT_FPS, key=lambda std: abs(float(std) - f))
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -90,6 +97,54 @@ def _parse_rotation(video_stream: dict) -> int:
         except ValueError:
             pass
     return 0
+
+
+def _parse_sar(video_stream: dict) -> tuple[int, int]:
+    raw = str(video_stream.get("sample_aspect_ratio") or "").strip()
+    if not raw or raw in ("N/A", "0:1", "0:0"):
+        return 1, 1
+    sep = ":" if ":" in raw else ("/" if "/" in raw else None)
+    if sep is None:
+        return 1, 1
+    try:
+        n_s, d_s = raw.split(sep, 1)
+        n, d = int(n_s), int(d_s)
+        if n > 0 and d > 0:
+            return n, d
+    except ValueError:
+        pass
+    return 1, 1
+
+
+def _parse_stream_duration(stream: dict | None) -> float | None:
+    if not stream:
+        return None
+    raw = stream.get("duration")
+    if raw is not None:
+        try:
+            return float(raw)
+        except ValueError:
+            pass
+    tag_dur = (stream.get("tags") or {}).get("DURATION")
+    if tag_dur and ":" in str(tag_dur):
+        try:
+            h, m, s = str(tag_dur).split(":")
+            return float(h) * 3600 + float(m) * 60 + float(s)
+        except ValueError:
+            pass
+    return None
+
+
+def _parse_start_time(stream: dict | None, fallback: float = 0.0) -> float:
+    if not stream:
+        return fallback
+    raw = stream.get("start_time")
+    if raw is None or str(raw).strip() in ("", "N/A"):
+        return fallback
+    try:
+        return float(raw)
+    except ValueError:
+        return fallback
 
 
 def _ratio_to_float(val: str | None) -> float:
@@ -172,24 +227,37 @@ def probe_media(path: str | Path) -> MediaInfo:
             f"Resolusi video tidak valid ({width}x{height}) pada {p.name}"
         )
 
-    # Durasi terbaik: stream video -> format -> tag DURATION.
-    dur_raw = v_stream.get("duration") or fmt.get("duration")
-    if dur_raw is None:
-        tag_dur = (v_stream.get("tags") or {}).get("DURATION")
-        if tag_dur and ":" in str(tag_dur):
-            h, m, s = str(tag_dur).split(":")
-            dur_raw = float(h) * 3600 + float(m) * 60 + float(s)
-    duration_s = float(dur_raw) if dur_raw is not None else 0.0
+    # Hitung titik awal & durasi absolut berdasarkan kontainer agar jeda awal A/V terjaga.
+    a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
+    fmt_start = _parse_start_time(fmt, 0.0)
+    v_start = _parse_start_time(v_stream, fmt_start)
+    a_start = _parse_start_time(a_stream, v_start) if a_stream is not None else v_start
+    media_origin_s = min(v_start, a_start) if a_stream is not None else v_start
+
+    v_dur = _parse_stream_duration(v_stream)
+    a_dur = _parse_stream_duration(a_stream) if a_stream is not None else None
+    fmt_dur = _parse_stream_duration(fmt)
+    end_candidates = []
+    if v_dur is not None:
+        end_candidates.append(v_start + v_dur)
+    if a_dur is not None:
+        end_candidates.append(a_start + a_dur)
+    if fmt_dur is not None:
+        end_candidates.append(fmt_start + fmt_dur)
+    duration_s = (max(end_candidates) - media_origin_s) if end_candidates else 0.0
     if duration_s <= 0.1:
         raise UnsupportedMediaError(
             f"Durasi video tidak valid ({duration_s:.3f} s) pada {p.name}"
         )
 
+    sar_num, sar_den = _parse_sar(v_stream)
     rot = _parse_rotation(v_stream)
+    par_w = max(2, int(round(width * sar_num / sar_den)) & ~1)
+    par_h = max(2, height & ~1)
     if rot in (90, 270):
-        disp_w, disp_h = height, width
+        disp_w, disp_h = par_h, par_w
     else:
-        disp_w, disp_h = width, height
+        disp_w, disp_h = par_w, par_h
 
     pix_fmt = str(v_stream.get("pix_fmt") or "")
     color_trc = v_stream.get("color_transfer")
@@ -208,7 +276,6 @@ def probe_media(path: str | Path) -> MediaInfo:
     avg_f = _ratio_to_float(avg_fps_s)
     is_vfr = r_f > 0 and avg_f > 0 and abs(r_f - avg_f) / max(r_f, avg_f) > 0.03
 
-    a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
     return MediaInfo(
         path=str(p.resolve()),
         container=str(fmt.get("format_name") or ""),
@@ -236,6 +303,11 @@ def probe_media(path: str | Path) -> MediaInfo:
         ),
         audio_channels=int(a_stream["channels"]) if a_stream and a_stream.get("channels") else None,
         size_bytes=p.stat().st_size,
+        sar_num=sar_num,
+        sar_den=sar_den,
+        video_start_s=v_start,
+        audio_start_s=a_start,
+        media_origin_s=media_origin_s,
     )
 
 
@@ -283,12 +355,21 @@ def hdr_to_sdr_filter(info: MediaInfo) -> str:
     return "format=yuv420p"
 
 
+def square_pixel_filter(info: MediaInfo) -> str:
+    """Normalisasi piksel non-persegi (SAR != 1:1) ke SAR 1:1 dengan dimensi tampilan tepat."""
+    if info.sar_num != info.sar_den:
+        w = max(2, info.display_width & ~1)
+        h = max(2, info.display_height & ~1)
+        return f"scale={w}:{h}:flags=bicubic,setsar=1"
+    return "setsar=1"
+
+
 def create_preview_proxy(
     info: MediaInfo,
     out_path: str | Path,
     force_cpu: bool = False,
 ) -> Path:
-    """Buat salinan preview 540p dengan keyframe tiap 1 detik (bukan sumber render akhir)."""
+    """Buat salinan preview 540p SAR 1:1 dengan keyframe tiap 1 detik (bukan sumber render)."""
     dst = Path(out_path)
     dst.parent.mkdir(parents=True, exist_ok=True)
 
@@ -302,7 +383,9 @@ def create_preview_proxy(
     tm = hdr_to_sdr_filter(info)
     if tm:
         vf_parts.append(tm)
+    vf_parts.append(square_pixel_filter(info))
     vf_parts.append(scale_f)
+    vf_parts.append("setsar=1")
     vf_parts.append("format=yuv420p")
     vf = ",".join(vf_parts)
 
@@ -343,8 +426,13 @@ def extract_audio_16k(
     out_wav: str | Path | None = None,
     start_s: float | None = None,
     end_s: float | None = None,
+    info: MediaInfo | None = None,
 ) -> tuple[np.ndarray, int]:
-    """Ekstrak audio 16 kHz mono float32 lewat FFmpeg + soundfile (aman dari bug PyAV 19)."""
+    """Ekstrak audio 16 kHz mono float32 sejajar dengan titik nol kontainer (`media_origin_s`).
+
+    Jika aliran audio di sumber mulai terlambat (mis. `audio_start_s = 0.73`), bagian awal diisi
+    hening agar ASR, penyelaras, VAD, dan render memakai garis waktu yang persis sama.
+    """
     cleanup = False
     if out_wav is None:
         fd, tmp_name = tempfile.mkstemp(prefix="klip_audio_", suffix=".wav")
@@ -355,16 +443,35 @@ def extract_audio_16k(
         wav_path = Path(out_wav)
         wav_path.parent.mkdir(parents=True, exist_ok=True)
 
+    if info is None:
+        info = probe_media(src_path)
+    req_start_rel = max(0.0, float(start_s or 0.0))
+    req_end_rel = float(end_s) if end_s is not None else info.duration_s
+    abs_start = info.media_origin_s + req_start_rel
+    abs_end = info.media_origin_s + max(req_start_rel, req_end_rel)
+
+    # Jika permintaan berada seluruhnya di dalam jeda awal sebelum audio mulai.
+    if abs_end <= info.audio_start_s + 1e-6:
+        n_zeros = max(0, round((abs_end - abs_start) * 16000))
+        arr = np.zeros(n_zeros, dtype=np.float32)
+        if not cleanup:
+            sf.write(str(wav_path), arr, 16000)
+        return arr, 16000
+
+    lead_pad_s = max(0.0, info.audio_start_s - abs_start)
+    trim_start_abs = max(abs_start, info.audio_start_s)
+
     try:
-        cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error"]
-        if start_s is not None and start_s > 0:
-            cmd += ["-ss", f"{start_s:.6f}"]
+        cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-copyts"]
+        if trim_start_abs - info.audio_start_s > 0.5:
+            cmd += ["-ss", f"{max(info.media_origin_s, trim_start_abs - 0.5):.6f}"]
         cmd += ["-i", str(src_path)]
-        if end_s is not None:
-            dur = end_s - (start_s or 0.0)
-            if dur > 0:
-                cmd += ["-t", f"{dur:.6f}"]
-        cmd += ["-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", str(wav_path)]
+        af = f"atrim=start={trim_start_abs:.6f}:end={abs_end:.6f},asetpts=PTS-STARTPTS"
+        cmd += [
+            "-vn", "-af", af,
+            "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le",
+            str(wav_path),
+        ]
         res = subprocess.run(
             cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
         )
@@ -373,6 +480,11 @@ def extract_audio_16k(
         audio, sr = sf.read(str(wav_path), dtype="float32", always_2d=False)
         if audio.ndim > 1:
             audio = audio.mean(axis=1)
+        if lead_pad_s > 1e-5:
+            pad_n = round(lead_pad_s * int(sr))
+            audio = np.concatenate([np.zeros(pad_n, dtype=np.float32), audio])
+            if not cleanup:
+                sf.write(str(wav_path), audio, int(sr))
         return np.ascontiguousarray(audio, dtype=np.float32), int(sr)
     finally:
         if cleanup and wav_path.exists():

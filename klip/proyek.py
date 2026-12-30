@@ -74,6 +74,7 @@ class Project:
     time_map: dict | None
     transcript: dict | None
     caption_style: str = "tegas"
+    caption_position: str = "bawah"
     layout: str = "tengah"
     remove_silence: bool = False
     output_path: str | None = None

@@ -215,6 +215,9 @@ def rebuild_segments_from_words(words: list[Word], duration_s: float) -> list[Tr
 
 
 def main() -> int:
+    for st in (sys.stdout, sys.stderr):
+        if hasattr(st, "reconfigure"):
+            st.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser()
     parser.add_argument("--worker", action="store_true")
     parser.add_argument("--audio", type=Path, required=True)

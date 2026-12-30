@@ -18,7 +18,7 @@ import tempfile
 from pathlib import Path
 
 from klip.caption import FONTS_DIR, OUT_H, OUT_W
-from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter
+from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter, square_pixel_filter
 from klip.timemap import TimeMap
 
 LAYOUTS = ("tengah", "blur", "hitam", "bagi_dua")
@@ -145,19 +145,23 @@ def render_clip(
         concat_labels: list[str] = []
 
         tm_filter = hdr_to_sdr_filter(info)
-        pre_norm = f"{tm_filter}," if tm_filter else ""
+        sq_filter = square_pixel_filter(info)
+        pre_norm = f"{tm_filter},{sq_filter}," if tm_filter else f"{sq_filter},"
         fade_s = max(0.0, fade_ms / 1000.0)
 
         for grp in groups:
+            grp_abs_start = info.media_origin_s + grp.seek_start_s
+            grp_abs_end = info.media_origin_s + grp.segments[-1].src_end_s
+            # Gunakan -copyts agar PTS asli kontainer (termasuk jeda awal audio/video) terjaga.
+            input_args += ["-copyts"]
             if effective_nvdec:
                 input_args += ["-hwaccel", "cuda"]
-            if grp.seek_start_s > 0.0:
-                input_args += ["-ss", f"{grp.seek_start_s:.6f}"]
-            # Beri margin baca di ujung kelompok agar segmen terakhir tidak kurang 1 frame.
-            read_dur = min(
-                max(0.05, grp.read_duration_s + 0.5),
-                max(0.05, info.duration_s - grp.seek_start_s + 0.25),
-            )
+            seek_hint = 0.0
+            if grp_abs_start - info.media_origin_s > 0.75:
+                # Seek sedikit lebih awal agar keyframe sebelum batas segmen ikut terbaca.
+                seek_hint = max(info.media_origin_s, grp_abs_start - 0.5)
+                input_args += ["-ss", f"{seek_hint:.6f}"]
+            read_dur = max(0.1, (grp_abs_end - seek_hint) + 1.0)
             input_args += ["-t", f"{read_dur:.6f}", "-i", info.path]
 
             k = len(grp.segments)
@@ -174,14 +178,25 @@ def render_clip(
                     a_labels = []
 
             for j, seg in enumerate(grp.segments):
-                rel_s = max(0.0, seg.src_start_s - grp.seek_start_s)
-                rel_e = rel_s + seg.duration_s
+                s_abs = info.media_origin_s + seg.src_start_s
+                e_abs = info.media_origin_s + seg.src_end_s
                 v_out = f"[v{seg.index}]"
+
+                # Jika stream video mulai terlambat dibanding s_abs, tahan frame pertama.
+                v_pad_s = max(0.0, info.video_start_s - s_abs)
+                if v_pad_s > 1e-4:
+                    v_trim_start = info.video_start_s
+                    v_lead = f"tpad=start_duration={v_pad_s:.6f}:start_mode=clone,"
+                else:
+                    v_trim_start = s_abs
+                    v_lead = ""
+                v_trim_end = max(v_trim_start + 0.05, e_abs + 0.25)
+
                 # Kunci durasi video tepat ke integer `seg.frame_count` frame pada FPS keluaran.
-                # `tpad` ringan di akhir melindungi jika sumber berhenti beberapa ms lebih awal.
                 filter_parts.append(
                     f"{v_labels[j]}{pre_norm}"
-                    f"trim=start={rel_s:.6f}:end={rel_e + 0.25:.6f},setpts=PTS-STARTPTS,"
+                    f"trim=start={v_trim_start:.6f}:end={v_trim_end:.6f},setpts=PTS-STARTPTS,"
+                    f"{v_lead}"
                     f"fps={fps_str},"
                     f"tpad=stop_mode=clone:stop=2,"
                     f"trim=end_frame={seg.frame_count},setpts=PTS-STARTPTS{v_out}"
@@ -198,11 +213,25 @@ def render_clip(
                             f",afade=t=in:st=0:d={fd:.6f}"
                             f",afade=t=out:st={st_out:.6f}:d={fd:.6f}"
                         )
+                    # Jika stream audio mulai terlambat dibanding s_abs, sisipkan hening presisi.
+                    a_pad_s = max(0.0, info.audio_start_s - s_abs)
+                    if a_pad_s > 1e-4:
+                        a_pad_samp = round(a_pad_s * sample_rate)
+                        a_trim = (
+                            f"atrim=start={info.audio_start_s:.6f},asetpts=PTS-STARTPTS,"
+                            f"aresample={sample_rate},"
+                            f"aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                            f"adelay=delays={a_pad_samp}S:all=1,"
+                        )
+                    else:
+                        a_trim = (
+                            f"atrim=start={s_abs:.6f},asetpts=PTS-STARTPTS,"
+                            f"aresample={sample_rate},"
+                            f"aformat=sample_fmts=fltp:channel_layouts=stereo,"
+                        )
                     # Jumlah sampel kumulatif tepat mencegah pergeseran AV menumpuk.
                     filter_parts.append(
-                        f"{a_labels[j]}aresample={sample_rate},"
-                        f"aformat=sample_fmts=fltp:channel_layouts=stereo,"
-                        f"atrim=start={rel_s:.6f},asetpts=PTS-STARTPTS,"
+                        f"{a_labels[j]}{a_trim}"
                         f"apad=whole_len={nsamp},"
                         f"atrim=end_sample={nsamp},asetpts=PTS-STARTPTS"
                         f"{fade_chain}{a_out}"
@@ -228,16 +257,16 @@ def render_clip(
         if ass_file is not None:
             ass_esc = _ff_escape(ass_file)
             fdir_esc = _ff_escape(fonts_tmp)
-            # Tag warna BT.709 eksplisit sebelum libass agar putih/hitam/kuning akurat di MP4.
+            # Tag warna BT.709 & SAR 1:1 eksplisit sebelum libass agar warna dan rasio akurat.
             filter_parts.append(
                 f"[vl]scale=in_color_matrix=auto:out_color_matrix=bt709:out_range=tv,"
-                f"format=yuv420p,"
+                f"setsar=1,format=yuv420p,"
                 f"ass=filename='{ass_esc}':fontsdir='{fdir_esc}'[vout]"
             )
         else:
             filter_parts.append(
                 "[vl]scale=in_color_matrix=auto:out_color_matrix=bt709:out_range=tv,"
-                "format=yuv420p[vout]"
+                "setsar=1,format=yuv420p[vout]"
             )
 
         fc_path = td_p / "filter.fc.txt"
