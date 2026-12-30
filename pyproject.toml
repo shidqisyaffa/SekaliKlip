@@ -1,6 +1,6 @@
 [project]
 name = "klip"
-version = "0.0.1"
+version = "0.1.0"
 description = "Pembuat klip pendek vertikal otomatis dengan caption bergerak (SekaliKlip)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
@@ -15,6 +15,9 @@ dependencies = [
     "pytest>=8.3",
     "ruff>=0.9",
 ]
+
+[project.scripts]
+klip = "klip.cli:main"
 
 [project.optional-dependencies]
 bench-browser = [
