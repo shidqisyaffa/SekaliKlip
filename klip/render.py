@@ -11,6 +11,7 @@ Prinsip:
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -153,15 +154,17 @@ def render_clip(
             grp_abs_start = info.media_origin_s + grp.seek_start_s
             grp_abs_end = info.media_origin_s + grp.segments[-1].src_end_s
             # Gunakan -copyts agar PTS asli kontainer (termasuk jeda awal audio/video) terjaga.
+            # Penting: `-ss` sebelum `-i` selalu ditambahkan `format.start_time` oleh FFmpeg,
+            # jadi kurangi `info.format_start_s` terlebih dahulu agar tidak terhitung dua kali.
+            # Mundur 8 s agar selalu mendarat <= keyframe pada GOP 1-5 s (termasuk .ts).
             input_args += ["-copyts"]
             if effective_nvdec:
                 input_args += ["-hwaccel", "cuda"]
-            seek_hint = 0.0
-            if grp_abs_start - info.media_origin_s > 0.75:
-                # Seek sedikit lebih awal agar keyframe sebelum batas segmen ikut terbaca.
-                seek_hint = max(info.media_origin_s, grp_abs_start - 0.5)
-                input_args += ["-ss", f"{seek_hint:.6f}"]
-            read_dur = max(0.1, (grp_abs_end - seek_hint) + 1.0)
+            seek_rel = max(0.0, (grp_abs_start - 8.0) - info.format_start_s)
+            if seek_rel > 0.01:
+                input_args += ["-ss", f"{seek_rel:.6f}"]
+            seek_abs_est = info.format_start_s + seek_rel
+            read_dur = max(1.0, (grp_abs_end - seek_abs_est) + 12.0)
             input_args += ["-t", f"{read_dur:.6f}", "-i", info.path]
 
             k = len(grp.segments)
@@ -314,13 +317,54 @@ def render_clip(
                 f"Render FFmpeg gagal (exit={res.returncode}):\n{res.stderr.strip()[-2000:]}"
             )
 
+    actual_frames = _probe_output_frame_count(dst)
+    if actual_frames != time_map.total_frames:
+        dst.unlink(missing_ok=True)
+        raise RuntimeError(
+            f"Jumlah frame hasil ({actual_frames}) tidak sama dengan rencana "
+            f"({time_map.total_frames}). Berkas hasil yang rusak telah dihapus."
+        )
+
     return {
         "output_path": str(dst.resolve()),
         "encoder": "h264_nvenc" if use_nvenc else "libx264",
         "nvdec": effective_nvdec,
         "num_inputs": len(groups),
         "num_segments": n_segs,
-        "total_frames": time_map.total_frames,
+        "total_frames": actual_frames,
         "expected_duration_s": round(time_map.total_duration_s, 6),
         "layout": layout,
     }
+
+
+def _probe_output_frame_count(mp4_path: Path) -> int:
+    """Baca jumlah frame aktual dari berkas MP4 hasil (fallback ke `-count_frames`)."""
+    probe = subprocess.run(
+        [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-show_entries", "stream=nb_frames", "-of", "json", str(mp4_path),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if probe.returncode == 0:
+        streams = json.loads(probe.stdout).get("streams") or []
+        nb = streams[0].get("nb_frames") if streams else None
+        if nb is not None and str(nb).isdigit():
+            return int(nb)
+    slow = subprocess.run(
+        [
+            "ffprobe", "-v", "error", "-select_streams", "v:0",
+            "-count_frames", "-show_entries", "stream=nb_read_frames",
+            "-of", "json", str(mp4_path),
+        ],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=True,
+    )
+    streams = json.loads(slow.stdout).get("streams") or []
+    return int(streams[0].get("nb_read_frames") or 0) if streams else 0

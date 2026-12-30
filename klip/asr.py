@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -36,6 +37,32 @@ def _register_nvidia_dlls() -> None:
     for b in bins:
         os.add_dll_directory(b)
     os.environ["PATH"] = os.pathsep.join(bins) + os.pathsep + os.environ.get("PATH", "")
+
+
+_CJK_RE = re.compile(
+    r"[\u3000-\u303f\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uff00-\uffef]"
+)
+
+
+def _should_merge_whisper_token(prev_text: str, raw_word: str) -> bool:
+    """Satukan sub-token Latin/tanda hubung Whisper yang tidak diawali spasi.
+
+    Whisper menandai awal kata Latin baru dengan spasi di depan `w.word`; misalnya
+    `'V'`, `'T'`, `'uber'` (tanpa spasi) harus menjadi `'VTuber'`, sedangkan `' top'`,
+    `' tier'` tetap terpisah. Token Jepang tidak digabung di sini karena ditangani BudouX.
+    """
+    if not prev_text or not raw_word or raw_word[0].isspace():
+        return False
+    wtxt = raw_word.strip()
+    if not wtxt:
+        return False
+    if _CJK_RE.search(prev_text) or _CJK_RE.search(wtxt):
+        return False
+    if wtxt[0] in "-–—.,!?;:)'\"%/":
+        return True
+    if prev_text[-1] in ".!?" or wtxt[0] in "([{\"'`":
+        return False
+    return True
 
 
 def _transcribe_worker(
@@ -74,20 +101,28 @@ def _transcribe_worker(
         )
         segs_out = []
         for s in segs_iter:
-            words_out = []
+            words_out: list[dict] = []
             for w in (s.words or []):
-                wtxt = w.word.strip()
+                raw_word = w.word or ""
+                wtxt = raw_word.strip()
                 if not wtxt:
                     continue
                 ws = max(0.0, float(w.start))
                 we = max(ws, min(duration_s, float(w.end)))
-                words_out.append({
-                    "text": wtxt,
-                    "start_s": round(ws, 4),
-                    "end_s": round(we, 4),
-                    "prob": round(float(getattr(w, "probability", 1.0)), 4),
-                    "source": "whisper",
-                })
+                prob = round(float(getattr(w, "probability", 1.0)), 4)
+                if words_out and _should_merge_whisper_token(words_out[-1]["text"], raw_word):
+                    prev = words_out[-1]
+                    prev["text"] += wtxt
+                    prev["end_s"] = round(max(prev["end_s"], we), 4)
+                    prev["prob"] = min(prev["prob"], prob)
+                else:
+                    words_out.append({
+                        "text": wtxt,
+                        "start_s": round(ws, 4),
+                        "end_s": round(we, 4),
+                        "prob": prob,
+                        "source": "whisper",
+                    })
             segs_out.append({
                 "start_s": round(max(0.0, float(s.start)), 4),
                 "end_s": round(max(float(s.start), min(duration_s, float(s.end))), 4),

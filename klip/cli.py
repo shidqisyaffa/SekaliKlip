@@ -71,11 +71,16 @@ def _cmd_buat(args: argparse.Namespace) -> int:
     out_path = Path(args.output) if args.output else src.with_name(f"{src.stem}_klip.mp4")
 
     mulai = max(0.0, float(args.mulai)) if args.mulai is not None else 0.0
-    selesai = (
-        min(info.duration_s, float(args.selesai))
-        if args.selesai is not None
-        else info.duration_s
-    )
+    if args.selesai is not None:
+        req_selesai = float(args.selesai)
+        if req_selesai > info.duration_s + 0.01:
+            print(
+                f"[peringatan] --selesai {req_selesai:.2f} s melebihi akhir gambar "
+                f"({info.duration_s:.2f} s); dipotong ke akhir gambar."
+            )
+        selesai = min(info.duration_s, req_selesai)
+    else:
+        selesai = info.duration_s
     if selesai <= mulai + 0.05:
         raise UnsupportedMediaError(
             f"Rentang waktu tidak valid: mulai={mulai:.2f} s, selesai={selesai:.2f} s"

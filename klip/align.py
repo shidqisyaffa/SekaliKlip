@@ -239,15 +239,64 @@ def _align_window(
     return results
 
 
+# Dari reports/fase1c_align_ep_context.json: pada 1 jendela CPU 2,77s < EPCtx 3,22s.
+CPU_ONLY_MAX_WINDOWS = 1
+
+
+def _build_and_load_ep_ctx_session(
+    ort,
+    devices,
+    onnx_path: Path,
+    ep_ctx_dir: Path,
+) -> tuple[object, str]:
+    """Muat `wav2vec2_ctx.onnx` pra-kompilasi; bangun sekali bila belum ada atau usang."""
+    ep_ctx_dir.mkdir(parents=True, exist_ok=True)
+    ctx_path = ep_ctx_dir / "wav2vec2_ctx.onnx"
+    meta_path = ep_ctx_dir / "source_meta.json"
+    expected_meta = {"name": onnx_path.name, "size": onnx_path.stat().st_size}
+
+    cache_valid = ctx_path.exists() and meta_path.exists()
+    if cache_valid:
+        try:
+            cache_valid = json.loads(meta_path.read_text(encoding="utf-8")) == expected_meta
+        except Exception:
+            cache_valid = False
+
+    if cache_valid:
+        so = ort.SessionOptions()
+        so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+        so.add_provider_for_devices(devices, {})
+        sess = ort.InferenceSession(str(ctx_path), sess_options=so)
+        return sess, "TensorRT-RTX-EPCtx"
+
+    # Bersihkan cache usang lalu kompilasi konteks EP sekali saja.
+    for old in ep_ctx_dir.iterdir():
+        if old.is_file():
+            old.unlink(missing_ok=True)
+    so = ort.SessionOptions()
+    so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+    so.add_session_config_entry("ep.context_enable", "1")
+    so.add_session_config_entry("ep.context_file_path", str(ctx_path))
+    so.add_session_config_entry("ep.context_embed_mode", "0")
+    so.add_provider_for_devices(devices, {})
+    sess = ort.InferenceSession(str(onnx_path), sess_options=so)
+    if ctx_path.exists():
+        meta_path.write_text(json.dumps(expected_meta), encoding="utf-8")
+    return sess, "TensorRT-RTX-EPCtx"
+
+
 def _create_ort_session(
-    onnx_path: Path, force_cpu: bool, cache_dir: Path
+    onnx_path: Path,
+    force_cpu: bool,
+    cache_dir: Path,
+    prefer_cpu: bool = False,
 ) -> tuple[object, str, str | None]:
     import onnxruntime as ort
 
     so = ort.SessionOptions()
     so.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
 
-    if not force_cpu_requested(force_cpu):
+    if not force_cpu_requested(force_cpu) and not prefer_cpu:
         try:
             import onnxruntime_ep_nv_tensorrt_rtx as trt_ep
 
@@ -259,13 +308,30 @@ def _create_ort_session(
                     raise
             devices = [d for d in ort.get_ep_devices() if d.ep_name == ep_name]
             if devices:
-                cache_dir.mkdir(parents=True, exist_ok=True)
-                so.add_provider_for_devices(devices, {"nv_runtime_cache_path": str(cache_dir)})
-                sess = ort.InferenceSession(str(onnx_path), sess_options=so)
-                return sess, "TensorRT-RTX", None
+                ep_ctx_dir = cache_dir / "ep_ctx"
+                try:
+                    sess, label = _build_and_load_ep_ctx_session(
+                        ort, devices, onnx_path, ep_ctx_dir
+                    )
+                    return sess, label, None
+                except Exception:
+                    # Fallback ke cache runtime TensorRT biasa bila EP context gagal dimuat.
+                    for old in ep_ctx_dir.glob("*"):
+                        if old.is_file():
+                            old.unlink(missing_ok=True)
+                    cache_dir.mkdir(parents=True, exist_ok=True)
+                    so_fb = ort.SessionOptions()
+                    so_fb.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
+                    so_fb.add_provider_for_devices(
+                        devices, {"nv_runtime_cache_path": str(cache_dir)}
+                    )
+                    sess = ort.InferenceSession(str(onnx_path), sess_options=so_fb)
+                    return sess, "TensorRT-RTX", None
             warn = "Perangkat TensorRT RTX tidak ditemukan; penyelaras beralih ke CPU."
         except Exception as exc:
             warn = f"TensorRT RTX gagal dipakai untuk penyelaras ({exc}); beralih ke CPU."
+    elif prefer_cpu:
+        warn = None
     else:
         warn = "Mode CPU dipakai untuk penyelaras wav2vec2."
 
@@ -303,14 +369,17 @@ def _align_worker(
         )
         return 0
 
-    t_load0 = time.perf_counter()
-    sess, backend, warn = _create_ort_session(onnx_path, force_cpu=force_cpu, cache_dir=cache_dir)
-    ort_load_s = time.perf_counter() - t_load0
-    input_name = sess.get_inputs()[0].name
-
     # Jendela dihitung pada rentang absolut (sumber origin) tapi di-slice relatif ke audio_offset_s.
     max_abs_s = audio_offset_s + audio_dur_s
     windows = _build_windows(all_words, max_abs_s)
+    prefer_cpu = len(windows) <= CPU_ONLY_MAX_WINDOWS
+
+    t_load0 = time.perf_counter()
+    sess, backend, warn = _create_ort_session(
+        onnx_path, force_cpu=force_cpu, cache_dir=cache_dir, prefer_cpu=prefer_cpu
+    )
+    ort_load_s = time.perf_counter() - t_load0
+    input_name = sess.get_inputs()[0].name
     aligned_flat: dict[int, Word] = {}
     aligned_count = 0
     infer_s = 0.0

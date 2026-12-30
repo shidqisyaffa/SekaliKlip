@@ -61,6 +61,7 @@ class MediaInfo:
     video_start_s: float = 0.0
     audio_start_s: float = 0.0
     media_origin_s: float = 0.0
+    format_start_s: float = 0.0
 
     @property
     def is_vertical(self) -> bool:
@@ -116,20 +117,30 @@ def _parse_sar(video_stream: dict) -> tuple[int, int]:
     return 1, 1
 
 
-def _parse_stream_duration(stream: dict | None) -> float | None:
+def _parse_stream_end(
+    stream: dict | None,
+    stream_start_s: float,
+    is_matroska: bool,
+) -> float | None:
+    """Hitung waktu akhir absolut aliran.
+
+    Pada kontainer Matroska/WebM, `tags.DURATION` menyimpan waktu akhir (bukan lama),
+    sehingga tidak boleh dijumlahkan lagi dengan `start_time`.
+    """
     if not stream:
         return None
     raw = stream.get("duration")
-    if raw is not None:
+    if raw is not None and str(raw).strip() not in ("", "N/A"):
         try:
-            return float(raw)
+            return stream_start_s + float(raw)
         except ValueError:
             pass
     tag_dur = (stream.get("tags") or {}).get("DURATION")
     if tag_dur and ":" in str(tag_dur):
         try:
             h, m, s = str(tag_dur).split(":")
-            return float(h) * 3600 + float(m) * 60 + float(s)
+            parsed = float(h) * 3600 + float(m) * 60 + float(s)
+            return parsed if is_matroska else (stream_start_s + parsed)
         except ValueError:
             pass
     return None
@@ -227,24 +238,26 @@ def probe_media(path: str | Path) -> MediaInfo:
             f"Resolusi video tidak valid ({width}x{height}) pada {p.name}"
         )
 
-    # Hitung titik awal & durasi absolut berdasarkan kontainer agar jeda awal A/V terjaga.
+    # Hitung titik awal & durasi absolut. Akhir klip bawaan adalah akhir gambar,
+    # bukan akhir audio bila audio lebih panjang dari video.
+    fmt_name = str(fmt.get("format_name") or "").lower()
+    is_matroska = "matroska" in fmt_name or "webm" in fmt_name
     a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
     fmt_start = _parse_start_time(fmt, 0.0)
     v_start = _parse_start_time(v_stream, fmt_start)
     a_start = _parse_start_time(a_stream, v_start) if a_stream is not None else v_start
     media_origin_s = min(v_start, a_start) if a_stream is not None else v_start
 
-    v_dur = _parse_stream_duration(v_stream)
-    a_dur = _parse_stream_duration(a_stream) if a_stream is not None else None
-    fmt_dur = _parse_stream_duration(fmt)
-    end_candidates = []
-    if v_dur is not None:
-        end_candidates.append(v_start + v_dur)
-    if a_dur is not None:
-        end_candidates.append(a_start + a_dur)
-    if fmt_dur is not None:
-        end_candidates.append(fmt_start + fmt_dur)
-    duration_s = (max(end_candidates) - media_origin_s) if end_candidates else 0.0
+    v_end = _parse_stream_end(v_stream, v_start, is_matroska)
+    fmt_end = _parse_stream_end(fmt, fmt_start, is_matroska)
+    if v_end is not None:
+        end_abs = v_end
+    elif fmt_end is not None:
+        end_abs = fmt_end
+    else:
+        a_end = _parse_stream_end(a_stream, a_start, is_matroska) if a_stream else None
+        end_abs = a_end if a_end is not None else media_origin_s
+    duration_s = end_abs - media_origin_s
     if duration_s <= 0.1:
         raise UnsupportedMediaError(
             f"Durasi video tidak valid ({duration_s:.3f} s) pada {p.name}"
@@ -308,6 +321,7 @@ def probe_media(path: str | Path) -> MediaInfo:
         video_start_s=v_start,
         audio_start_s=a_start,
         media_origin_s=media_origin_s,
+        format_start_s=fmt_start,
     )
 
 
@@ -462,9 +476,13 @@ def extract_audio_16k(
     trim_start_abs = max(abs_start, info.audio_start_s)
 
     try:
+        # `-ss` sebelum `-i` dihitung FFmpeg relatif terhadap `format.start_time` kontainer.
+        # Mundur 8 detik agar keyframe sebelum target selalu terbaca pada GOP 1-5 s (termasuk .ts).
+        seek_target_abs = trim_start_abs - 8.0
+        seek_rel = max(0.0, seek_target_abs - info.format_start_s)
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-copyts"]
-        if trim_start_abs - info.audio_start_s > 0.5:
-            cmd += ["-ss", f"{max(info.media_origin_s, trim_start_abs - 0.5):.6f}"]
+        if seek_rel > 0.01:
+            cmd += ["-ss", f"{seek_rel:.6f}"]
         cmd += ["-i", str(src_path)]
         af = f"atrim=start={trim_start_abs:.6f}:end={abs_end:.6f},asetpts=PTS-STARTPTS"
         cmd += [

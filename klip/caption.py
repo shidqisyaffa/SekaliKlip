@@ -248,6 +248,7 @@ _JP_FONT_FILE = "NotoSansJP-Bold.otf"
 
 _FLICKER_HOLD_MAX_GAP_S = 0.30
 _MIN_GROUP_DURATION_S = 0.35
+_MIN_DISPLAY_HOLD_S = 0.50
 
 
 @functools.lru_cache(maxsize=1)
@@ -360,21 +361,42 @@ def merge_hyphenated_words(words: list[Word]) -> list[Word]:
     return merged
 
 
-_JP_SPLIT_AFTER = set("はがをにでともへやのし、。，．！？")
+_JP_SPLIT_AFTER = set("はがをにでともへやのしよねど、。，．！？")
+_KATAKANA_RE = re.compile(r"[\u30a0-\u30ff]")
+_LATIN_ALNUM_RE = re.compile(r"[A-Za-z0-9]")
+
+
+def _is_forbidden_jp_break(text: str, pos: int, n: int) -> bool:
+    """True bila memotong tepat di indeks `pos` melanggar kinsoku atau membelah kata atomik."""
+    if pos <= 0 or pos >= n:
+        return True
+    if text[pos] in _NO_LINE_START:
+        return True
+    prev_ch, next_ch = text[pos - 1], text[pos]
+    # Jangan pernah membelah deretan katakana (termasuk 'ー') atau deretan Latin/angka.
+    if _KATAKANA_RE.match(prev_ch) and _KATAKANA_RE.match(next_ch):
+        return True
+    if _LATIN_ALNUM_RE.match(prev_ch) and _LATIN_ALNUM_RE.match(next_ch):
+        return True
+    return False
 
 
 def _split_long_cjk_chunk(
     chunk: str,
     font: ImageFont.FreeTypeFont,
     max_width_px: float,
+    token_boundaries: set[int] | None = None,
 ) -> list[str]:
     """Pecah satu chunk Jepang yang melebihi lebar aman `max_width_px`.
 
-    Mengutamakan titik potong setelah partikel/tanda baca Jepang, dan selalu mematuhi
-    kinsoku shori (tidak pernah memulai potongan dengan karakter `_NO_LINE_START`).
+    Urutan prioritas titik potong (di dalam paruh kanan yang muat):
+    1. Batas token Whisper (bila tidak membelah katakana/Latin/kinsoku),
+    2. Sesudah partikel/tanda baca Jepang (`_JP_SPLIT_AFTER`),
+    3. Batas karakter non-katakana, non-Latin, non-kinsoku terjauh yang muat.
     """
     if len(chunk) <= 1 or measure_text_px(chunk, font) <= max_width_px:
         return [chunk]
+    tok_b = token_boundaries or set()
     out: list[str] = []
     start = 0
     n = len(chunk)
@@ -383,30 +405,47 @@ def _split_long_cjk_chunk(
         if measure_text_px(rem, font) <= max_width_px:
             out.append(rem)
             break
-        # Cari indeks akhir terjauh yang masih muat di max_width_px.
-        best_end = start + 1
+
+        # Batas kanan terjauh yang masih muat pada max_width_px.
+        max_fit = start + 1
         for end in range(start + 2, n + 1):
             if measure_text_px(chunk[start:end], font) <= max_width_px:
-                best_end = end
+                max_fit = end
             else:
                 break
-        # Mundur sedikit jika karakter berikut melanggar kinsoku shori (tetap >= start + 1).
-        while best_end < n and chunk[best_end] in _NO_LINE_START and best_end > start + 1:
-            best_end -= 1
-        # Bila memungkinkan, pilih batas partikel alami pada paruh kedua potongan.
-        lo = max(start + 1, start + (best_end - start) // 2)
-        for cand in range(best_end, lo - 1, -1):
+
+        lo = max(start + 1, start + (max_fit - start) // 3)
+        chosen: int | None = None
+
+        # Prioritas 1: batas partikel/tanda baca Jepang yang sah (di paruh kanan chunk).
+        # (Menghindari token 1-huruf Whisper memotong di tengah kata seperti 'みた | いな'.)
+        for cand in range(max_fit, lo - 1, -1):
             if (
                 chunk[cand - 1] in _JP_SPLIT_AFTER
-                and (cand >= n or chunk[cand] not in _NO_LINE_START)
+                and not _is_forbidden_jp_break(chunk, cand, n)
             ):
-                best_end = cand
+                chosen = cand
                 break
-        # Jika kinsoku tetap memaksa karakter terlarang di awal sisa, serap ke potongan ini.
-        while best_end < n and chunk[best_end] in _NO_LINE_START:
-            best_end += 1
-        out.append(chunk[start:best_end])
-        start = best_end
+        # Prioritas 2: batas token multi-karakter Whisper / jeda nyata yang sah.
+        if chosen is None:
+            for cand in range(max_fit, lo - 1, -1):
+                if cand in tok_b and not _is_forbidden_jp_break(chunk, cand, n):
+                    chosen = cand
+                    break
+        # Prioritas 3: titik non-katakana/non-Latin/non-kinsoku terjauh yang muat.
+        if chosen is None:
+            for cand in range(max_fit, start, -1):
+                if not _is_forbidden_jp_break(chunk, cand, n):
+                    chosen = cand
+                    break
+        # Jaring pengaman jika satu kata katakana/Latin saja melebihi lebar layar.
+        if chosen is None:
+            chosen = max_fit
+            while chosen < n and _is_forbidden_jp_break(chunk, chosen, n):
+                chosen += 1
+
+        out.append(chunk[start:chosen])
+        start = chosen
     return out
 
 
@@ -420,7 +459,9 @@ def _segment_cjk_run_with_budoux(
         return []
     char_times: list[tuple[float, float, float, str]] = []
     parts: list[str] = []
-    for w in run:
+    token_bounds_abs: set[int] = set()
+    offset = 0
+    for idx_w, w in enumerate(run):
         t = unicodedata.normalize("NFC", w.text.strip())
         if not t:
             continue
@@ -431,6 +472,11 @@ def _segment_cjk_run_with_budoux(
             c1 = w.start_s + dur * ((ci + 1) / n)
             char_times.append((c0, c1, w.prob, w.source))
         parts.append(t)
+        offset += n
+        # Catat batas hanya bila bukan di tengah rangkaian token 1-karakter tanpa jeda.
+        next_gap = (run[idx_w + 1].start_s - w.end_s) if idx_w + 1 < len(run) else 0.0
+        if n >= 2 or next_gap >= 0.08:
+            token_bounds_abs.add(offset)
     full_text = "".join(parts)
     if not full_text:
         return []
@@ -439,20 +485,31 @@ def _segment_cjk_run_with_budoux(
     if not raw_chunks:
         return run
 
-    # Terapkan kinsoku shori: karakter terlarang di awal baris digabung ke chunk sebelumnya.
+    # Terapkan kinsoku shori dan cegah BudouX membelah katakana/Latin.
     chunks: list[str] = []
     for ch in raw_chunks:
-        if chunks and ch[0] in _NO_LINE_START:
+        if chunks and (
+            ch[0] in _NO_LINE_START
+            or (_KATAKANA_RE.match(chunks[-1][-1]) and _KATAKANA_RE.match(ch[0]))
+            or (_LATIN_ALNUM_RE.match(chunks[-1][-1]) and _LATIN_ALNUM_RE.match(ch[0]))
+        ):
             chunks[-1] += ch
         else:
             chunks.append(ch)
 
     # Jika BudouX masih menghasilkan chunk lebih lebar dari zona aman (mis. kalimat santai
-    # tanpa tanda baca), pecah ulang di batas partikel sambil menjaga kinsoku shori.
+    # tanpa tanda baca), pecah ulang di batas token/partikel tanpa membelah katakana/Latin.
     if cjk_font is not None and max_chunk_width_px is not None:
         fitted: list[str] = []
+        abs_cur = 0
         for ch in chunks:
-            fitted.extend(_split_long_cjk_chunk(ch, cjk_font, max_chunk_width_px))
+            local_bounds = {
+                b - abs_cur for b in token_bounds_abs if abs_cur < b < abs_cur + len(ch)
+            }
+            fitted.extend(
+                _split_long_cjk_chunk(ch, cjk_font, max_chunk_width_px, local_bounds)
+            )
+            abs_cur += len(ch)
         chunks = fitted
 
     out: list[Word] = []
@@ -749,19 +806,29 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     lines = [header]
     max_t = total_duration_s if total_duration_s is not None else float("inf")
 
+    # Hitung rentang tampil tiap kelompok terlebih dahulu agar fade & sambungan presisi:
+    # - Tahan kelompok singkat hingga minimal `_MIN_DISPLAY_HOLD_S` (0,50 s) atau awal berikut.
+    # - Jembatani celah pendek (< 0,30 s) agar caption tidak berkedip.
+    windows: list[tuple[float, float]] = []
     for gi, grp in enumerate(groups):
         next_start = groups[gi + 1].start_s if gi + 1 < len(groups) else max_t
-        grp_end = min(max_t, max(grp.end_s, grp.start_s + 0.12))
+        grp_end = min(max_t, max(grp.end_s, grp.start_s + _MIN_DISPLAY_HOLD_S))
         if gi + 1 < len(groups):
             gap = next_start - grp_end
             if gap < 0.0:
                 grp_end = next_start
             elif gap < _FLICKER_HOLD_MAX_GAP_S:
-                # Anti-kedip: tahan caption melintasi celah pendek (< 0,30 s).
                 grp_end = next_start
-        if grp_end <= grp.start_s + 0.005:
+        windows.append((grp.start_s, grp_end))
+
+    for gi, grp in enumerate(groups):
+        grp_start, grp_end = windows[gi]
+        if grp_end <= grp_start + 0.005:
             continue
 
+        # Memudar hanya di sisi yang bersebelahan dengan jeda nyata (bukan pergantian bersambung).
+        touches_prev = gi > 0 and windows[gi - 1][1] >= grp_start - 0.011
+        touches_next = gi + 1 < len(groups) and grp_end >= windows[gi + 1][0] - 0.011
         pos_tag = rf"\an5\pos({CAPTION_CENTER_X},{center_y})"
 
         if preset.mode == "kalimat":
@@ -775,18 +842,20 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     buf_ln += glue + tok_esc
                 txt_lines.append(buf_ln)
             body = r"\N".join(txt_lines)
-            anim = r"\fad(90,60)"
+            fad_in = 0 if touches_prev else 90
+            fad_out = 0 if touches_next else 60
+            anim = rf"\fad({fad_in},{fad_out})" if (fad_in or fad_out) else ""
             lines.append(
-                f"Dialogue: 1,{_fmt_ass_time(grp.start_s)},{_fmt_ass_time(grp_end)},"
+                f"Dialogue: 1,{_fmt_ass_time(grp_start)},{_fmt_ass_time(grp_end)},"
                 f"Cap,,0,0,0,,{{{pos_tag}{anim}}}{body}\n"
             )
             continue
 
         # Mode per kata: satu event per kata aktif; waktu selalu monoton dan ditahan ke `grp_end`.
         pop = preset.pop_scale_pct
-        prev_we = grp.start_s
+        prev_we = grp_start
         for wi, w in enumerate(grp.words):
-            ws = grp.start_s if wi == 0 else max(prev_we, w.start_s)
+            ws = grp_start if wi == 0 else max(prev_we, w.start_s)
             if wi + 1 < len(grp.words):
                 we = min(grp_end, max(ws + 0.04, grp.words[wi + 1].start_s))
             else:
@@ -841,10 +910,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             fg_body = r"\N".join(fg_line_strs)
             gl_body = r"\N".join(gl_line_strs)
             # Hindari fade di awal kata pertama bila menyambung langsung dari kelompok sebelumnya.
-            prev_gap = (
-                grp.start_s - groups[gi - 1].end_s if gi > 0 else float("inf")
-            )
-            anim = r"\fad(60,0)" if (wi == 0 and prev_gap >= _FLICKER_HOLD_MAX_GAP_S) else ""
+            anim = r"\fad(60,0)" if (wi == 0 and not touches_prev) else ""
             ts0, ts1 = _fmt_ass_time(ws), _fmt_ass_time(we)
             if preset.glow:
                 lines.append(
