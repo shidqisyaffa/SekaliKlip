@@ -75,9 +75,10 @@ class Project:
     transcript: dict | None
     caption_style: str = "tegas"
     caption_position: str = "bawah"
-    layout: str = "tengah"
+    layout: str = "otomatis"
     remove_silence: bool = False
     output_path: str | None = None
+    layout_plan: dict | None = None
     app_name: str = APP_NAME
     app_version: str = __version__
 

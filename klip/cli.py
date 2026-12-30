@@ -18,10 +18,12 @@ from klip.caption import (
     resolve_caption_position,
 )
 from klip.media import UnsupportedMediaError, create_preview_proxy, extract_audio_16k, probe_media
+from klip.overlay import render_debug_overlay
 from klip.proyek import Project, Transcript
 from klip.render import LAYOUTS, render_clip
 from klip.timemap import TimeMap
 from klip.vad import build_keep_intervals
+from klip.vision import analyze_video
 
 
 def _cmd_gaya(_args: argparse.Namespace) -> int:
@@ -148,8 +150,34 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         f"{time_map.fps.numerator}/{time_map.fps.denominator} fps)"
     )
 
-    # 3. Bangun ASS (bila ada kata).
-    eff_pos = resolve_caption_position(args.posisi_caption, layout=args.tata_letak)
+    # 3. Analisis susunan layar otomatis (bila --tata-letak otomatis).
+    layout_plan = None
+    if args.tata_letak == "otomatis":
+        print("  3/5 Analisis visual otomatis (adegan, wajah, avatar, pembicara) ...")
+        layout_plan, vis_timings = analyze_video(
+            src, start_s=mulai, end_s=selesai, force_cpu=args.cpu
+        )
+        print(
+            f"      Jenis: {layout_plan.content_type} ({layout_plan.confidence:.2f}) | "
+            f"{len(layout_plan.scenes)} adegan | {len(layout_plan.camera_path)} titik kamera | "
+            f"waktu={vis_timings.get('total_s', 0):.2f} s"
+        )
+        for rsn in layout_plan.reasons:
+            print(f"        - {rsn}")
+        if layout_plan.offer_split_screen:
+            print("      [saran] Dua pembicara sering bersahutan; coba juga --tata-letak bagi_dua.")
+
+    # 4. Bangun ASS (bila ada kata).
+    cap_y_override: int | None = None
+    if (
+        args.tata_letak == "otomatis"
+        and args.posisi_caption == "auto"
+        and layout_plan is not None
+    ):
+        cap_y_override = layout_plan.recommended_caption_y
+        eff_pos = "bawah"
+    else:
+        eff_pos = resolve_caption_position(args.posisi_caption, layout=args.tata_letak)
     ass_content: str | None = None
     if transcript and transcript.words and not args.tanpa_caption:
         dst_words = map_words_to_output(transcript.words, time_map)
@@ -159,14 +187,15 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             total_duration_s=time_map.total_duration_s,
             ycbcr_matrix="TV.709",
             position=eff_pos,
+            center_y_override=cap_y_override,
         )
+        y_info = f"y={cap_y_override}" if cap_y_override is not None else f"posisi={eff_pos}"
         print(
-            f"      ASS dibuat: {len(dst_words)} kata dalam {len(groups)} kelompok "
-            f"(posisi={eff_pos})."
+            f"      ASS dibuat: {len(dst_words)} kata dalam {len(groups)} kelompok ({y_info})."
         )
 
-    # 4. Render sekali jalan.
-    print("  4/4 Render sekali jalan lewat FFmpeg ...")
+    # 5. Render sekali jalan.
+    print("  5/5 Render sekali jalan lewat FFmpeg ...")
     res = render_clip(
         info=info,
         time_map=time_map,
@@ -174,6 +203,8 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         ass_content=ass_content,
         layout=args.tata_letak,
         force_cpu=args.cpu,
+        layout_plan=layout_plan,
+        analysis_start_s=mulai,
     )
     elapsed = time.perf_counter() - t_all
     print(
@@ -193,11 +224,42 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             layout=args.tata_letak,
             remove_silence=bool(args.buang_jeda),
             output_path=res["output_path"],
+            layout_plan=layout_plan.to_summary_dict() if layout_plan else None,
         )
         proj.save(Path(args.simpan_proyek))
         print(f"  Proyek tersimpan -> {args.simpan_proyek}")
     if args.simpan_ass and ass_content is not None:
         Path(args.simpan_ass).write_text(ass_content, encoding="utf-8")
+    return 0
+
+
+def _cmd_debug_susunan(args: argparse.Namespace) -> int:
+    src = Path(args.video)
+    info = probe_media(src)
+    mulai = max(0.0, float(args.mulai)) if args.mulai is not None else 0.0
+    selesai = (
+        min(info.duration_s, float(args.selesai))
+        if args.selesai is not None
+        else info.duration_s
+    )
+    out_path = Path(args.output) if args.output else src.with_name(f"{src.stem}_debug.mp4")
+
+    print(f"[{APP_NAME}] Menganalisis {src.name} ({mulai:.2f}–{selesai:.2f} s) ...")
+    plan, timings = analyze_video(
+        src, start_s=mulai, end_s=selesai, sample_fps=args.sample_fps, force_cpu=args.cpu
+    )
+    print(
+        f"  Jenis: {plan.content_type} ({plan.confidence:.2f}) | {len(plan.scenes)} adegan | "
+        f"tawaran bagi_dua={'ya' if plan.offer_split_screen else 'tidak'}"
+    )
+    for rsn in plan.reasons:
+        print(f"    - {rsn}")
+    print(f"  Waktu: {timings}")
+    render_debug_overlay(
+        src, plan, out_path, start_s=mulai, end_s=selesai,
+        overlay_fps=args.overlay_fps, force_cpu=args.cpu,
+    )
+    print(f"  Overlay tersimpan -> {out_path}")
     return 0
 
 
@@ -225,7 +287,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--gaya", default="tegas", choices=sorted(PRESETS), help="Preset gaya caption."
     )
     p_buat.add_argument(
-        "--tata-letak", default="tengah", choices=LAYOUTS, help="Tata letak vertikal 9:16."
+        "--tata-letak", default="otomatis", choices=LAYOUTS, help="Tata letak vertikal 9:16."
     )
     p_buat.add_argument(
         "--posisi-caption",
@@ -255,6 +317,19 @@ def build_parser() -> argparse.ArgumentParser:
     p_buat.add_argument("--simpan-proyek", default=None, help="Simpan berkas proyek.json.")
     p_buat.add_argument("--simpan-ass", default=None, help="Simpan berkas .ass hasil.")
     p_buat.set_defaults(func=_cmd_buat)
+
+    p_dbg = sub.add_parser(
+        "debug-susunan",
+        help="Gambar kotak wajah, pembicara, facecam, batas adegan, dan bidang crop.",
+    )
+    p_dbg.add_argument("video", help="Path berkas video sumber.")
+    p_dbg.add_argument("-o", "--output", help="Path berkas MP4 overlay hasil.")
+    p_dbg.add_argument("--mulai", type=float, default=None, help="Waktu mulai (detik).")
+    p_dbg.add_argument("--selesai", type=float, default=None, help="Waktu selesai (detik).")
+    p_dbg.add_argument("--sample-fps", type=float, default=5.0, help="FPS analisis wajah.")
+    p_dbg.add_argument("--overlay-fps", type=float, default=10.0, help="FPS video overlay.")
+    p_dbg.add_argument("--cpu", action="store_true", help="Paksa mode CPU (tanpa GPU).")
+    p_dbg.set_defaults(func=_cmd_debug_susunan)
     return parser
 
 

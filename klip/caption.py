@@ -779,10 +779,12 @@ def build_ass(
     total_duration_s: float | None = None,
     ycbcr_matrix: str = "TV.709",
     position: str = "bawah",
+    center_y_override: int | None = None,
 ) -> tuple[str, list[CaptionGroup]]:
     """Bangun konten berkas ASS lengkap (siap dipakai JASSUB maupun filter `ass` FFmpeg).
 
     `position`: `'atas'`, `'tengah'`, atau `'bawah'`.
+    `center_y_override`: koordinat Y khusus (dikunci ke zona aman `[290, 1440]`).
     `ycbcr_matrix="TV.709"` selaras dengan standar output MP4 BT.709.
     """
     if preset_name not in PRESETS:
@@ -792,7 +794,10 @@ def build_ass(
         valid = ", ".join(sorted(CAPTION_POSITIONS))
         raise ValueError(f"Posisi caption tidak dikenal: '{position}'. Pilihan: {valid}")
     preset = PRESETS[preset_name]
-    center_y = CAPTION_POSITIONS[position]
+    if center_y_override is not None:
+        center_y = max(CAPTION_POSITIONS["atas"], min(CAPTION_POSITIONS["bawah"], int(center_y_override)))  # noqa: E501
+    else:
+        center_y = CAPTION_POSITIONS[position]
 
     use_cjk = any(has_cjk(w.text) for w in words_dst)
     font_name = _JP_FONT_NAME if use_cjk else preset.font_name

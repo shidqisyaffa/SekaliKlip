@@ -21,8 +21,9 @@ from pathlib import Path
 from klip.caption import FONTS_DIR, OUT_H, OUT_W
 from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter, square_pixel_filter
 from klip.timemap import TimeMap
+from klip.vision_core import LayoutPlan
 
-LAYOUTS = ("tengah", "blur", "hitam", "bagi_dua")
+LAYOUTS = ("otomatis", "tengah", "blur", "hitam", "bagi_dua")
 
 
 def _ff_escape(path: Path) -> str:
@@ -95,6 +96,224 @@ def _layout_filter(layout: str, src_w: int, src_h: int, is_vertical: bool) -> st
     )
 
 
+def _simplify_camera_points(
+    pts: list[tuple[float, float]], tol_px: float = 4.0, max_pts: int = 36
+) -> list[tuple[float, float]]:
+    """Kurangi titik kamera yang segaris agar ekspresi FFmpeg tetap ringkas dan cepat."""
+    if len(pts) <= 2:
+        return pts
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        t0, x0 = out[-1]
+        t1, x1 = pts[i]
+        t2, x2 = pts[i + 1]
+        if t2 <= t0 + 1e-6:
+            continue
+        interp = x0 + (x2 - x0) * (t1 - t0) / (t2 - t0)
+        if abs(x1 - interp) > tol_px:
+            out.append((t1, x1))
+    out.append(pts[-1])
+    if len(out) > max_pts:
+        idxs = [round(i * (len(out) - 1) / (max_pts - 1)) for i in range(max_pts)]
+        out = [out[i] for i in idxs]
+    return out
+
+
+def _crop_x_expr(pts: list[tuple[float, float]], max_x: int) -> str:
+    """Bangun ekspresi `x` piecewise-linear FFmpeg (tanpa nesting dalam)."""
+    pts = _simplify_camera_points(pts)
+    xs = [max(0.0, min(float(max_x), p[1])) for p in pts]
+    if not pts or (max(xs) - min(xs)) <= 2.0:
+        return str(int(round(xs[0]))) if xs else "0"
+    terms: list[str] = [f"{pts[0][1]:.1f}*lt(t\\,{pts[0][0]:.3f})"]
+    for i in range(len(pts) - 1):
+        t0, x0 = pts[i]
+        t1, x1 = pts[i + 1]
+        dt = max(0.001, t1 - t0)
+        if abs(x1 - x0) <= 1.0:
+            seg_expr = f"{x0:.1f}"
+        else:
+            slope = (x1 - x0) / dt
+            seg_expr = f"({x0:.1f}+({slope:.2f})*(t-{t0:.3f}))"
+        terms.append(f"gte(t\\,{t0:.3f})*lt(t\\,{t1:.3f})*{seg_expr}")
+    terms.append(f"{pts[-1][1]:.1f}*gte(t\\,{pts[-1][0]:.3f})")
+    return f"max(0\\,min({max_x}\\,{'+'.join(terms)}))"
+
+
+def _fit_panel_filter(
+    in_lbl: str,
+    out_lbl: str,
+    panel_w: int,
+    panel_h: int,
+    crop_box_px: tuple[int, int, int, int] | None = None,
+) -> str:
+    """Susun satu panel dengan latar blur halus agar isi selalu utuh tanpa terpotong."""
+    bg_w = max(16, (panel_w // 8) & ~1)
+    bg_h = max(16, (panel_h // 8) & ~1)
+    prefix = ""
+    if crop_box_px is not None:
+        cx, cy, cw, ch = crop_box_px
+        prefix = f"crop={cw}:{ch}:{cx}:{cy},"
+    uid = out_lbl.strip("[]")
+    return (
+        f"[{in_lbl}]{prefix}split=2[{uid}_bi][{uid}_fi];"
+        f"[{uid}_bi]scale={bg_w}:{bg_h}:force_original_aspect_ratio=increase:flags=bilinear,"
+        f"crop={bg_w}:{bg_h},gblur=sigma=10,scale={panel_w}:{panel_h}:flags=bilinear,"
+        f"setsar=1[{uid}_bg];"
+        f"[{uid}_fi]scale={panel_w}:{panel_h}:force_original_aspect_ratio=decrease:"
+        f"flags=bicubic,setsar=1[{uid}_fg];"
+        f"[{uid}_bg][{uid}_fg]overlay=(W-w)/2:(H-h)/2,setsar=1[{out_lbl}]"
+    )
+
+
+def _blur_filter_inline(src_lbl: str, dst_lbl: str) -> str:
+    uid = dst_lbl.strip("[]")
+    return (
+        f"[{src_lbl}]split=2[{uid}_bi][{uid}_fi];"
+        f"[{uid}_bi]scale=136:240:force_original_aspect_ratio=increase:flags=bilinear,"
+        f"crop=136:240,gblur=sigma=12,scale={OUT_W}:{OUT_H}:flags=bilinear,setsar=1[{uid}_bg];"
+        f"[{uid}_fi]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease:"
+        f"flags=bicubic,setsar=1[{uid}_fg];"
+        f"[{uid}_bg][{uid}_fg]overlay=(W-w)/2:(H-h)/2,setsar=1[{dst_lbl}]"
+    )
+
+
+def _build_auto_layout_filters(
+    layout_plan: LayoutPlan,
+    time_map: TimeMap,
+    analysis_start_s: float,
+    disp_w: int,
+    disp_h: int,
+) -> list[str]:
+    """Susun rantai filter `[vc] -> [vl]` sesuai rencana otomatis dalam 1 perintah FFmpeg."""
+    ct = layout_plan.content_type
+    if ct == "vertikal":
+        return [
+            f"[vc]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease:flags=bicubic,"
+            f"pad={OUT_W}:{OUT_H}:(ow-iw)/2:(oh-ih)/2:black[vl]"
+        ]
+    if ct == "blur":
+        return [_blur_filter_inline("vc", "vl")]
+
+    if ct in ("vtuber", "gaming") and layout_plan.facecam_box is not None:
+        bx0, by0, bx1, by1 = layout_plan.facecam_box
+        fx = max(0, min(disp_w - 4, int(round(bx0 * disp_w)) & ~1))
+        fy = max(0, min(disp_h - 4, int(round(by0 * disp_h)) & ~1))
+        fw = max(4, min(disp_w - fx, int(round((bx1 - bx0) * disp_w)) & ~1))
+        fh = max(4, min(disp_h - fy, int(round((by1 - by0) * disp_h)) & ~1))
+
+        top_h = max(64, min(OUT_H - 64, int(round(OUT_H * layout_plan.pip_ratio)) & ~1))
+        bot_h = OUT_H - top_h
+        if ct == "gaming":
+            # Gaming: facecam di atas, permainan di bawah.
+            p_top = _fit_panel_filter("vc_t", "p_top", OUT_W, top_h, (fx, fy, fw, fh))
+            p_bot = _fit_panel_filter("vc_b", "p_bot", OUT_W, bot_h, None)
+        else:
+            # VTuber: isi layar di atas, avatar utuh di bawah.
+            p_top = _fit_panel_filter("vc_t", "p_top", OUT_W, top_h, None)
+            p_bot = _fit_panel_filter("vc_b", "p_bot", OUT_W, bot_h, (fx, fy, fw, fh))
+        return [
+            "[vc]split=2[vc_t][vc_b]",
+            p_top,
+            p_bot,
+            "[p_top][p_bot]vstack=inputs=2[vl]",
+        ]
+
+    # orang_bicara: petakan tiap segmen TimeMap x ScenePlan ke frame hasil tepat.
+    fps_f = float(time_map.fps)
+    slices: list[dict] = []
+    cur_f = 0
+    for seg in time_map.segments:
+        seg_rel0 = seg.src_start_s - analysis_start_s
+        seg_rel1 = seg.src_end_s - analysis_start_s
+        seg_end_f = cur_f + seg.frame_count
+        matched_any = False
+        for sc in layout_plan.scenes:
+            ov0 = max(seg_rel0, sc.start_s)
+            ov1 = min(seg_rel1, sc.end_s)
+            if ov1 <= ov0 + 1e-4:
+                continue
+            f0 = cur_f + int(round((ov0 - seg_rel0) * fps_f))
+            f1 = cur_f + int(round((ov1 - seg_rel0) * fps_f))
+            f0 = max(cur_f, min(seg_end_f, f0))
+            f1 = max(f0, min(seg_end_f, f1))
+            if f1 > f0:
+                if slices and slices[-1]["scene"].scene_id == sc.scene_id and slices[-1]["f1"] == f0:  # noqa: E501
+                    slices[-1]["f1"] = f1
+                    slices[-1]["src_end_rel"] = ov1
+                else:
+                    slices.append({
+                        "f0": f0, "f1": f1, "scene": sc,
+                        "src_start_rel": ov0, "src_end_rel": ov1,
+                    })
+                matched_any = True
+        if not matched_any:
+            fallback_sc = layout_plan.scenes[0] if layout_plan.scenes else None
+            if fallback_sc is not None:
+                slices.append({
+                    "f0": cur_f, "f1": seg_end_f, "scene": fallback_sc,
+                    "src_start_rel": seg_rel0, "src_end_rel": seg_rel1,
+                })
+        cur_f = seg_end_f
+
+    if not slices:
+        return [_blur_filter_inline("vc", "vl")]
+    # Kunci total frame persis sama dengan `time_map.total_frames`.
+    slices[0]["f0"] = 0
+    slices[-1]["f1"] = time_map.total_frames
+    slices = [s for s in slices if s["f1"] > s["f0"]]
+
+    parts: list[str] = []
+    if len(slices) == 1:
+        in_labels = ["vc"]
+    else:
+        in_labels = [f"vsp{i}" for i in range(len(slices))]
+        parts.append(f"[vc]split={len(slices)}" + "".join(f"[{lb}]" for lb in in_labels))
+
+    out_labels: list[str] = []
+    for idx, sl in enumerate(slices):
+        sc = sl["scene"]
+        f0, f1 = sl["f0"], sl["f1"]
+        lb_in = in_labels[idx]
+        lb_trim = f"vtr{idx}"
+        lb_out = f"vsc{idx}" if len(slices) > 1 else "vl"
+        parts.append(f"[{lb_in}]trim=start_frame={f0}:end_frame={f1},setpts=PTS-STARTPTS[{lb_trim}]")  # noqa: E501
+        if sc.mode == "blur":
+            parts.append(_blur_filter_inline(lb_trim, lb_out))
+        else:
+            cw = max(2, min(disp_w, int(round(sc.crop_w_norm * disp_w)) & ~1))
+            ch = max(2, min(disp_h, int(round(sc.crop_h_norm * disp_h)) & ~1))
+            max_x = max(0, disp_w - cw)
+            cy_px = max(0, (disp_h - ch) // 2)
+            # Ambil titik kamera pada adegan ini & petakan ke waktu lokal [0, dur].
+            sc_pts_raw = [
+                p for p in layout_plan.camera_path if int(p["scene_id"]) == sc.scene_id
+            ]
+            pts: list[tuple[float, float]] = []
+            for p in sc_pts_raw:
+                t_loc = max(0.0, float(p["t_s"]) - sl["src_start_rel"])
+                dur_loc = (f1 - f0) / fps_f
+                if float(p["t_s"]) < sl["src_start_rel"] - 0.5:
+                    continue
+                if float(p["t_s"]) > sl["src_end_rel"] + 0.5:
+                    continue
+                x_px = max(0.0, min(float(max_x), float(p["cx"]) * disp_w - cw / 2.0))
+                pts.append((min(dur_loc, t_loc), x_px))
+            if not pts:
+                cx_fb = float(sc_pts_raw[0]["cx"]) if sc_pts_raw else 0.5
+                pts = [(0.0, max(0.0, min(float(max_x), cx_fb * disp_w - cw / 2.0)))]
+            x_expr = _crop_x_expr(pts, max_x)
+            parts.append(
+                f"[{lb_trim}]crop={cw}:{ch}:x='{x_expr}':y={cy_px},"
+                f"scale={OUT_W}:{OUT_H}:flags=bicubic,setsar=1[{lb_out}]"
+            )
+        out_labels.append(lb_out)
+
+    if len(slices) > 1:
+        parts.append("".join(f"[{lb}]" for lb in out_labels) + f"concat=n={len(slices)}:v=1:a=0[vl]")  # noqa: E501
+    return parts
+
+
 class _FrameCountMismatchError(RuntimeError):
     """Sinyal internal agar `render_clip` dapat mengulang sekali dengan seek lebih jauh."""
 
@@ -113,6 +332,8 @@ def _render_clip_once(
     cq: int,
     sample_rate: int,
     seek_back_s: float,
+    layout_plan: LayoutPlan | None = None,
+    analysis_start_s: float = 0.0,
 ) -> dict:
     fps_str = f"{time_map.fps.numerator}/{time_map.fps.denominator}"
     groups = time_map.plan_input_groups(max_gap_s=max_gap_s, max_inputs=max_inputs)
@@ -241,8 +462,19 @@ def _render_clip_once(
             filter_parts.append("".join(concat_labels) + f"concat=n={n_segs}:v=1:a=0[vc]")
 
         # Terapkan tata letak 9:16 setelah concat (sekali saja, lebih cepat & konsisten).
-        lay_f = _layout_filter(layout, info.display_width, info.display_height, info.is_vertical)
-        filter_parts.append(f"[vc]{lay_f}[vl]")
+        if layout == "otomatis" and layout_plan is not None:
+            filter_parts.extend(
+                _build_auto_layout_filters(
+                    layout_plan, time_map, analysis_start_s,
+                    info.display_width, info.display_height,
+                )
+            )
+        else:
+            lay_eff = "blur" if layout == "otomatis" else layout
+            lay_f = _layout_filter(
+                lay_eff, info.display_width, info.display_height, info.is_vertical
+            )
+            filter_parts.append(f"[vc]{lay_f}[vl]")
 
         if ass_file is not None:
             ass_esc = _ff_escape(ass_file)
@@ -336,6 +568,8 @@ def render_clip(
     fade_ms: float = 5.0,
     cq: int = 22,
     sample_rate: int = 48000,
+    layout_plan: LayoutPlan | None = None,
+    analysis_start_s: float = 0.0,
 ) -> dict:
     """Render seluruh segmen + tata letak + caption ASS dalam SATU perintah FFmpeg.
 
@@ -358,6 +592,7 @@ def render_clip(
             info, time_map, dst, ass_content, layout,
             use_nvenc, effective_nvdec, max_inputs, max_gap_s,
             fade_ms, cq, sample_rate, seek_back_s=8.0,
+            layout_plan=layout_plan, analysis_start_s=analysis_start_s,
         )
     except _FrameCountMismatchError as exc:
         print(
@@ -367,6 +602,7 @@ def render_clip(
             info, time_map, dst, ass_content, layout,
             use_nvenc, effective_nvdec, max_inputs, max_gap_s,
             fade_ms, cq, sample_rate, seek_back_s=30.0,
+            layout_plan=layout_plan, analysis_start_s=analysis_start_s,
         )
 
 
