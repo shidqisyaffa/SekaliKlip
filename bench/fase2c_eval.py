@@ -406,13 +406,13 @@ def _measure_facecam_ratio_and_border(
         border_pix_fracs.append(round(row_frac, 4))
     max_border_line_frac = max(border_pix_fracs)
     return {
-        "ncc": round(best[0], 4),
-        "sx": round(best[1], 3),
-        "sy": round(best[2], 3),
-        "aspect_err_pct": round(dist_pct, 2),
+        "ncc": round(float(best[0]), 4),
+        "sx": round(float(best[1]), 3),
+        "sy": round(float(best[2]), 3),
+        "aspect_err_pct": round(float(dist_pct), 2),
         "border_edge_fracs": border_pix_fracs,
-        "max_border_line_frac": max_border_line_frac,
-        "border_clean": (max_border_line_frac < 0.25),
+        "max_border_line_frac": float(max_border_line_frac),
+        "border_clean": bool(max_border_line_frac < 0.25),
     }
 
 
@@ -481,9 +481,9 @@ def _check_gameplay_center_in_render(src: Path, out_mp4: Path, gt_box_px: dict, 
     sc, _, _, px, py = _ncc_find_patch(pg, t_gray, [scale_nom / 2.0 * 0.98, scale_nom / 2.0, scale_nom / 2.0 * 1.02])  # noqa: E501
     return {
         "center_covered_by_facecam": False,
-        "center_visible": sc >= 0.72,
-        "ncc": round(sc, 4),
-        "found_xy_half": [round(px, 1), round(py, 1)],
+        "center_visible": bool(sc >= 0.72),
+        "ncc": round(float(sc), 4),
+        "found_xy_half": [round(float(px), 1), round(float(py), 1)],
     }
 
 
@@ -565,8 +565,13 @@ def _classify_cut_frame_kind(fr_rgb: np.ndarray) -> str:
     return max(scores, key=scores.get)  # type: ignore[arg-type]
 
 
-def _eval_scene_cuts_rendered(tmp_dir: Path) -> dict:
-    """Uji >= 24 hard cut lintas 25, 29.97, 30, dan 59.94 fps LANGSUNG dari frame render."""
+def _eval_scene_cuts_rendered(yn: _YuNetHelper, tmp_dir: Path) -> dict:
+    """Uji >= 24 hard cut lintas 25, 29.97, 30, dan 59.94 fps LANGSUNG dari frame render.
+
+    Selain warna latar adegan (`left_red`, `right_blue`, `cream_blur`), untuk setiap
+    frame batas berwajah juga dipastikan wajah benar-benar terlihat (tidak menampilkan
+    dinding kosong akibat salah crop 1 frame karena pembulatan timestamp `t`).
+    """
     path = UJI_2C / "cuts_fps_meta.json"
     if not path.exists():
         return {"error": "cuts_fps_meta.json belum dibuat"}
@@ -588,21 +593,27 @@ def _eval_scene_cuts_rendered(tmp_dir: Path) -> dict:
             total_cuts += 1
             prev_kind = shots[idx]["kind"]
             next_kind = shots[idx + 1]["kind"]
-            f_prev = _decode_frame(out_mp4, cf - 1, w=180, h=320)
-            f_next = _decode_frame(out_mp4, cf, w=180, h=320)
+            f_prev = _decode_frame(out_mp4, cf - 1, w=270, h=480)
+            f_next = _decode_frame(out_mp4, cf, w=270, h=480)
             k_prev = _classify_cut_frame_kind(f_prev)
             k_next = _classify_cut_frame_kind(f_next)
-            # Pastikan juga untuk perubahan crop kiri->kanan bahwa crop benar-benar berpindah
-            # pada frame `cf` (tidak mewarisi crop adegan lama!).
-            ok = (k_prev == prev_kind) and (k_next == next_kind)
-            # Tambah pemeriksaan batas tepi: jika transisi left_red <-> right_blue,
-            # crop wajah tidak boleh memotong dinding kosong; harus memuat warna kulit wajah.
+            prev_face_ok = (
+                True if prev_kind == "cream_blur" else bool(yn.detect(f_prev, thresh=0.45))
+            )
+            next_face_ok = (
+                True if next_kind == "cream_blur" else bool(yn.detect(f_next, thresh=0.45))
+            )
+            ok = bool(
+                (k_prev == prev_kind) and (k_next == next_kind) and prev_face_ok and next_face_ok
+            )
             if ok:
                 total_ok += 1
             cut_checks.append({
-                "cut_f": cf,
+                "cut_f": int(cf),
                 "expected": [prev_kind, next_kind],
                 "got": [k_prev, k_next],
+                "prev_face_ok": prev_face_ok,
+                "next_face_ok": next_face_ok,
                 "ok": ok,
             })
         out_mp4.unlink(missing_ok=True)
@@ -616,7 +627,7 @@ def _eval_scene_cuts_rendered(tmp_dir: Path) -> dict:
     return {
         "total_cuts": total_cuts,
         "total_ok": total_ok,
-        "all_ok": total_cuts >= 24 and total_ok == total_cuts,
+        "all_ok": bool(total_cuts >= 24 and total_ok == total_cuts),
         "per_fps": per_fps,
     }
 
@@ -899,28 +910,43 @@ def main() -> int:
     tmp_dir.mkdir(parents=True, exist_ok=True)
     yn = _YuNetHelper()
 
-    print(f"[{args.label}] 1/5 Evaluasi 3 video campuran (mix_a, mix_b, mix_c) ...")
+    print(f"[{args.label}] 1/5 Evaluasi 3 video campuran (mix_a, mix_b, mix_c) ...", flush=True)
     mix = _eval_mixed_videos(yn, tmp_dir)
-    print("  mix done:", json.dumps({k: v.get("plan_content_type") for k, v in mix.items()}, ensure_ascii=False))  # noqa: E501
+    print(
+        "  mix done:",
+        json.dumps({k: v.get("plan_content_type") for k, v in mix.items()}, ensure_ascii=False),
+        flush=True,
+    )
 
-    print(f"[{args.label}] 2/5 Evaluasi 28 pergantian adegan (25, 29.97, 30, 59.94 fps) dari frame render ...")  # noqa: E501
-    cuts = _eval_scene_cuts_rendered(tmp_dir)
-    print(f"  cuts: {cuts.get('total_ok')}/{cuts.get('total_cuts')} ok={cuts.get('all_ok')}")
+    print(
+        f"[{args.label}] 2/5 Evaluasi 28 pergantian adegan (25, 29.97, 30, 59.94 fps) ...",
+        flush=True,
+    )
+    cuts = _eval_scene_cuts_rendered(yn, tmp_dir)
+    print(f"  cuts: {cuts.get('total_ok')}/{cuts.get('total_cuts')} ok={cuts.get('all_ok')}", flush=True)  # noqa: E501
 
-    print(f"[{args.label}] 3/5 Evaluasi rasio wajah & bingkai 4-6 px (16:9, 4:3, 1:1, 3:4 @ 0.35 & 0.50) ...")  # noqa: E501
+    print(
+        f"[{args.label}] 3/5 Evaluasi rasio wajah & bingkai 4-6 px (16:9, 4:3, 1:1, 3:4) ...",
+        flush=True,
+    )
     asp = _eval_aspect_and_borders(tmp_dir)
-    print(f"  max_aspect_err={asp.get('max_aspect_err_pct')}% all_border_clean={asp.get('all_border_clean')}")  # noqa: E501
+    print(
+        f"  max_aspect_err={asp.get('max_aspect_err_pct')}% "
+        f"all_border_clean={asp.get('all_border_clean')}",
+        flush=True,
+    )
 
-    print(f"[{args.label}] 4/5 Evaluasi 20 variasi facecam + pusat layar permainan di render ...")
+    print(f"[{args.label}] 4/5 Evaluasi 20 variasi facecam + pusat layar permainan ...", flush=True)
     fc = _eval_facecams_all(tmp_dir)
     print(
         f"  count={fc['count']} min_iou={fc['min_iou']} min_vlines={fc['min_iou_vlines']} "
-        f"all_center_visible={fc['all_center_visible']}"
+        f"all_center_visible={fc['all_center_visible']}",
+        flush=True,
     )
 
-    print(f"[{args.label}] 5/5 Evaluasi kasus tepi id-bincang-panjang (232-238 & 345-375) ...")
+    print(f"[{args.label}] 5/5 Evaluasi kasus tepi id-bincang-panjang (232-238 & 345-375) ...", flush=True)  # noqa: E501
     bc = _eval_bincang_edge_cases(yn, tmp_dir)
-    print("  bincang:", json.dumps(bc, ensure_ascii=False))
+    print("  bincang:", json.dumps(bc, ensure_ascii=False), flush=True)
 
     # Bersihkan folder sementara eval.
     for fp in tmp_dir.glob("*"):
