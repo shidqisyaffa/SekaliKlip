@@ -64,13 +64,13 @@ def _decode_frame(path: Path, frame_idx: int, w: int | None = None, h: int | Non
     info = probe_media(path)
     tw = w or info.display_width
     th = h or info.display_height
-    vf = f"select=eq(n\\,{frame_idx})"
+    vf = f"select='eq(n,{frame_idx})'"
     if (tw, th) != (info.display_width, info.display_height):
         vf += f",scale={tw}:{th}:flags=bilinear"
     r = subprocess.run(
         [
             "ffmpeg", "-v", "error", "-i", str(path),
-            "-vf", vf, "-frames:v", "1", "-vsync", "0",
+            "-vf", vf, "-frames:v", "1", "-fps_mode", "passthrough",
             "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
         ],
         capture_output=True, check=True,
@@ -88,15 +88,15 @@ def _decode_frames_range(
     if end_f <= start_f:
         return []
     cond = (
-        f"gte(n\\,{start_f})*lt(n\\,{end_f})"
+        f"gte(n,{start_f})*lt(n,{end_f})"
         if step <= 1
-        else f"gte(n\\,{start_f})*lt(n\\,{end_f})*not(mod(n-{start_f}\\,{step}))"
+        else f"gte(n,{start_f})*lt(n,{end_f})*not(mod(n-{start_f},{step}))"
     )
     r = subprocess.run(
         [
             "ffmpeg", "-v", "error", "-i", str(path),
             "-vf", f"select='{cond}',scale={w}:{h}:flags=bilinear",
-            "-vsync", "0", "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
+            "-fps_mode", "passthrough", "-pix_fmt", "rgb24", "-f", "rawvideo", "-",
         ],
         capture_output=True, check=True,
     )
