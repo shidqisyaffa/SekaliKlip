@@ -154,7 +154,9 @@ def _make_hud_png(path: Path, box: tuple[int, int, int, int], kind: str) -> None
         for row in range(3):
             ry = hy0 + 62 + row * 24
             if ry + 10 < 718:
-                dr.rectangle([x + 10, ry, min(1270, x + w - 10), ry + 10], fill=(180, 210, 255, 255))
+                dr.rectangle(
+                    [x + 10, ry, min(1270, x + w - 10), ry + 10], fill=(180, 210, 255, 255)
+                )
     elif kind == "beside_bl":
         # HUD statis menempel tepat di atas dan kanan facecam kiri bawah.
         dr.rectangle(
@@ -308,7 +310,7 @@ def _make_mixed_avatar_human_video() -> dict:
 
     # Kanvas 1280x720 latar gelap studio:
     # - Manusia (Hardi, dari 1280x720 y=200..520): kiri-tengah [40, 180, 420, 360]
-    # - Avatar 1 (Tamako asli, dari 1920x1080 x=1390..1910, y=410..1070): kanan-atas [820, 24, 380, 326]
+    # - Avatar 1 (Tamako asli, dari 1920x1080): kanan-atas [820, 24, 380, 326]
     # - Avatar 2 (Tamako cermin + nada kulit hangat): kanan-bawah [820, 370, 380, 326]
     fc = (
         f"color=c=#1e2430:s=1280x720:r=25:d={dur_s}[bg];"
