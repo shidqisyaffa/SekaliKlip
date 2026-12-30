@@ -95,33 +95,25 @@ def _layout_filter(layout: str, src_w: int, src_h: int, is_vertical: bool) -> st
     )
 
 
-def render_clip(
+class _FrameCountMismatchError(RuntimeError):
+    """Sinyal internal agar `render_clip` dapat mengulang sekali dengan seek lebih jauh."""
+
+
+def _render_clip_once(
     info: MediaInfo,
     time_map: TimeMap,
-    out_path: str | Path,
-    ass_content: str | None = None,
-    layout: str = "tengah",
-    force_cpu: bool = False,
-    max_inputs: int = 8,
-    max_gap_s: float = 8.0,
-    use_nvdec: bool = False,
-    fade_ms: float = 5.0,
-    cq: int = 22,
-    sample_rate: int = 48000,
+    dst: Path,
+    ass_content: str | None,
+    layout: str,
+    use_nvenc: bool,
+    effective_nvdec: bool,
+    max_inputs: int,
+    max_gap_s: float,
+    fade_ms: float,
+    cq: int,
+    sample_rate: int,
+    seek_back_s: float,
 ) -> dict:
-    """Render seluruh segmen + tata letak + caption ASS dalam SATU perintah FFmpeg."""
-    dst = Path(out_path)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    if layout not in LAYOUTS:
-        raise ValueError(f"Tata letak tidak dikenal: '{layout}'. Pilihan: {', '.join(LAYOUTS)}")
-
-    use_nvenc, warn = detect_nvenc(force_cpu=force_cpu)
-    if warn:
-        print(f"[peringatan] {warn}")
-    # NVDEC multi-input memakan ~110-130 MiB VRAM per input (4,7 GB pada 24 input VP9).
-    # Karena itu secara bawaan decode memakai CPU kecuali dipaksa saat input tunggal.
-    effective_nvdec = bool(use_nvdec and use_nvenc)
-
     fps_str = f"{time_map.fps.numerator}/{time_map.fps.denominator}"
     groups = time_map.plan_input_groups(max_gap_s=max_gap_s, max_inputs=max_inputs)
     if effective_nvdec and len(groups) > 2:
@@ -156,11 +148,10 @@ def render_clip(
             # Gunakan -copyts agar PTS asli kontainer (termasuk jeda awal audio/video) terjaga.
             # Penting: `-ss` sebelum `-i` selalu ditambahkan `format.start_time` oleh FFmpeg,
             # jadi kurangi `info.format_start_s` terlebih dahulu agar tidak terhitung dua kali.
-            # Mundur 8 s agar selalu mendarat <= keyframe pada GOP 1-5 s (termasuk .ts).
             input_args += ["-copyts"]
             if effective_nvdec:
                 input_args += ["-hwaccel", "cuda"]
-            seek_rel = max(0.0, (grp_abs_start - 8.0) - info.format_start_s)
+            seek_rel = max(0.0, (grp_abs_start - seek_back_s) - info.format_start_s)
             if seek_rel > 0.01:
                 input_args += ["-ss", f"{seek_rel:.6f}"]
             seek_abs_est = info.format_start_s + seek_rel
@@ -251,11 +242,7 @@ def render_clip(
 
         # Terapkan tata letak 9:16 setelah concat (sekali saja, lebih cepat & konsisten).
         lay_f = _layout_filter(layout, info.display_width, info.display_height, info.is_vertical)
-        if ";" in lay_f:
-            # Filter majemuk (`blur` atau `bagi_dua`): sambungkan [vc] dan beri label [vl].
-            filter_parts.append(f"[vc]{lay_f}[vl]")
-        else:
-            filter_parts.append(f"[vc]{lay_f}[vl]")
+        filter_parts.append(f"[vc]{lay_f}[vl]")
 
         if ass_file is not None:
             ass_esc = _ff_escape(ass_file)
@@ -302,7 +289,6 @@ def render_clip(
             cmd += ["-an"]
         cmd += ["-movflags", "+faststart", str(dst)]
 
-        # Cegah Windows env/codepage mengganggu path Unicode.
         env = os.environ.copy()
         res = subprocess.run(
             cmd,
@@ -320,7 +306,7 @@ def render_clip(
     actual_frames = _probe_output_frame_count(dst)
     if actual_frames != time_map.total_frames:
         dst.unlink(missing_ok=True)
-        raise RuntimeError(
+        raise _FrameCountMismatchError(
             f"Jumlah frame hasil ({actual_frames}) tidak sama dengan rencana "
             f"({time_map.total_frames}). Berkas hasil yang rusak telah dihapus."
         )
@@ -335,6 +321,53 @@ def render_clip(
         "expected_duration_s": round(time_map.total_duration_s, 6),
         "layout": layout,
     }
+
+
+def render_clip(
+    info: MediaInfo,
+    time_map: TimeMap,
+    out_path: str | Path,
+    ass_content: str | None = None,
+    layout: str = "tengah",
+    force_cpu: bool = False,
+    max_inputs: int = 8,
+    max_gap_s: float = 8.0,
+    use_nvdec: bool = False,
+    fade_ms: float = 5.0,
+    cq: int = 22,
+    sample_rate: int = 48000,
+) -> dict:
+    """Render seluruh segmen + tata letak + caption ASS dalam SATU perintah FFmpeg.
+
+    Bila kontainer memiliki jarak keyframe > 8 s (mis. `.ts` GOP 12 s) sehingga jumlah
+    frame hasil kurang atau seek meleset, render diulang otomatis sekali dengan mundur
+    seek lebih jauh (30 s) sebelum gagal.
+    """
+    dst = Path(out_path)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if layout not in LAYOUTS:
+        raise ValueError(f"Tata letak tidak dikenal: '{layout}'. Pilihan: {', '.join(LAYOUTS)}")
+
+    use_nvenc, warn = detect_nvenc(force_cpu=force_cpu)
+    if warn:
+        print(f"[peringatan] {warn}")
+    effective_nvdec = bool(use_nvdec and use_nvenc)
+
+    try:
+        return _render_clip_once(
+            info, time_map, dst, ass_content, layout,
+            use_nvenc, effective_nvdec, max_inputs, max_gap_s,
+            fade_ms, cq, sample_rate, seek_back_s=8.0,
+        )
+    except _FrameCountMismatchError as exc:
+        print(
+            f"[peringatan] {exc} Mengulang sekali dengan mundur seek lebih jauh (30 s) ..."
+        )
+        return _render_clip_once(
+            info, time_map, dst, ass_content, layout,
+            use_nvenc, effective_nvdec, max_inputs, max_gap_s,
+            fade_ms, cq, sample_rate, seek_back_s=30.0,
+        )
 
 
 def _probe_output_frame_count(mp4_path: Path) -> int:

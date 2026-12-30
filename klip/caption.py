@@ -361,9 +361,20 @@ def merge_hyphenated_words(words: list[Word]) -> list[Word]:
     return merged
 
 
-_JP_SPLIT_AFTER = set("はがをにでともへやのしよねど、。，．！？")
+_JP_SPLIT_AFTER = set("はがをにでともへやのし、。，．！？")
+_JP_CONJ_ENDINGS = ("だけど", "けれど", "けど", "から", "ので", "のに", "ながら")
+_HIRAGANA_RE = re.compile(r"[\u3040-\u309f]")
 _KATAKANA_RE = re.compile(r"[\u30a0-\u30ff]")
 _LATIN_ALNUM_RE = re.compile(r"[A-Za-z0-9]")
+
+
+def _is_script_boundary(prev_ch: str, next_ch: str) -> bool:
+    """Batas pergantian aksara alami (mis. hiragana -> katakana/kanji/Latin)."""
+    return bool(
+        _HIRAGANA_RE.match(prev_ch)
+        and not _HIRAGANA_RE.match(next_ch)
+        and next_ch not in _NO_LINE_START
+    )
 
 
 def _is_forbidden_jp_break(text: str, pos: int, n: int) -> bool:
@@ -390,8 +401,9 @@ def _split_long_cjk_chunk(
     """Pecah satu chunk Jepang yang melebihi lebar aman `max_width_px`.
 
     Urutan prioritas titik potong (di dalam paruh kanan yang muat):
-    1. Batas token Whisper (bila tidak membelah katakana/Latin/kinsoku),
-    2. Sesudah partikel/tanda baca Jepang (`_JP_SPLIT_AFTER`),
+    1. Batas partikel/tanda baca Jepang (`_JP_SPLIT_AFTER`) atau transisi aksara alami
+       (mis. hiragana -> katakana/kanji/Latin, tanpa memecah `めんどい`/`おはよう`/`ねむい`),
+    2. Batas token multi-karakter Whisper / jeda nyata yang sah,
     3. Batas karakter non-katakana, non-Latin, non-kinsoku terjauh yang muat.
     """
     if len(chunk) <= 1 or measure_text_px(chunk, font) <= max_width_px:
@@ -417,11 +429,16 @@ def _split_long_cjk_chunk(
         lo = max(start + 1, start + (max_fit - start) // 3)
         chosen: int | None = None
 
-        # Prioritas 1: batas partikel/tanda baca Jepang yang sah (di paruh kanan chunk).
-        # (Menghindari token 1-huruf Whisper memotong di tengah kata seperti 'みた | いな'.)
+        # Prioritas 1: konjungsi akhir (`けど`/`から`/`ので`/`のに`/`ながら`),
+        # partikel/tanda baca Jepang (`_JP_SPLIT_AFTER`), atau transisi aksara alami.
+        # (`ど`/`よ`/`ね` tunggal sengaja tidak masuk agar tidak membelah
+        # `めんどい`, `おはよう`, atau `ねむい`.)
         for cand in range(max_fit, lo - 1, -1):
+            prev_ch, next_ch = chunk[cand - 1], chunk[cand]
+            prefix = chunk[start:cand]
+            is_conj = any(prefix.endswith(cj) for cj in _JP_CONJ_ENDINGS)
             if (
-                chunk[cand - 1] in _JP_SPLIT_AFTER
+                (is_conj or prev_ch in _JP_SPLIT_AFTER or _is_script_boundary(prev_ch, next_ch))
                 and not _is_forbidden_jp_break(chunk, cand, n)
             ):
                 chosen = cand

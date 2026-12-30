@@ -22,7 +22,8 @@ from klip.align import DEFAULT_CACHE_DIR, DEFAULT_ONNX_DIR, SEQ_LEN
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS_DIR = ROOT / "reports"
-EP_CTX_DIR = ROOT / "data" / "trt_ep_ctx" / "wav2vec2"
+# Pakai satu lokasi cache tunggal bersama `klip.align` agar tidak menggandakan engine 1,2 GB.
+EP_CTX_DIR = DEFAULT_CACHE_DIR / "ep_ctx"
 
 
 def _sample_vram_peak(stop_ev: threading.Event, out: list[int]) -> None:

@@ -407,3 +407,46 @@ def test_1_ts_late_middle_seek_12_4s(tmp_path: Path) -> None:
     got_t = _estimate_chirp_time_s(a_out, sr_out, 0.5)
     assert abs(got_t - 12.9) <= (1.0 / _FPS + 0.005), f"audio render {got_t:.3f}s != 12.900s"
 
+
+# ---------- Titipan kecil Fase 1c ----------
+def test_1c_leftover_ts_gop12_retries_wider_seek(tmp_path: Path) -> None:
+    """Kasus penilai: .ts GOP=12 s, --mulai 23,4 s -> ulang otomatis dengan mundur lebih jauh."""
+    src = _make_barcode_source(
+        tmp_path / "obs_gop12.ts", duration_s=30.0, start_offset_s=1.4, gop_s=12
+    )
+    info = probe_media(src)
+    tm = TimeMap.from_intervals(
+        [(23.4, 28.4)], fps=info.output_fps, source_duration_s=info.duration_s
+    )
+    out = tmp_path / "obs_gop12_out.mp4"
+    render_clip(info, tm, out, ass_content=None, layout="hitam", force_cpu=True)
+    assert _count_video_frames(out) == 150
+    got_first = _decode_frame_number_from_output(out, 0)
+    assert abs(got_first - round(23.4 * _FPS)) <= 1, f"frame awal {got_first} != {round(23.4*_FPS)}"
+
+
+def test_1c_leftover_no_mendooi_ohayou_nemui_split() -> None:
+    """`ど`, `よ`, `ね` tidak boleh membelah kata `めんどい`, `おはよう`, `ねむい`."""
+    bad_phrases = [
+        (
+            "いいもののプチプチ取るのめんどいしタグ取るのもめんどいよね!",
+            ("めんど\\Nい", "めんど\nい"),
+        ),
+        (
+            "これめっちゃわかるよエタノール!おはようみんなねむいよね!",
+            ("おはよ\\Nう", "ね\\Nむい"),
+        ),
+    ]
+    for txt, forb in bad_phrases:
+        toks = [Word(ch, i * 0.08, (i + 1) * 0.08) for i, ch in enumerate(txt)]
+        ass, groups = build_ass(toks, preset_name="jepang", total_duration_s=6.0)
+        lines = ["".join(g.display_tokens[i] for i in li) for g in groups for li in g.lines]
+        joined = r"\N".join(lines)
+        for bad in forb:
+            assert bad not in joined, f"Kata terbelah '{bad}': {lines}"
+        # Pastikan `エタノール` tetap utuh dan tidak pernah terpotong di tengah.
+        if "エタノール" in txt:
+            assert any("エタノール" in ln for ln in lines), f"エタノール terpecah: {lines}"
+        assert ass
+
+
