@@ -129,4 +129,49 @@ Semua angka di bawah berasal langsung dari [fase1_uji_media.json](../reports/fas
 - **Font preset (semua SIL OFL 1.1 di `assets/fonts/`, berkas lisensi dipisah ke `assets/licenses/`):** `Montserrat` (Regular, Bold, ExtraBold), `Poppins` (Bold, ExtraBold), `Anton` (Regular), dan `Noto Sans JP` (Bold, untuk teks Jepang & fallback CJK otomatis).
 - **Dependensi & catatan teknis:** `hypothesis` tidak dipasang di Fase 1 karena di luar daftar unduhan yang disetujui; uji properti `TimeMap` memakai `random.Random` deterministik pada 7 laju FPS (350 skenario acak). Token berdurasi nol dari Whisper (ditemukan 6 token karakter Jepang di `jp-vtuber-reaksi`) diperbaiki di `TimeMap.map_span` agar tidak pernah hilang diam-diam.
 
+---
+
+## 6. Hasil Perbaikan & Pengukuran Fase 1b
+
+Semua angka di bawah berasal langsung dari [fase1b_waktu_kata_fleurs.json](../reports/fase1b_waktu_kata_fleurs.json), [fase1b_align_timing.json](../reports/fase1b_align_timing.json), dan hasil ukur ulang [fase1_uji_media.json](../reports/fase1_uji_media.json).
+
+### Dependensi tambahan yang disetujui (Fase 1b)
+- `budoux` `0.11.0` (**Apache-2.0**) untuk segmentasi frasa Jepang alami sebelum pengelompokan baris caption.
+- `hypothesis` `6.179.0` (**MPL-2.0**) untuk uji properti `TimeMap` pada seluruh 8 FPS baku.
+
+### Ringkasan 9 perbaikan Fase 1b
+1. **Pergeseran awal A/V (`video_start_s` / `audio_start_s`):** `probe_media` menghitung `media_origin_s = min(v_start, a_start)`. `extract_audio_16k` dan `render_clip` memakai `-copyts`, mengisi jeda awal audio dengan hening presisi sampel (`adelay`), dan menahan frame pertama untuk video terlambat (`tpad=start_mode=clone`). Diuji 6 skenario (`audio_late` 0,73 s & `video_late` 0,50 s pada `--mulai 0`, tengah jeda, dan `5.0`) — semua lulus ≤ 1 frame.
+2. **Piksel non-persegi (SAR ≠ 1:1):** `probe_media` membaca `sample_aspect_ratio`; `square_pixel_filter` menormalisasi ke SAR `1:1` pada dimensi tampilan penuh sebelum crop/scale untuk `create_preview_proxy` (540p) dan seluruh 4 tata letak render (`1080x1920`). Lingkaran pada sumber `1440x1080` SAR `4:3` tetap bulat (`rasio` dalam `[0,95, 1,05]`) dan SAR keluaran `1:1`.
+3. **Pemilihan 8 FPS baku:** `STD_OUTPUT_FPS` memilih nilai terdekat dari `23,976 / 24 / 25 / 29,97 / 30 / 50 / 59,94 / 60`. Kedelapan laju frame lolos uji `probe_media` tanpa salah pembulatan (`id-solo-horizontal` dan `jp-vtuber-reaksi` kini tepat `30/1 fps`, `en-dua-orang` tepat `25/1 fps`, `id-bincang-panjang` tepat `30000/1001 fps`).
+4. **Caption berkedip:** `_merge_short_groups` menggabungkan kelompok `< 0,35 s` bila dekat dan muat 2 baris, sementara `build_ass` menahan caption melintasi celah pendek `< 0,30 s` (tetap mengosongkan jeda ≥ 0,30 s). Pada 4 klip contoh: **0** celah `0,02–0,30 s` dan **0** tumpang-tindih mundur antar event kata.
+5. **Kata ulang bertanda hubung:** `merge_hyphenated_words` menyatukan token berawalan/berakhiran `-`/`–`/`—` sebelum pengelompokan. Pada `id-bincang-panjang_klip`: `TOPIK-TOPIK`, `PROYEK-PROYEK.`, `TOOLS-TOOLS`, `INFORMASI-INFORMASI`, `KIAT-KIAT`, dan `PREG-PREG` utuh (0 baris diawali `-`).
+6. **Caption Jepang:** cakupan `_CJK_RE` diperluas (`々`, `〆`, `〇`, `ー`, tanda baca CJK, full-width), pemisah spasi dihitung per pasangan token (`pair_separator`), segmentasi frasa memakai `budoux` dengan aturan kinsoku shori (`_NO_LINE_START`), dan chunk BudouX santai yang melebihi lebar aman (`720 px`) dipecah ulang di batas partikel Jepang (`_split_long_cjk_chunk`).
+7. **Posisi caption & `bagi_dua`:** ditambahkan `--posisi-caption {auto,atas,tengah,bawah}` (`atas=290`, `tengah=960`, `bawah=1440`). Nilai bawaan `auto` menempatkan caption tepat di sambungan panel `y=960` untuk `bagi_dua` (tidak lagi menutupi wajah pembicara bawah) dan `y=1440` untuk tata letak lainnya.
+8. **Jendela audio penyelarasan (`klip/align.py`):** `align_transcript` kini hanya mengekstrak rentang `[min_word - PAD - 0.5, max_word + PAD + 0.5]` alih-alih seluruh video. Untuk klip 30 detik (`[42.0, 72.0]`) dari video 40 menit `id-bincang-panjang.webm` (57 kata, 54/57 terselaraskan):
+   - Total turun menjadi **8,04 s** (sebelumnya ~12,5 s).
+   - `audio_extract_s`: **0,097 s** (membaca `30,91 s`: `[41.68, 72.59]`, sebelumnya ~4,3 s).
+   - `ort_load_s`: **7,311 s** (~90,9% dari total waktu — inisialisasi sesi TensorRT RTX).
+   - `infer_s`: **0,233 s** (4 jendela).
+   - `viterbi_s`: **0,017 s**.
+   - `subprocess_s`: **7,894 s** (overhead luar `ort_load`+`infer`+`viterbi` ~0,33 s).
+9. **UTF-8 stdout/stderr di Windows:** `sys.stdout`/`sys.stderr` dikonfigurasi ke UTF-8 di `cli.py`, `asr.py`, dan `align.py`, diverifikasi lewat pengalihan pipa/berkas `cmd /c "uv run klip gaya > ..."` dan `subprocess.run`.
+
+### Ketepatan waktu kata otomatis (`google/fleurs` `id_id/test`, CC-BY-4.0)
+Metode (`bench/fase1b_waktu_kata_fleurs.py`): 250 ujaran unik diuji; 125 ujaran berderau/tanpa jeda hening bersih dilewati oleh ambang adaptif SNR agar derau di `t=0` tidak memicu onset palsu. Menghasilkan **230 titik onset otomatis** (awal kalimat & jeda ≥ 250 ms, naik di atas ambang aktif selama ≥ 40 ms):
+
+| Metode | Titik | Median \|err\| (ms) | p90 \|err\| (ms) | Rata-rata \|err\| (ms) | Median bertanda (ms) | Rata-rata bertanda (ms) | ≤ 50 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Whisper bawaan (`large-v3-turbo`) | 230 | 432,5 | 1000,5 | 522,39 | -432,5 | -494,83 | 5,65% |
+| `wav2vec2-id` (`TensorRT-RTX`) | 230 | **16,1** | **59,3** | **39,79** | **+9,95** | **+30,54** | **86,09%** |
+
+Sasaran median ≤ 50 ms **LULUS**.
+
+### Uji ulang regresi `bench/fase1_uji_media.py` pasca-Fase 1b
+- Warna BT.709: selisih maks **1/255** (putih `0`, hitam `0`, kuning `1`).
+- VRAM render nyata: 24 segmen **714 MiB**, 48 segmen **711 MiB**, 120 segmen **710 MiB** (batas 4608 MiB).
+- Potongan acak `ntsc_2997_120cuts_10m`: `6081/6081` frame (`diff=0`), video vs rencana maks **30,828 ms**, audio vs rencana maks **1,503 ms**, AV akhir **-14,733 ms**, VRAM puncak **711 MiB** (**LULUS**).
+- Potongan acak `fps60_110cuts`: `8765/8765` frame (`diff=0`), video vs rencana maks **16,508 ms**, audio vs rencana maks **1,468 ms**, AV akhir **+6,667 ms**, VRAM puncak **710 MiB** (**LULUS**).
+- Seluruh 8 kasus tepi (termasuk fallback CPU `libx264`) dan 3 penolakan berkas rusak **LULUS**.
+
+
 

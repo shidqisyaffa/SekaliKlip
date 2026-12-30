@@ -1,0 +1,254 @@
+{
+  "dataset": "google/fleurs id_id/test (CC-BY-4.0)",
+  "num_utterances": 250,
+  "num_utterances_skipped_noisy_or_no_pause": 125,
+  "aligner_backend": "TensorRT-RTX",
+  "method": "Pengukuran otomatis awal kata pertama sesudah hening (awal kalimat & jeda >= 250 ms). Titik acuan adalah saat energi RMS 5 ms naik di atas ambang aktif setelah >= 250 ms hening dan bertahan >= 40 ms.",
+  "num_onset_points": 230,
+  "whisper_raw": {
+    "count": 230,
+    "median_abs_ms": 432.5,
+    "p90_abs_ms": 1000.5,
+    "mean_abs_ms": 522.39,
+    "signed_median_ms": -432.5,
+    "signed_mean_ms": -494.83,
+    "pct_le_50ms": 5.65
+  },
+  "wav2vec2_aligned": {
+    "count": 230,
+    "median_abs_ms": 16.1,
+    "p90_abs_ms": 59.3,
+    "mean_abs_ms": 39.79,
+    "signed_median_ms": 9.95,
+    "signed_mean_ms": 30.54,
+    "pct_le_50ms": 86.09
+  },
+  "target_median_le_50ms_pass": true,
+  "examples": [
+    {
+      "uid": "1670",
+      "word": "Perilaku",
+      "acoustic_onset_s": 0.945,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.9411,
+      "whisper_signed_ms": -945.0,
+      "wav2vec2_signed_ms": -3.9
+    },
+    {
+      "uid": "1670",
+      "word": "tetapi",
+      "acoustic_onset_s": 7.615,
+      "whisper_start_s": 7.3,
+      "wav2vec2_start_s": 7.609,
+      "whisper_signed_ms": -315.0,
+      "wav2vec2_signed_ms": -6.0
+    },
+    {
+      "uid": "1670",
+      "word": "konsisten",
+      "acoustic_onset_s": 8.5,
+      "whisper_start_s": 8.04,
+      "wav2vec2_start_s": 8.4918,
+      "whisper_signed_ms": -460.0,
+      "wav2vec2_signed_ms": -8.2
+    },
+    {
+      "uid": "1670",
+      "word": "kata",
+      "acoustic_onset_s": 11.0,
+      "whisper_start_s": 10.78,
+      "wav2vec2_start_s": 10.9975,
+      "whisper_signed_ms": -220.0,
+      "wav2vec2_signed_ms": -2.5
+    },
+    {
+      "uid": "1670",
+      "word": "dan",
+      "acoustic_onset_s": 17.455,
+      "whisper_start_s": 16.88,
+      "wav2vec2_start_s": 17.4547,
+      "whisper_signed_ms": -575.0,
+      "wav2vec2_signed_ms": -0.3
+    },
+    {
+      "uid": "1670",
+      "word": "Arizona.",
+      "acoustic_onset_s": 21.995,
+      "whisper_start_s": 21.6,
+      "wav2vec2_start_s": 22.0281,
+      "whisper_signed_ms": -395.0,
+      "wav2vec2_signed_ms": 33.1
+    },
+    {
+      "uid": "1746",
+      "word": "Tumbuhan",
+      "acoustic_onset_s": 0.985,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 1.0011,
+      "whisper_signed_ms": -985.0,
+      "wav2vec2_signed_ms": 16.1
+    },
+    {
+      "uid": "1944",
+      "word": "Pantai",
+      "acoustic_onset_s": 0.75,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.7408,
+      "whisper_signed_ms": -750.0,
+      "wav2vec2_signed_ms": -9.2
+    },
+    {
+      "uid": "1926",
+      "word": "diterima",
+      "acoustic_onset_s": 1.51,
+      "whisper_start_s": 1.72,
+      "wav2vec2_start_s": 1.7626,
+      "whisper_signed_ms": 210.0,
+      "wav2vec2_signed_ms": 252.6
+    },
+    {
+      "uid": "1900",
+      "word": "Faktanya,",
+      "acoustic_onset_s": 0.83,
+      "whisper_start_s": 0.68,
+      "wav2vec2_start_s": 0.8311,
+      "whisper_signed_ms": -150.0,
+      "wav2vec2_signed_ms": 1.1
+    },
+    {
+      "uid": "1900",
+      "word": "Setelah",
+      "acoustic_onset_s": 7.695,
+      "whisper_start_s": 7.4,
+      "wav2vec2_start_s": 7.7268,
+      "whisper_signed_ms": -295.0,
+      "wav2vec2_signed_ms": 31.8
+    },
+    {
+      "uid": "1751",
+      "word": "Perdebatan",
+      "acoustic_onset_s": 0.72,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.7208,
+      "whisper_signed_ms": -720.0,
+      "wav2vec2_signed_ms": 0.8
+    },
+    {
+      "uid": "1969",
+      "word": "Disebutkan",
+      "acoustic_onset_s": 1.165,
+      "whisper_start_s": 0.78,
+      "wav2vec2_start_s": 1.1517,
+      "whisper_signed_ms": -385.0,
+      "wav2vec2_signed_ms": -13.3
+    },
+    {
+      "uid": "1969",
+      "word": "Lihat",
+      "acoustic_onset_s": 11.725,
+      "whisper_start_s": 11.34,
+      "wav2vec2_start_s": 11.73,
+      "whisper_signed_ms": -385.0,
+      "wav2vec2_signed_ms": 5.0
+    },
+    {
+      "uid": "1938",
+      "word": "Rumah",
+      "acoustic_onset_s": 1.155,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 1.1613,
+      "whisper_signed_ms": -1155.0,
+      "wav2vec2_signed_ms": 6.3
+    },
+    {
+      "uid": "1914",
+      "word": "Penelitian",
+      "acoustic_onset_s": 0.43,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.4205,
+      "whisper_signed_ms": -430.0,
+      "wav2vec2_signed_ms": -9.5
+    },
+    {
+      "uid": "1779",
+      "word": "Pengumuman",
+      "acoustic_onset_s": 0.685,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.6809,
+      "whisper_signed_ms": -685.0,
+      "wav2vec2_signed_ms": -4.1
+    },
+    {
+      "uid": "1987",
+      "word": "Kecelakaan",
+      "acoustic_onset_s": 1.355,
+      "whisper_start_s": 1.16,
+      "wav2vec2_start_s": 1.4515,
+      "whisper_signed_ms": -195.0,
+      "wav2vec2_signed_ms": 96.5
+    },
+    {
+      "uid": "1987",
+      "word": "Di",
+      "acoustic_onset_s": 5.385,
+      "whisper_start_s": 4.82,
+      "wav2vec2_start_s": 5.3804,
+      "whisper_signed_ms": -565.0,
+      "wav2vec2_signed_ms": -4.6
+    },
+    {
+      "uid": "1721",
+      "word": "Setelah",
+      "acoustic_onset_s": 0.8,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.7809,
+      "whisper_signed_ms": -800.0,
+      "wav2vec2_signed_ms": -19.1
+    },
+    {
+      "uid": "1907",
+      "word": "Segera",
+      "acoustic_onset_s": 0.825,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.9015,
+      "whisper_signed_ms": -825.0,
+      "wav2vec2_signed_ms": 76.5
+    },
+    {
+      "uid": "1907",
+      "word": "Britannia",
+      "acoustic_onset_s": 3.375,
+      "whisper_start_s": 3.4,
+      "wav2vec2_start_s": 3.3855,
+      "whisper_signed_ms": 25.0,
+      "wav2vec2_signed_ms": 10.5
+    },
+    {
+      "uid": "1708",
+      "word": "Huhne",
+      "acoustic_onset_s": 0.815,
+      "whisper_start_s": 0.0,
+      "wav2vec2_start_s": 0.8209,
+      "whisper_signed_ms": -815.0,
+      "wav2vec2_signed_ms": 5.9
+    },
+    {
+      "uid": "1708",
+      "word": "dan",
+      "acoustic_onset_s": 3.02,
+      "whisper_start_s": 2.42,
+      "wav2vec2_start_s": 3.0234,
+      "whisper_signed_ms": -600.0,
+      "wav2vec2_signed_ms": 3.4
+    },
+    {
+      "uid": "1708",
+      "word": "Norman",
+      "acoustic_onset_s": 7.565,
+      "whisper_start_s": 7.08,
+      "wav2vec2_start_s": 7.5885,
+      "whisper_signed_ms": -485.0,
+      "wav2vec2_signed_ms": 23.5
+    }
+  ]
+}
