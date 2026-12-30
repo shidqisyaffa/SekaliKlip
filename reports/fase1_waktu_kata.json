@@ -1,0 +1,174 @@
+{
+  "source": "sampel/id-solo-horizontal.webm",
+  "clip_range_s": [
+    7.0,
+    70.0
+  ],
+  "method": "13 onset jeda-ke-ucapan terpisah yang dibaca BUTA dari gambar waveform+RMS (strip_01..05, tanpa overlay Whisper/wav2vec2) sebelum membuka timestamp model. Catatan jujur: 100+ batas kata di dalam kalimat bersambung belum bisa ditandai secara akurat tanpa pendengaran telinga manusia di DAW (mis. Praat/Audacity).",
+  "total_words_marked": 13,
+  "whisper_raw": {
+    "count": 13,
+    "median_ms": 350.0,
+    "p90_ms": 444.0,
+    "mean_ms": 304.62,
+    "pct_le_50ms": 0.0,
+    "max_ms": 470.0
+  },
+  "wav2vec2_aligned_all_words": {
+    "count": 13,
+    "median_ms": 61.9,
+    "p90_ms": 111.36,
+    "mean_ms": 67.12,
+    "pct_le_50ms": 38.46,
+    "max_ms": 214.9
+  },
+  "wav2vec2_aligned_subset_only": {
+    "count": 13,
+    "median_ms": 61.9,
+    "p90_ms": 111.36,
+    "mean_ms": 67.12,
+    "pct_le_50ms": 38.46,
+    "max_ms": 214.9
+  },
+  "whisper_same_subset_only": {
+    "count": 13,
+    "median_ms": 350.0,
+    "p90_ms": 444.0,
+    "mean_ms": 304.62,
+    "pct_le_50ms": 0.0,
+    "max_ms": 470.0
+  },
+  "target_median_le_50ms_pass": false,
+  "samples": [
+    {
+      "idx": 14,
+      "text": "Tapi,",
+      "manual_onset_s": 13.5,
+      "whisper_start_s": 13.1,
+      "wav2vec2_start_s": 13.2851,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 400.0,
+      "wav2vec2_abs_err_ms": 214.9
+    },
+    {
+      "idx": 23,
+      "text": "Oke,",
+      "manual_onset_s": 18.84,
+      "whisper_start_s": 18.58,
+      "wav2vec2_start_s": 18.8623,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 260.0,
+      "wav2vec2_abs_err_ms": 22.3
+    },
+    {
+      "idx": 29,
+      "text": "Sebelum",
+      "manual_onset_s": 26.6,
+      "whisper_start_s": 26.21,
+      "wav2vec2_start_s": 26.6618,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 390.0,
+      "wav2vec2_abs_err_ms": 61.8
+    },
+    {
+      "idx": 33,
+      "text": "ada",
+      "manual_onset_s": 28.98,
+      "whisper_start_s": 29.05,
+      "wav2vec2_start_s": 29.0072,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 70.0,
+      "wav2vec2_abs_err_ms": 27.2
+    },
+    {
+      "idx": 44,
+      "text": "yayasan",
+      "manual_onset_s": 35.57,
+      "whisper_start_s": 35.15,
+      "wav2vec2_start_s": 35.6847,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 420.0,
+      "wav2vec2_abs_err_ms": 114.7
+    },
+    {
+      "idx": 54,
+      "text": "Wikipedia.",
+      "manual_onset_s": 40.52,
+      "whisper_start_s": 40.33,
+      "wav2vec2_start_s": 40.618,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 190.0,
+      "wav2vec2_abs_err_ms": 98.0
+    },
+    {
+      "idx": 55,
+      "text": "Lokasi",
+      "manual_onset_s": 42.26,
+      "whisper_start_s": 41.81,
+      "wav2vec2_start_s": 42.3219,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 450.0,
+      "wav2vec2_abs_err_ms": 61.9
+    },
+    {
+      "idx": 64,
+      "text": "Sedangkan",
+      "manual_onset_s": 46.46,
+      "whisper_start_s": 46.13,
+      "wav2vec2_start_s": 46.5314,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 330.0,
+      "wav2vec2_abs_err_ms": 71.4
+    },
+    {
+      "idx": 73,
+      "text": "dan",
+      "manual_onset_s": 50.7,
+      "whisper_start_s": 50.35,
+      "wav2vec2_start_s": 50.78,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 350.0,
+      "wav2vec2_abs_err_ms": 80.0
+    },
+    {
+      "idx": 77,
+      "text": "Wikimedia",
+      "manual_onset_s": 54.37,
+      "whisper_start_s": 54.21,
+      "wav2vec2_start_s": 54.44,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 160.0,
+      "wav2vec2_abs_err_ms": 70.0
+    },
+    {
+      "idx": 83,
+      "text": "Pada",
+      "manual_onset_s": 59.23,
+      "whisper_start_s": 58.76,
+      "wav2vec2_start_s": 59.2319,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 470.0,
+      "wav2vec2_abs_err_ms": 1.9
+    },
+    {
+      "idx": 86,
+      "text": "ada",
+      "manual_onset_s": 60.35,
+      "whisper_start_s": 60.26,
+      "wav2vec2_start_s": 60.3744,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 90.0,
+      "wav2vec2_abs_err_ms": 24.4
+    },
+    {
+      "idx": 94,
+      "text": "mereka",
+      "manual_onset_s": 64.56,
+      "whisper_start_s": 64.18,
+      "wav2vec2_start_s": 64.584,
+      "source": "wav2vec2",
+      "whisper_abs_err_ms": 380.0,
+      "wav2vec2_abs_err_ms": 24.0
+    }
+  ]
+}

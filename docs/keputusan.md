@@ -109,3 +109,24 @@ Temuan penting 0d:
 - Berkas `reports/fase0c/compare_*.png` dirender di atas latar warna solid sintetis `#141824`.
 - Dataset evaluasi `google/fleurs` split `id_id/test` berlisensi CC-BY-4.0 (tidak dimasukkan ke git).
 
+---
+
+## 5. Hasil Pengukuran & Keputusan Fase 1
+
+Semua angka di bawah berasal langsung dari [fase1_uji_media.json](../reports/fase1_uji_media.json) dan [fase1_waktu_kata.json](../reports/fase1_waktu_kata.json).
+
+- **Pemetaan waktu (`klip/timemap.py`):** durasi tiap segmen dikunci ke kelipatan integer 1 frame keluaran (`Fraction`) dan jumlah sampel audio dihitung kumulatif dengan pembulatan integer. Pada uji potongan acak non-kelipatan-frame:
+  - `ntsc_2997_120cuts_10m` (`30000/1001` fps, 120 segmen, 182 titik ukur): `6081/6081` frame (`frame_diff=0`), video vs rencana maks **30,828 ms** (akhir `+15,37 ms`), audio vs rencana maks **1,503 ms** (akhir `+0,636 ms`), AV akhir `-14,733 ms`, VRAM puncak **660 MiB**.
+  - `fps60_110cuts` (`60/1` fps, 110 segmen, 125 titik ukur): `8765/8765` frame (`frame_diff=0`), video vs rencana maks **16,508 ms** (akhir `-7,134 ms`), audio vs rencana maks **1,468 ms** (akhir `-0,467 ms`), AV akhir `+6,667 ms`, VRAM puncak **660 MiB**.
+- **Skalabilitas VRAM render (1080p nyata `id-solo-horizontal.webm`, decode CPU terkelompok, `max_inputs=8`):** 24 segmen **713 MiB**, 48 segmen **661 MiB**, 120 segmen **660 MiB** (semua jauh di bawah batas 4608 MiB).
+- **Warna caption BT.709 di MP4 akhir:** putih `[255,255,255]` (`diff=0`), hitam `[0,0,0]` (`diff=0`), kuning `[254,223,37]` (`diff=1`), untuk header `YCbCr Matrix: TV.709` maupun `None` (batas ≤ 6).
+- **Kasus tepi & fallback CPU:** `rot90` (displaymatrix), `vfr`, `hdr10` (tone-map Hable), `no_audio`, `vertical`, `mkv_hevc`, `unicode_spaces`, dan `short_3s_cpu_fallback` (`KLIP_FORCE_CPU=1` → `libx264`) semua lulus. Berkas `audio_only`, `corrupt`, dan `missing` ditolak dengan pesan Indonesia jelas.
+- **Ketepatan waktu kata (13 onset jeda-ke-ucapan buta dari `id-solo-horizontal.webm`):**
+  - Waktu bawaan Whisper: median **350,0 ms**, p90 **444,0 ms**, `0,0%` ≤ 50 ms.
+  - Penyelaras `wav2vec2-id` (TensorRT RTX): median **61,9 ms**, p90 **111,36 ms**, `38,46%` ≤ 50 ms (5,65× lebih tepat).
+  - Kata non-vocab (`2008.`, `19`) tetap dipertahankan dengan waktu Whisper.
+  - Catatan jujur: batas kata di dalam kalimat bersambung (100+ kata) belum bisa ditandai secara akurat tanpa pendengaran telinga manusia di DAW; `bench/fase1_waktu_kata.py --evaluasi` siap menerima berkas anotasi telinga manusia.
+- **Font preset (semua SIL OFL 1.1 di `assets/fonts/`, berkas lisensi dipisah ke `assets/licenses/`):** `Montserrat` (Regular, Bold, ExtraBold), `Poppins` (Bold, ExtraBold), `Anton` (Regular), dan `Noto Sans JP` (Bold, untuk teks Jepang & fallback CJK otomatis).
+- **Dependensi & catatan teknis:** `hypothesis` tidak dipasang di Fase 1 karena di luar daftar unduhan yang disetujui; uji properti `TimeMap` memakai `random.Random` deterministik pada 7 laju FPS (350 skenario acak). Token berdurasi nol dari Whisper (ditemukan 6 token karakter Jepang di `jp-vtuber-reaksi`) diperbaiki di `TimeMap.map_span` agar tidak pernah hilang diam-diam.
+
+

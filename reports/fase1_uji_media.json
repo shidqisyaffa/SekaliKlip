@@ -1,0 +1,311 @@
+{
+  "bt709_colors": {
+    "matrix_TV.709": {
+      "white": {
+        "expected": [
+          255,
+          255,
+          255
+        ],
+        "measured": [
+          255,
+          255,
+          255
+        ],
+        "max_channel_diff": 0
+      },
+      "black": {
+        "expected": [
+          0,
+          0,
+          0
+        ],
+        "measured": [
+          0,
+          0,
+          0
+        ],
+        "max_channel_diff": 0
+      },
+      "yellow": {
+        "expected": [
+          255,
+          224,
+          38
+        ],
+        "measured": [
+          254,
+          223,
+          37
+        ],
+        "max_channel_diff": 1
+      },
+      "max_channel_diff_all": 1,
+      "pass_le_6": true
+    },
+    "matrix_None": {
+      "white": {
+        "expected": [
+          255,
+          255,
+          255
+        ],
+        "measured": [
+          255,
+          255,
+          255
+        ],
+        "max_channel_diff": 0
+      },
+      "black": {
+        "expected": [
+          0,
+          0,
+          0
+        ],
+        "measured": [
+          0,
+          0,
+          0
+        ],
+        "max_channel_diff": 0
+      },
+      "yellow": {
+        "expected": [
+          255,
+          224,
+          38
+        ],
+        "measured": [
+          254,
+          223,
+          37
+        ],
+        "max_channel_diff": 1
+      },
+      "max_channel_diff_all": 1,
+      "pass_le_6": true
+    }
+  },
+  "edge_cases": {
+    "valid": {
+      "rot90": {
+        "ok": true,
+        "src_display": "720x1280",
+        "rotation_deg": 90,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 2.97,
+        "encoder": "h264_nvenc",
+        "layout": "tengah"
+      },
+      "vfr": {
+        "ok": true,
+        "src_display": "640x360",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 2.936,
+        "encoder": "h264_nvenc",
+        "layout": "blur"
+      },
+      "hdr10": {
+        "ok": true,
+        "src_display": "640x360",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": true,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 3.003,
+        "encoder": "h264_nvenc",
+        "layout": "blur"
+      },
+      "no_audio": {
+        "ok": true,
+        "src_display": "640x360",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": false,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 2.97,
+        "encoder": "h264_nvenc",
+        "layout": "hitam"
+      },
+      "vertical": {
+        "ok": true,
+        "src_display": "1080x1920",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 2.97,
+        "encoder": "h264_nvenc",
+        "layout": "tengah"
+      },
+      "mkv_hevc": {
+        "ok": true,
+        "src_display": "640x360",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 3.003,
+        "encoder": "h264_nvenc",
+        "layout": "bagi_dua"
+      },
+      "unicode_spaces": {
+        "ok": true,
+        "src_display": "640x360",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 2.97,
+        "encoder": "h264_nvenc",
+        "layout": "tengah"
+      },
+      "short_3s_cpu_fallback": {
+        "ok": true,
+        "src_display": "640x360",
+        "rotation_deg": 0,
+        "is_vfr": false,
+        "is_hdr": false,
+        "has_audio": true,
+        "proxy_exists": true,
+        "out_display": "1080x1920",
+        "out_pix_fmt": "yuv420p",
+        "out_duration_s": 2.97,
+        "encoder": "libx264",
+        "layout": "blur"
+      }
+    },
+    "rejected": {
+      "audio_only": {
+        "rejected": true,
+        "message": "Berkas tidak memiliki aliran video yang dapat diproses: audio_saja.wav"
+      },
+      "corrupt": {
+        "rejected": true,
+        "message": "Berkas media rusak atau tidak didukung oleh FFmpeg (rusak.mp4): [mov,mp4,m4a,3gp,3g2,mj2 @ 0000026f80231840] moov atom not found\nC:\\shidqi_lab\\projek6\\data\\bench1\\edge_cases\\rusak.mp4: Invalid data found when processing input"
+      },
+      "missing": {
+        "rejected": true,
+        "message": "Berkas tidak ditemukan: C:\\shidqi_lab\\projek6\\data\\bench1\\edge_cases\\tidak_ada.mp4"
+      }
+    }
+  },
+  "vram_scaling": {
+    "segs_24": {
+      "num_segments": 24,
+      "num_inputs": 8,
+      "nvdec": false,
+      "render_wall_s": 11.168,
+      "vram_peak_mib": 713,
+      "vram_delta_mib": 275,
+      "pass_le_4608_mib": true
+    },
+    "segs_48": {
+      "num_segments": 48,
+      "num_inputs": 1,
+      "nvdec": false,
+      "render_wall_s": 13.389,
+      "vram_peak_mib": 661,
+      "vram_delta_mib": 242,
+      "pass_le_4608_mib": true
+    },
+    "segs_120": {
+      "num_segments": 120,
+      "num_inputs": 1,
+      "nvdec": false,
+      "render_wall_s": 24.606,
+      "vram_peak_mib": 660,
+      "vram_delta_mib": 242,
+      "pass_le_4608_mib": true
+    }
+  },
+  "random_cuts": {
+    "ntsc_2997_120cuts_10m": {
+      "fps": "30000/1001",
+      "frame_ms": 33.367,
+      "num_segments": 120,
+      "planned_duration_s": 202.9027,
+      "video_duration_s": 202.9027,
+      "audio_duration_s": 202.9015,
+      "duration_diff_frames": 0.0,
+      "nb_frames": 6081,
+      "expected_frames": 6081,
+      "frame_diff": 0,
+      "planned_sync_points": 182,
+      "video_matched": 182,
+      "audio_matched": 182,
+      "video_vs_plan_max_abs_ms": 30.828,
+      "video_vs_plan_last_ms": 15.37,
+      "audio_vs_plan_max_abs_ms": 1.503,
+      "audio_vs_plan_last_ms": 0.636,
+      "av_max_abs_ms": 29.967,
+      "av_last_ms": -14.733,
+      "pass_within_1_frame": true,
+      "render_wall_s": 22.181,
+      "vram": {
+        "baseline_mib": 418,
+        "peak_mib": 660,
+        "delta_mib": 242
+      },
+      "num_inputs": 1,
+      "encoder": "h264_nvenc"
+    },
+    "fps60_110cuts": {
+      "fps": "60/1",
+      "frame_ms": 16.667,
+      "num_segments": 110,
+      "planned_duration_s": 146.0833,
+      "video_duration_s": 146.0833,
+      "audio_duration_s": 146.0694,
+      "duration_diff_frames": 0.0,
+      "nb_frames": 8765,
+      "expected_frames": 8765,
+      "frame_diff": 0,
+      "planned_sync_points": 125,
+      "video_matched": 125,
+      "audio_matched": 125,
+      "video_vs_plan_max_abs_ms": 16.508,
+      "video_vs_plan_last_ms": -7.134,
+      "audio_vs_plan_max_abs_ms": 1.468,
+      "audio_vs_plan_last_ms": -0.467,
+      "av_max_abs_ms": 16.667,
+      "av_last_ms": 6.667,
+      "pass_within_1_frame": true,
+      "render_wall_s": 21.255,
+      "vram": {
+        "baseline_mib": 418,
+        "peak_mib": 660,
+        "delta_mib": 242
+      },
+      "num_inputs": 1,
+      "encoder": "h264_nvenc"
+    }
+  }
+}
