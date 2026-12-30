@@ -1,0 +1,256 @@
+{
+  "compute_type": "int8_float16",
+  "models": {
+    "turbo": {
+      "model": "turbo",
+      "compute_type": "int8_float16",
+      "load_time_s": 2.929,
+      "normalization": "NFKC -> lowercase -> tanda hubung menjadi spasi -> hapus tanda baca/underscore -> rapikan spasi. Dihitung terhadap kolom normalisasi (kolom 4) DAN kolom raw (kolom 3) yang sama-sama dinormalisasi.",
+      "fleurs_id_test": {
+        "num_utterances": 687,
+        "total_audio_s": 8515.44,
+        "wall_time_s": 248.46,
+        "rtf": 0.0292,
+        "speed_x_realtime": 34.27,
+        "wer_vs_norm_col_pct": 6.67,
+        "wer_vs_raw_col_pct": 6.67,
+        "cer_vs_norm_col_pct": 2.16,
+        "ref_words_norm": 13560,
+        "word_errors_norm": 905,
+        "examples": [
+          {
+            "id": "1923",
+            "ref_raw": "Strategi tersebut terbukti efektif, memutus pasokan penting militer dan sipil, meskipun blokade ini melanggar hukum internasional yang diterima secara umum yang dikodifikasi oleh beberapa perjanjian internasional selama dua abad terakhir.",
+            "ref_norm": "strategi tersebut terbukti efektif memutus pasokan penting militer dan sipil meskipun blokade ini melanggar hukum internasional yang diterima secara umum yang dikodifikasi oleh beberapa perjanjian internasional selama dua abad terakhir",
+            "hyp": "Strategi tersebut terbukti efektif, memutus pasokan penting militer dan sipil, meskipun blokade ini melanggar hukum internasional yang diterima secara umum, yang dikodifikasi oleh beberapa perjanjian internasional selama dua abad terakhir."
+          },
+          {
+            "id": "1820",
+            "ref_raw": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+            "ref_norm": "orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan",
+            "hyp": "Orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan."
+          },
+          {
+            "id": "1820",
+            "ref_raw": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+            "ref_norm": "orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan",
+            "hyp": "Orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan."
+          },
+          {
+            "id": "1820",
+            "ref_raw": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+            "ref_norm": "orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan",
+            "hyp": "Orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan."
+          },
+          {
+            "id": "1670",
+            "ref_raw": "\"Perilaku termal mereka tidak stabil seperti gua-gua besar di Bumi yang sering mempertahankan suhu yang cukup konstan, tetapi konsisten dengan adanya lubang dalam di tanah,\" kata Glen Cushing dari Tim Astrogeology Survei Geologi Amerika Serikat (USGS) dan dari Universitas Arizona Utara yang berlokasi di Flagstaff, Arizona. \"",
+            "ref_norm": "\"perilaku termal mereka tidak stabil seperti gua-gua besar di bumi yang sering mempertahankan suhu yang cukup konstan tetapi konsisten dengan adanya lubang dalam di tanah, kata glen cushing dari tim astrogeology survei geologi amerika serikat usgs dan dari universitas arizona utara yang berlokasi di flagstaff arizona.",
+            "hyp": "Perilaku thermal mereka tidak stabil seperti gua-gua besar di bumi yang sering mempertahankan suhu yang cukup konstan, tetapi konsisten dengan adanya lubang di dalam tanah, kata Glenn Cushing dari Tim Astrogeologi Survei Geologi Amerika Serikat dalam kurung USGS dan dari Universitas Arizona Utara yang berlokasi di Flagstaff, Arizona."
+          },
+          {
+            "id": "1746",
+            "ref_raw": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh.",
+            "ref_norm": "tumbuhan membuat makanan mereka dari matahari melalui fotosintesis mereka juga memberikan tempat berteduh",
+            "hyp": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh."
+          },
+          {
+            "id": "1746",
+            "ref_raw": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh.",
+            "ref_norm": "tumbuhan membuat makanan mereka dari matahari melalui fotosintesis mereka juga memberikan tempat berteduh",
+            "hyp": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis Mereka juga memberikan tempat berteduh"
+          },
+          {
+            "id": "1746",
+            "ref_raw": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh.",
+            "ref_norm": "tumbuhan membuat makanan mereka dari matahari melalui fotosintesis mereka juga memberikan tempat berteduh",
+            "hyp": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh."
+          },
+          {
+            "id": "1944",
+            "ref_raw": "Pantai-pantai ini terkadang berupa pantai-pantai yang dipenuhi keluarga dengan toko-toko bagus yang berjajar di tepi pantai. Aman untuk berenang di sini.",
+            "ref_norm": "pantai-pantai ini terkadang berupa pantai-pantai yang dipenuhi keluarga dengan toko-toko bagus yang berjajar di tepi pantai aman untuk berenang di sini",
+            "hyp": "Pantai-pantai ini terkadang berupa pantai-pantai yang dipenuhi keluarga dengan toko-toko bagus yang berjejer di tepi pantai. Aman untuk berenang di sini."
+          },
+          {
+            "id": "2005",
+            "ref_raw": "Namun, ada banyak hal tentang burung yang masih terlihat seperti dinosaurus.",
+            "ref_norm": "namun ada banyak hal tentang burung yang masih terlihat seperti dinosaurus",
+            "hyp": "Namun ada banyak hal tentang burung yang masih terlihat seperti dinosaurus."
+          }
+        ]
+      },
+      "real_samples": {
+        "id_solo_horizontal_5m": {
+          "status": "ok",
+          "file": "sampel/id-solo-horizontal.webm",
+          "audio_s": 300.0,
+          "wall_time_s": 3.94,
+          "rtf": 0.0131,
+          "speed_x_realtime": 76.08,
+          "num_segments": 10,
+          "consecutive_repeats_ge3": 0,
+          "detected_lang": "id",
+          "transcript_file": "reports\\fase0b_transkrip_id_solo_horizontal_5m_turbo.txt"
+        },
+        "id_bincang_panjang_5m": {
+          "status": "ok",
+          "file": "sampel/id-bincang-panjang.webm",
+          "audio_s": 300.0,
+          "wall_time_s": 3.46,
+          "rtf": 0.0115,
+          "speed_x_realtime": 86.74,
+          "num_segments": 9,
+          "consecutive_repeats_ge3": 0,
+          "detected_lang": "id",
+          "transcript_file": "reports\\fase0b_transkrip_id_bincang_panjang_5m_turbo.txt"
+        },
+        "jp_vtuber_reaksi_5m": {
+          "status": "ok",
+          "file": "sampel/jp-vtuber-reaksi.webm",
+          "audio_s": 299.99,
+          "wall_time_s": 4.36,
+          "rtf": 0.0145,
+          "speed_x_realtime": 68.83,
+          "num_segments": 10,
+          "consecutive_repeats_ge3": 0,
+          "detected_lang": "ja",
+          "transcript_file": "reports\\fase0b_transkrip_jp_vtuber_reaksi_5m_turbo.txt",
+          "vram_solo_run": {
+            "baseline_mib": 634,
+            "peak_mib": 2518,
+            "delta_mib": 1884
+          }
+        }
+      },
+      "vram": {
+        "baseline_mib": 629,
+        "peak_mib": 2774,
+        "delta_mib": 2145
+      }
+    },
+    "large-v3": {
+      "model": "large-v3",
+      "compute_type": "int8_float16",
+      "load_time_s": 5.561,
+      "normalization": "NFKC -> lowercase -> tanda hubung menjadi spasi -> hapus tanda baca/underscore -> rapikan spasi. Dihitung terhadap kolom normalisasi (kolom 4) DAN kolom raw (kolom 3) yang sama-sama dinormalisasi.",
+      "fleurs_id_test": {
+        "num_utterances": 687,
+        "total_audio_s": 8515.44,
+        "wall_time_s": 645.49,
+        "rtf": 0.0758,
+        "speed_x_realtime": 13.19,
+        "wer_vs_norm_col_pct": 6.14,
+        "wer_vs_raw_col_pct": 6.14,
+        "cer_vs_norm_col_pct": 2.05,
+        "ref_words_norm": 13560,
+        "word_errors_norm": 833,
+        "examples": [
+          {
+            "id": "1923",
+            "ref_raw": "Strategi tersebut terbukti efektif, memutus pasokan penting militer dan sipil, meskipun blokade ini melanggar hukum internasional yang diterima secara umum yang dikodifikasi oleh beberapa perjanjian internasional selama dua abad terakhir.",
+            "ref_norm": "strategi tersebut terbukti efektif memutus pasokan penting militer dan sipil meskipun blokade ini melanggar hukum internasional yang diterima secara umum yang dikodifikasi oleh beberapa perjanjian internasional selama dua abad terakhir",
+            "hyp": "Strategi tersebut terbukti efektif memutus pasokan penting militer dan sipil Meskipun blokade ini melanggar hukum internasional yang diterima secara umum Yang dikodifikasi oleh beberapa perjanjian internasional selama dua abad terakhir"
+          },
+          {
+            "id": "1820",
+            "ref_raw": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+            "ref_norm": "orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan",
+            "hyp": "Orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan."
+          },
+          {
+            "id": "1820",
+            "ref_raw": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+            "ref_norm": "orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan",
+            "hyp": "Orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan."
+          },
+          {
+            "id": "1820",
+            "ref_raw": "Orang-orang sekarang menulis pesan di layar komputer, tidak pernah harus menggunakan rautan.",
+            "ref_norm": "orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan",
+            "hyp": "Orang-orang sekarang menulis pesan di layar komputer tidak pernah harus menggunakan rautan."
+          },
+          {
+            "id": "1670",
+            "ref_raw": "\"Perilaku termal mereka tidak stabil seperti gua-gua besar di Bumi yang sering mempertahankan suhu yang cukup konstan, tetapi konsisten dengan adanya lubang dalam di tanah,\" kata Glen Cushing dari Tim Astrogeology Survei Geologi Amerika Serikat (USGS) dan dari Universitas Arizona Utara yang berlokasi di Flagstaff, Arizona. \"",
+            "ref_norm": "\"perilaku termal mereka tidak stabil seperti gua-gua besar di bumi yang sering mempertahankan suhu yang cukup konstan tetapi konsisten dengan adanya lubang dalam di tanah, kata glen cushing dari tim astrogeology survei geologi amerika serikat usgs dan dari universitas arizona utara yang berlokasi di flagstaff arizona.",
+            "hyp": "Perilaku thermal mereka tidak stabil seperti gua-gua besar di bumi yang sering mempertahankan suhu yang cukup konstan, tetapi konsisten dengan adanya lubang di dalam tanah, kata Glenn Cushing dari Tim Astrogeologi Survei Geologi Amerika Serikat dalam kurung USGS dan dari Universitas Arizona Utara yang berlokasi di Flagstaff, Arizona."
+          },
+          {
+            "id": "1746",
+            "ref_raw": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh.",
+            "ref_norm": "tumbuhan membuat makanan mereka dari matahari melalui fotosintesis mereka juga memberikan tempat berteduh",
+            "hyp": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh."
+          },
+          {
+            "id": "1746",
+            "ref_raw": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh.",
+            "ref_norm": "tumbuhan membuat makanan mereka dari matahari melalui fotosintesis mereka juga memberikan tempat berteduh",
+            "hyp": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh."
+          },
+          {
+            "id": "1746",
+            "ref_raw": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh.",
+            "ref_norm": "tumbuhan membuat makanan mereka dari matahari melalui fotosintesis mereka juga memberikan tempat berteduh",
+            "hyp": "Tumbuhan membuat makanan mereka dari matahari melalui fotosintesis. Mereka juga memberikan tempat berteduh."
+          },
+          {
+            "id": "1944",
+            "ref_raw": "Pantai-pantai ini terkadang berupa pantai-pantai yang dipenuhi keluarga dengan toko-toko bagus yang berjajar di tepi pantai. Aman untuk berenang di sini.",
+            "ref_norm": "pantai-pantai ini terkadang berupa pantai-pantai yang dipenuhi keluarga dengan toko-toko bagus yang berjajar di tepi pantai aman untuk berenang di sini",
+            "hyp": "Pantai-pantai ini terkadang berupa pantai-pantai yang dipenuhi keluarga dengan toko-toko bagus yang berjejer di tepi pantai. Aman untuk berenang di sini."
+          },
+          {
+            "id": "2005",
+            "ref_raw": "Namun, ada banyak hal tentang burung yang masih terlihat seperti dinosaurus.",
+            "ref_norm": "namun ada banyak hal tentang burung yang masih terlihat seperti dinosaurus",
+            "hyp": "Namun ada banyak hal tentang burung yang masih terlihat seperti dinosaurus"
+          }
+        ]
+      },
+      "real_samples": {
+        "id_solo_horizontal_5m": {
+          "status": "ok",
+          "file": "sampel/id-solo-horizontal.webm",
+          "audio_s": 300.0,
+          "wall_time_s": 8.81,
+          "rtf": 0.0294,
+          "speed_x_realtime": 34.07,
+          "num_segments": 10,
+          "consecutive_repeats_ge3": 0,
+          "detected_lang": "id",
+          "transcript_file": "reports\\fase0b_transkrip_id_solo_horizontal_5m_large-v3.txt"
+        },
+        "id_bincang_panjang_5m": {
+          "status": "ok",
+          "file": "sampel/id-bincang-panjang.webm",
+          "audio_s": 300.0,
+          "wall_time_s": 7.24,
+          "rtf": 0.0241,
+          "speed_x_realtime": 41.41,
+          "num_segments": 9,
+          "consecutive_repeats_ge3": 0,
+          "detected_lang": "id",
+          "transcript_file": "reports\\fase0b_transkrip_id_bincang_panjang_5m_large-v3.txt"
+        },
+        "jp_vtuber_reaksi_5m": {
+          "status": "ok",
+          "file": "sampel/jp-vtuber-reaksi.webm",
+          "audio_s": 299.99,
+          "wall_time_s": 10.3,
+          "rtf": 0.0343,
+          "speed_x_realtime": 29.12,
+          "num_segments": 10,
+          "consecutive_repeats_ge3": 0,
+          "detected_lang": "ja",
+          "transcript_file": "reports\\fase0b_transkrip_jp_vtuber_reaksi_5m_large-v3.txt"
+        }
+      },
+      "vram": {
+        "baseline_mib": 640,
+        "peak_mib": 5587,
+        "delta_mib": 4947
+      }
+    }
+  }
+}

@@ -1,0 +1,812 @@
+{
+  "onnxruntime_version": "1.32.0",
+  "models": {
+    "yunet": {
+      "cpu_warm": {
+        "model": "yunet",
+        "provider": "cpu",
+        "mode": "warm",
+        "model_file": "face_detection_yunet_2023mar.onnx",
+        "input_name": "input",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            4
+          ],
+          [
+            1,
+            1600,
+            4
+          ],
+          [
+            1,
+            400,
+            4
+          ],
+          [
+            1,
+            6400,
+            10
+          ],
+          [
+            1,
+            1600,
+            10
+          ],
+          [
+            1,
+            400,
+            10
+          ]
+        ],
+        "active_providers": [
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {},
+        "session_create_s": 0.0236,
+        "first_infer_s": 0.0062,
+        "first_total_s": 0.0297,
+        "steady_iters": 40,
+        "latency_mean_ms": 3.045,
+        "latency_median_ms": 3.025,
+        "latency_p95_ms": 3.647,
+        "throughput_per_s": 330.53,
+        "vram": {
+          "baseline_mib": 629,
+          "peak_mib": 629,
+          "delta_mib": 0,
+          "baseline_mib_start": 629
+        }
+      },
+      "trt_cold": {
+        "model": "yunet",
+        "provider": "trt",
+        "mode": "cold",
+        "model_file": "face_detection_yunet_2023mar.onnx",
+        "input_name": "input",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            4
+          ],
+          [
+            1,
+            1600,
+            4
+          ],
+          [
+            1,
+            400,
+            4
+          ],
+          [
+            1,
+            6400,
+            10
+          ],
+          [
+            1,
+            1600,
+            10
+          ],
+          [
+            1,
+            400,
+            10
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001FA53798870>"
+          ]
+        },
+        "session_create_s": 4.4721,
+        "first_infer_s": 0.0059,
+        "first_total_s": 4.478,
+        "vram": {
+          "baseline_mib": 639,
+          "peak_mib": 771,
+          "delta_mib": 132,
+          "baseline_mib_start": 639
+        }
+      },
+      "trt_warm": {
+        "model": "yunet",
+        "provider": "trt",
+        "mode": "warm",
+        "model_file": "face_detection_yunet_2023mar.onnx",
+        "input_name": "input",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            4
+          ],
+          [
+            1,
+            1600,
+            4
+          ],
+          [
+            1,
+            400,
+            4
+          ],
+          [
+            1,
+            6400,
+            10
+          ],
+          [
+            1,
+            1600,
+            10
+          ],
+          [
+            1,
+            400,
+            10
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001DC7E427CB0>"
+          ]
+        },
+        "session_create_s": 0.7604,
+        "first_infer_s": 0.0054,
+        "first_total_s": 0.7658,
+        "steady_iters": 40,
+        "latency_mean_ms": 1.527,
+        "latency_median_ms": 1.473,
+        "latency_p95_ms": 1.742,
+        "throughput_per_s": 678.93,
+        "vram": {
+          "baseline_mib": 636,
+          "peak_mib": 816,
+          "delta_mib": 180,
+          "baseline_mib_start": 636
+        }
+      },
+      "trt_profile": {
+        "model": "yunet",
+        "provider": "trt",
+        "mode": "profile",
+        "model_file": "face_detection_yunet_2023mar.onnx",
+        "input_name": "input",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            1
+          ],
+          [
+            1,
+            1600,
+            1
+          ],
+          [
+            1,
+            400,
+            1
+          ],
+          [
+            1,
+            6400,
+            4
+          ],
+          [
+            1,
+            1600,
+            4
+          ],
+          [
+            1,
+            400,
+            4
+          ],
+          [
+            1,
+            6400,
+            10
+          ],
+          [
+            1,
+            1600,
+            10
+          ],
+          [
+            1,
+            400,
+            10
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x00000260448F8BB0>"
+          ]
+        },
+        "session_create_s": 0.7389,
+        "first_infer_s": 0.0053,
+        "first_total_s": 0.7442,
+        "vram": {
+          "baseline_mib": 636,
+          "peak_mib": 780,
+          "delta_mib": 144,
+          "baseline_mib_start": 636
+        },
+        "profile": {
+          "profile_file": "yunet_trt_2026-12-30_09-43-39_935.json",
+          "total_nodes": 1,
+          "provider_counts": {
+            "NvTensorRTRTXExecutionProvider": 1
+          },
+          "ops_by_provider": {
+            "NvTensorRTRTXExecutionProvider": {
+              "NvTensorRTRTXExecutionProvider_17170766070380434872_0": 1
+            }
+          },
+          "sample_nodes": [
+            {
+              "name": "NvTensorRTRTXExecutionProvider_NvTensorRTRTXExecutionProvider_17170766070380434872_0_0_kernel_time",
+              "op": "NvTensorRTRTXExecutionProvider_17170766070380434872_0",
+              "provider": "NvTensorRTRTXExecutionProvider"
+            }
+          ]
+        }
+      },
+      "equivalence": {
+        "num_samples": 20,
+        "tensor_max_abs_diff": 0.070678,
+        "tensor_mean_abs_diff": 0.001312,
+        "cpu_faces": 17,
+        "trt_faces": 17,
+        "matched_faces_iou_ge_0_5": 17,
+        "mean_iou": 0.99916,
+        "min_iou": 0.99864
+      },
+      "speedup_trt_vs_cpu": 2.05
+    },
+    "anime": {
+      "cpu_warm": {
+        "model": "anime",
+        "provider": "cpu",
+        "mode": "warm",
+        "model_file": "model.onnx",
+        "input_name": "images",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            5,
+            8400
+          ]
+        ],
+        "active_providers": [
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {},
+        "session_create_s": 0.0712,
+        "first_infer_s": 0.0274,
+        "first_total_s": 0.0987,
+        "steady_iters": 40,
+        "latency_mean_ms": 21.648,
+        "latency_median_ms": 22.494,
+        "latency_p95_ms": 25.507,
+        "throughput_per_s": 44.46,
+        "vram": {
+          "baseline_mib": 635,
+          "peak_mib": 635,
+          "delta_mib": 0,
+          "baseline_mib_start": 635
+        }
+      },
+      "trt_cold": {
+        "model": "anime",
+        "provider": "trt",
+        "mode": "cold",
+        "model_file": "model.onnx",
+        "input_name": "images",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            5,
+            8400
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001642AEB8DF0>"
+          ]
+        },
+        "session_create_s": 4.1854,
+        "first_infer_s": 0.0072,
+        "first_total_s": 4.1926,
+        "vram": {
+          "baseline_mib": 635,
+          "peak_mib": 867,
+          "delta_mib": 232,
+          "baseline_mib_start": 635
+        }
+      },
+      "trt_warm": {
+        "model": "anime",
+        "provider": "trt",
+        "mode": "warm",
+        "model_file": "model.onnx",
+        "input_name": "images",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            5,
+            8400
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000002253C7C00F0>"
+          ]
+        },
+        "session_create_s": 1.0198,
+        "first_infer_s": 0.0072,
+        "first_total_s": 1.027,
+        "steady_iters": 40,
+        "latency_mean_ms": 2.927,
+        "latency_median_ms": 2.857,
+        "latency_p95_ms": 3.514,
+        "throughput_per_s": 350.05,
+        "vram": {
+          "baseline_mib": 643,
+          "peak_mib": 867,
+          "delta_mib": 224,
+          "baseline_mib_start": 643
+        }
+      },
+      "trt_profile": {
+        "model": "anime",
+        "provider": "trt",
+        "mode": "profile",
+        "model_file": "model.onnx",
+        "input_name": "images",
+        "input_shape": [
+          "1",
+          "3",
+          "640",
+          "640"
+        ],
+        "output_shapes": [
+          [
+            1,
+            5,
+            8400
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x000001602CE511F0>"
+          ]
+        },
+        "session_create_s": 1.0031,
+        "first_infer_s": 0.0058,
+        "first_total_s": 1.0089,
+        "vram": {
+          "baseline_mib": 652,
+          "peak_mib": 785,
+          "delta_mib": 133,
+          "baseline_mib_start": 652
+        },
+        "profile": {
+          "profile_file": "anime_trt_2026-12-30_09-43-49_940.json",
+          "total_nodes": 1,
+          "provider_counts": {
+            "NvTensorRTRTXExecutionProvider": 1
+          },
+          "ops_by_provider": {
+            "NvTensorRTRTXExecutionProvider": {
+              "NvTensorRTRTXExecutionProvider_14719514127516703643_0": 1
+            }
+          },
+          "sample_nodes": [
+            {
+              "name": "NvTensorRTRTXExecutionProvider_NvTensorRTRTXExecutionProvider_14719514127516703643_0_0_kernel_time",
+              "op": "NvTensorRTRTXExecutionProvider_14719514127516703643_0",
+              "provider": "NvTensorRTRTXExecutionProvider"
+            }
+          ]
+        }
+      },
+      "equivalence": {
+        "num_samples": 20,
+        "tensor_max_abs_diff": 2.548828,
+        "tensor_mean_abs_diff": 0.074051,
+        "note": "Sampel jp-vtuber-reaksi.webm belum tersedia; IoU dihitung pada top-5 kandidat mentah frame video nyata.",
+        "cpu_detections_thr_0_278": 15,
+        "trt_detections_thr_0_278": 15,
+        "mean_iou_thr_0_278": 0.9995,
+        "mean_iou_top5_raw": 0.99867,
+        "min_iou_top5_raw": 0.99424
+      },
+      "speedup_trt_vs_cpu": 7.87,
+      "vtuber_real_check": {
+        "source": "sampel/jp-vtuber-reaksi.webm",
+        "num_frames": 20,
+        "cpu_detections_thr_0_278": 45,
+        "trt_detections_thr_0_278": 45,
+        "matched_iou_ge_0_5": 45,
+        "mean_iou": 0.99955,
+        "min_iou": 0.99853
+      }
+    },
+    "wav2vec2": {
+      "cpu_warm": {
+        "model": "wav2vec2",
+        "provider": "cpu",
+        "mode": "warm",
+        "model_file": "wav2vec2_id_160000.onnx",
+        "input_name": "input_values",
+        "input_shape": [
+          "1",
+          "160000"
+        ],
+        "output_shapes": [
+          [
+            1,
+            499,
+            28
+          ]
+        ],
+        "active_providers": [
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {},
+        "session_create_s": 1.5002,
+        "first_infer_s": 0.9652,
+        "first_total_s": 2.4654,
+        "steady_iters": 20,
+        "latency_mean_ms": 927.038,
+        "latency_median_ms": 931.648,
+        "latency_p95_ms": 963.066,
+        "throughput_per_s": 1.07,
+        "vram": {
+          "baseline_mib": 650,
+          "peak_mib": 650,
+          "delta_mib": 0,
+          "baseline_mib_start": 650
+        }
+      },
+      "trt_cold": {
+        "model": "wav2vec2",
+        "provider": "trt",
+        "mode": "cold",
+        "model_file": "wav2vec2_id_160000.onnx",
+        "input_name": "input_values",
+        "input_shape": [
+          "1",
+          "160000"
+        ],
+        "output_shapes": [
+          [
+            1,
+            499,
+            28
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000027D612926B0>"
+          ]
+        },
+        "session_create_s": 9.6364,
+        "first_infer_s": 0.3082,
+        "first_total_s": 9.9446,
+        "vram": {
+          "baseline_mib": 623,
+          "peak_mib": 2070,
+          "delta_mib": 1447,
+          "baseline_mib_start": 623
+        }
+      },
+      "trt_warm": {
+        "model": "wav2vec2",
+        "provider": "trt",
+        "mode": "warm",
+        "model_file": "wav2vec2_id_160000.onnx",
+        "input_name": "input_values",
+        "input_shape": [
+          "1",
+          "160000"
+        ],
+        "output_shapes": [
+          [
+            1,
+            499,
+            28
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x00000179A118EE70>"
+          ]
+        },
+        "session_create_s": 7.7541,
+        "first_infer_s": 0.0767,
+        "first_total_s": 7.8308,
+        "steady_iters": 20,
+        "latency_mean_ms": 54.581,
+        "latency_median_ms": 54.505,
+        "latency_p95_ms": 55.172,
+        "throughput_per_s": 18.35,
+        "vram": {
+          "baseline_mib": 623,
+          "peak_mib": 2074,
+          "delta_mib": 1451,
+          "baseline_mib_start": 623
+        }
+      },
+      "trt_profile": {
+        "model": "wav2vec2",
+        "provider": "trt",
+        "mode": "profile",
+        "model_file": "wav2vec2_id_160000.onnx",
+        "input_name": "input_values",
+        "input_shape": [
+          "1",
+          "160000"
+        ],
+        "output_shapes": [
+          [
+            1,
+            499,
+            28
+          ]
+        ],
+        "active_providers": [
+          "NvTensorRTRTXExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "ep_info": {
+          "ep_name": "NvTensorRTRTXExecutionProvider",
+          "num_devices": 1,
+          "device_desc": [
+            "<onnxruntime.capi.onnxruntime_pybind11_state.OrtHardwareDevice object at 0x0000014051A46FF0>"
+          ]
+        },
+        "session_create_s": 7.6595,
+        "first_infer_s": 0.0699,
+        "first_total_s": 7.7294,
+        "vram": {
+          "baseline_mib": 623,
+          "peak_mib": 2070,
+          "delta_mib": 1447,
+          "baseline_mib_start": 623
+        },
+        "profile": {
+          "profile_file": "wav2vec2_trt_2026-12-30_09-44-37_750.json",
+          "total_nodes": 1,
+          "provider_counts": {
+            "NvTensorRTRTXExecutionProvider": 1
+          },
+          "ops_by_provider": {
+            "NvTensorRTRTXExecutionProvider": {
+              "NvTensorRTRTXExecutionProvider_12071155152664536405_0": 1
+            }
+          },
+          "sample_nodes": [
+            {
+              "name": "NvTensorRTRTXExecutionProvider_NvTensorRTRTXExecutionProvider_12071155152664536405_0_0_kernel_time",
+              "op": "NvTensorRTRTXExecutionProvider_12071155152664536405_0",
+              "provider": "NvTensorRTRTXExecutionProvider"
+            }
+          ]
+        }
+      },
+      "equivalence": {
+        "num_samples": 10,
+        "tensor_max_abs_diff": 0.238128,
+        "tensor_mean_abs_diff": 0.006887,
+        "total_frames": 4990,
+        "matching_tokens": 4989,
+        "token_match_pct": 99.98
+      },
+      "speedup_trt_vs_cpu": 17.09
+    }
+  },
+  "trt_ep_version": "0.5.1",
+  "trt_ep_name": "NvTensorRTRTXExecutionProvider"
+}

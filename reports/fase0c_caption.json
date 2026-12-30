@@ -1,0 +1,514 @@
+{
+  "resolution": "1080x1920",
+  "fps": 30,
+  "font": "Montserrat ExtraBold (assets/fonts/Montserrat-ExtraBold.ttf)",
+  "ffmpeg_render_s": 0.584,
+  "jassub_render_s": 3.619,
+  "jassub_meta": {
+    "chromium_exe": "%LOCALAPPDATA%\\ms-playwright\\chromium-1260\\chrome-win64\\chrome.exe",
+    "init": {
+      "width": 1080,
+      "height": 1920,
+      "supportsSIMD": true
+    },
+    "console_logs": []
+  },
+  "max_core_bbox_diff_px": 0,
+  "max_highlight_bbox_diff_px": 0,
+  "max_core_centroid_diff_px": 0.18,
+  "min_core_iou": 0.99846,
+  "min_fg_iou": 0.96566,
+  "pass_le_2px": true,
+  "frames": [
+    {
+      "index": 1,
+      "frame_index": 2,
+      "timestamp_s": 0.066667,
+      "fg_bbox_ffmpeg": [
+        133,
+        1422,
+        931,
+        1499
+      ],
+      "fg_bbox_jassub": [
+        132,
+        1422,
+        931,
+        1499
+      ],
+      "fg_bbox_max_diff_px": 1,
+      "core_bbox_ffmpeg": null,
+      "core_bbox_jassub": null,
+      "core_bbox_max_diff_px": null,
+      "core_centroid_diff_px": null,
+      "highlight_bbox_ffmpeg": null,
+      "highlight_bbox_jassub": null,
+      "highlight_bbox_max_diff_px": null,
+      "highlight_centroid_diff_px": null,
+      "fg_iou": 0.96566,
+      "core_iou": 1.0,
+      "highlight_iou": 1.0,
+      "mean_abs_diff_rgb": 0.6872,
+      "comparison_image": "reports/fase0c/compare_01_f002.png"
+    },
+    {
+      "index": 2,
+      "frame_index": 4,
+      "timestamp_s": 0.133333,
+      "fg_bbox_ffmpeg": [
+        101,
+        1415,
+        963,
+        1507
+      ],
+      "fg_bbox_jassub": [
+        101,
+        1415,
+        963,
+        1507
+      ],
+      "fg_bbox_max_diff_px": 0,
+      "core_bbox_ffmpeg": [
+        123,
+        1436,
+        956,
+        1485
+      ],
+      "core_bbox_jassub": [
+        123,
+        1436,
+        956,
+        1485
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.05,
+      "highlight_bbox_ffmpeg": [
+        123,
+        1436,
+        384,
+        1485
+      ],
+      "highlight_bbox_jassub": [
+        123,
+        1436,
+        384,
+        1485
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.022,
+      "fg_iou": 0.99,
+      "core_iou": 0.99851,
+      "highlight_iou": 0.99882,
+      "mean_abs_diff_rgb": 0.6673,
+      "comparison_image": "reports/fase0c/compare_02_f004.png"
+    },
+    {
+      "index": 3,
+      "frame_index": 7,
+      "timestamp_s": 0.233333,
+      "fg_bbox_ffmpeg": [
+        62,
+        1411,
+        1001,
+        1510
+      ],
+      "fg_bbox_jassub": [
+        61,
+        1411,
+        1001,
+        1511
+      ],
+      "fg_bbox_max_diff_px": 1,
+      "core_bbox_ffmpeg": [
+        85,
+        1434,
+        994,
+        1487
+      ],
+      "core_bbox_jassub": [
+        85,
+        1434,
+        994,
+        1487
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.01,
+      "highlight_bbox_ffmpeg": [
+        85,
+        1434,
+        369,
+        1487
+      ],
+      "highlight_bbox_jassub": [
+        85,
+        1434,
+        369,
+        1487
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.05,
+      "fg_iou": 0.99301,
+      "core_iou": 0.99846,
+      "highlight_iou": 0.99868,
+      "mean_abs_diff_rgb": 0.6595,
+      "comparison_image": "reports/fase0c/compare_03_f007.png"
+    },
+    {
+      "index": 4,
+      "frame_index": 15,
+      "timestamp_s": 0.5,
+      "fg_bbox_ffmpeg": [
+        75,
+        1411,
+        1003,
+        1501
+      ],
+      "fg_bbox_jassub": [
+        75,
+        1411,
+        1003,
+        1501
+      ],
+      "fg_bbox_max_diff_px": 0,
+      "core_bbox_ffmpeg": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_jassub": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.081,
+      "highlight_bbox_ffmpeg": [
+        391,
+        1434,
+        531,
+        1477
+      ],
+      "highlight_bbox_jassub": [
+        391,
+        1434,
+        531,
+        1477
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.054,
+      "fg_iou": 0.9955,
+      "core_iou": 0.99871,
+      "highlight_iou": 0.99776,
+      "mean_abs_diff_rgb": 0.6585,
+      "comparison_image": "reports/fase0c/compare_04_f015.png"
+    },
+    {
+      "index": 5,
+      "frame_index": 24,
+      "timestamp_s": 0.8,
+      "fg_bbox_ffmpeg": [
+        75,
+        1411,
+        1003,
+        1501
+      ],
+      "fg_bbox_jassub": [
+        75,
+        1411,
+        1003,
+        1501
+      ],
+      "fg_bbox_max_diff_px": 0,
+      "core_bbox_ffmpeg": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_jassub": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.081,
+      "highlight_bbox_ffmpeg": [
+        391,
+        1434,
+        531,
+        1477
+      ],
+      "highlight_bbox_jassub": [
+        391,
+        1434,
+        531,
+        1477
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.054,
+      "fg_iou": 0.9955,
+      "core_iou": 0.99871,
+      "highlight_iou": 0.99776,
+      "mean_abs_diff_rgb": 0.6585,
+      "comparison_image": "reports/fase0c/compare_05_f024.png"
+    },
+    {
+      "index": 6,
+      "frame_index": 38,
+      "timestamp_s": 1.266667,
+      "fg_bbox_ffmpeg": [
+        75,
+        1412,
+        1003,
+        1511
+      ],
+      "fg_bbox_jassub": [
+        75,
+        1411,
+        1003,
+        1511
+      ],
+      "fg_bbox_max_diff_px": 1,
+      "core_bbox_ffmpeg": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_jassub": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.1,
+      "highlight_bbox_ffmpeg": [
+        553,
+        1434,
+        770,
+        1488
+      ],
+      "highlight_bbox_jassub": [
+        553,
+        1434,
+        770,
+        1488
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.061,
+      "fg_iou": 0.99484,
+      "core_iou": 0.99865,
+      "highlight_iou": 0.99906,
+      "mean_abs_diff_rgb": 0.6589,
+      "comparison_image": "reports/fase0c/compare_06_f038.png"
+    },
+    {
+      "index": 7,
+      "frame_index": 52,
+      "timestamp_s": 1.733333,
+      "fg_bbox_ffmpeg": [
+        75,
+        1412,
+        1020,
+        1511
+      ],
+      "fg_bbox_jassub": [
+        75,
+        1411,
+        1020,
+        1511
+      ],
+      "fg_bbox_max_diff_px": 1,
+      "core_bbox_ffmpeg": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_jassub": [
+        82,
+        1434,
+        997,
+        1488
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.14,
+      "highlight_bbox_ffmpeg": [
+        794,
+        1434,
+        997,
+        1488
+      ],
+      "highlight_bbox_jassub": [
+        794,
+        1434,
+        997,
+        1488
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.02,
+      "fg_iou": 0.99534,
+      "core_iou": 0.99871,
+      "highlight_iou": 0.9988,
+      "mean_abs_diff_rgb": 0.6591,
+      "comparison_image": "reports/fase0c/compare_07_f052.png"
+    },
+    {
+      "index": 8,
+      "frame_index": 66,
+      "timestamp_s": 2.2,
+      "fg_bbox_ffmpeg": [
+        71,
+        1196,
+        990,
+        1290
+      ],
+      "fg_bbox_jassub": [
+        71,
+        1196,
+        990,
+        1290
+      ],
+      "fg_bbox_max_diff_px": 0,
+      "core_bbox_ffmpeg": [
+        94,
+        1215,
+        983,
+        1267
+      ],
+      "core_bbox_jassub": [
+        94,
+        1215,
+        983,
+        1267
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.18,
+      "highlight_bbox_ffmpeg": [
+        94,
+        1220,
+        264,
+        1267
+      ],
+      "highlight_bbox_jassub": [
+        94,
+        1220,
+        264,
+        1267
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.041,
+      "fg_iou": 0.99393,
+      "core_iou": 0.99871,
+      "highlight_iou": 0.99746,
+      "mean_abs_diff_rgb": 0.6596,
+      "comparison_image": "reports/fase0c/compare_08_f066.png"
+    },
+    {
+      "index": 9,
+      "frame_index": 82,
+      "timestamp_s": 2.733333,
+      "fg_bbox_ffmpeg": [
+        71,
+        1194,
+        1006,
+        1281
+      ],
+      "fg_bbox_jassub": [
+        71,
+        1194,
+        1006,
+        1281
+      ],
+      "fg_bbox_max_diff_px": 0,
+      "core_bbox_ffmpeg": [
+        78,
+        1214,
+        999,
+        1268
+      ],
+      "core_bbox_jassub": [
+        78,
+        1214,
+        999,
+        1268
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.02,
+      "highlight_bbox_ffmpeg": [
+        278,
+        1217,
+        469,
+        1257
+      ],
+      "highlight_bbox_jassub": [
+        278,
+        1217,
+        469,
+        1257
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.014,
+      "fg_iou": 0.9959,
+      "core_iou": 0.99911,
+      "highlight_iou": 0.99972,
+      "mean_abs_diff_rgb": 0.6595,
+      "comparison_image": "reports/fase0c/compare_09_f082.png"
+    },
+    {
+      "index": 10,
+      "frame_index": 100,
+      "timestamp_s": 3.333333,
+      "fg_bbox_ffmpeg": [
+        71,
+        1191,
+        1022,
+        1281
+      ],
+      "fg_bbox_jassub": [
+        71,
+        1191,
+        1022,
+        1282
+      ],
+      "fg_bbox_max_diff_px": 1,
+      "core_bbox_ffmpeg": [
+        78,
+        1214,
+        999,
+        1268
+      ],
+      "core_bbox_jassub": [
+        78,
+        1214,
+        999,
+        1268
+      ],
+      "core_bbox_max_diff_px": 0,
+      "core_centroid_diff_px": 0.022,
+      "highlight_bbox_ffmpeg": [
+        674,
+        1214,
+        999,
+        1257
+      ],
+      "highlight_bbox_jassub": [
+        674,
+        1214,
+        999,
+        1257
+      ],
+      "highlight_bbox_max_diff_px": 0,
+      "highlight_centroid_diff_px": 0.032,
+      "fg_iou": 0.99429,
+      "core_iou": 0.99894,
+      "highlight_iou": 0.99862,
+      "mean_abs_diff_rgb": 0.6604,
+      "comparison_image": "reports/fase0c/compare_10_f100.png"
+    }
+  ]
+}

@@ -1,0 +1,159 @@
+{
+  "items": {
+    "assets/fonts/Montserrat-Bold.ttf": {
+      "size": 454864,
+      "sha256": "bc6e854971cea46b463be6f9eef4d9cd52f51cfc1fc0dd90c9d3e6483dc0ec61"
+    },
+    "assets/fonts/Montserrat-ExtraBold.ttf": {
+      "size": 455468,
+      "sha256": "d3ac6a843d3ba6d5cafd44cf39e437055c8aed7e261010f595f57d3c7b3e2c1b"
+    },
+    "assets/fonts/Montserrat-Regular.ttf": {
+      "size": 445928,
+      "sha256": "3e8abe50c44c82e2242e97d1ec8c0d385c4890cdc50447bcdb8605c81a38cfb2"
+    },
+    "assets/fonts/OFL.txt": {
+      "size": 4400,
+      "sha256": "8b7141c03fa4f8d44e6345d5d4931709290f0f67875e452e95ac1fd3a027802e"
+    },
+    "models/yunet/face_detection_yunet_2023mar.onnx": {
+      "size": 232589,
+      "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+    },
+    "models/anime_face_v1.4_n/face_detect_v1.4_n/labels.json": {
+      "size": 14,
+      "sha256": "de28a7114bd98e3847dc12713b7f10c3e7ec2643fde853cb2cf220a94aa0f63c"
+    },
+    "models/anime_face_v1.4_n/face_detect_v1.4_n/model.onnx": {
+      "size": 12102558,
+      "sha256": "fd860b650a4377046842c3cd80d01b0b408bdfbdb4acee5759630f82c6ef04a9"
+    },
+    "models/anime_face_v1.4_n/face_detect_v1.4_n/threshold.json": {
+      "size": 48,
+      "sha256": "d53e35441fc92c5c8931c855ea2d0d9fe2597ac1ab0183017f8cec9992d0eab8"
+    },
+    "models/anime_face_v1.4_n/README.md": {
+      "size": 4065,
+      "sha256": "fa5222b282bc7d07257cfda577b2d5b021369c1146f6f55ca7b050616f57f9ea"
+    },
+    "models/wav2vec2_id_hf/config.json": {
+      "size": 1558,
+      "sha256": "627278537e595489ab6a2789d79b433877b38d9792d34cd3fbb9babbd402fe3f"
+    },
+    "models/wav2vec2_id_hf/preprocessor_config.json": {
+      "size": 158,
+      "sha256": "c403ce09975b90dff0dd8302c42d422e9de1f166cd7772df23490069893cb0cf"
+    },
+    "models/wav2vec2_id_hf/pytorch_model.bin": {
+      "size": 1262048599,
+      "sha256": "c5040535ffd0d67f26d24fbebbc3b9c887450085e7014c9294e25494d7b3954b"
+    },
+    "models/wav2vec2_id_hf/README.md": {
+      "size": 3953,
+      "sha256": "ae712b8b7cf241ed460ab7e43cae1342a5a7ba6563335c1349f1581f1708e4dd"
+    },
+    "models/wav2vec2_id_hf/special_tokens_map.json": {
+      "size": 85,
+      "sha256": "50eb73d51191696209d30d42d6ede50e57e7a542ca1db12df714b2c0aa3da8e2"
+    },
+    "models/wav2vec2_id_hf/tokenizer_config.json": {
+      "size": 138,
+      "sha256": "3160c256a4d10e1fc5133a2d318e63406cc382b957563198931c8a90f9b9242d"
+    },
+    "models/wav2vec2_id_hf/vocab.json": {
+      "size": 250,
+      "sha256": "4f6616bdcf2fbae0bd5093f93f169a94d6a44008e4c9a9a5b5b509b784a12757"
+    },
+    "data/fleurs_id_test/test.tsv": {
+      "size": 408796,
+      "sha256": "824cad6367283d95f545911eec051c488c182baa13a63227c6330af3c8f80741"
+    },
+    "data/fleurs_id_test/test.tar.gz": {
+      "size": 451704157,
+      "sha256": "bf7e7f608f8834012d7f79a583b6b0dd5bb82e74e2f5fb6336fc99d3af7ffcf8"
+    },
+    "models/whisper_large_v3_turbo_ct2/config.json": {
+      "size": 2263,
+      "sha256": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"
+    },
+    "models/whisper_large_v3_turbo_ct2/model.bin": {
+      "size": 1617884929,
+      "sha256": "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"
+    },
+    "models/whisper_large_v3_turbo_ct2/preprocessor_config.json": {
+      "size": 340,
+      "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+    },
+    "models/whisper_large_v3_turbo_ct2/README.md": {
+      "size": 1445,
+      "sha256": "b3068692728faed23580cce5cd569fc47ff76c690c032b2641ffd5554ea64d8f"
+    },
+    "models/whisper_large_v3_turbo_ct2/tokenizer.json": {
+      "size": 2710337,
+      "sha256": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
+    },
+    "models/whisper_large_v3_turbo_ct2/vocabulary.json": {
+      "size": 1068114,
+      "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+    },
+    "models/whisper_large_v3_ct2/config.json": {
+      "size": 2394,
+      "sha256": "a9306624f5ec14270a014b647e5c316b6e03a662c369758d1b90697a7b0655b9"
+    },
+    "models/whisper_large_v3_ct2/model.bin": {
+      "size": 3087284237,
+      "sha256": "69f74147e3334731bc3a76048724833325d2ec74642fb52620eda87352e3d4f1"
+    },
+    "models/whisper_large_v3_ct2/preprocessor_config.json": {
+      "size": 340,
+      "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
+    },
+    "models/whisper_large_v3_ct2/README.md": {
+      "size": 2052,
+      "sha256": "39e96252229f5a3d0141dc81afb65a36fd205461ac21e5b70f2cd1248ef0082c"
+    },
+    "models/whisper_large_v3_ct2/tokenizer.json": {
+      "size": 2480617,
+      "sha256": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"
+    },
+    "models/whisper_large_v3_ct2/vocabulary.json": {
+      "size": 1068114,
+      "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
+    }
+  },
+  "sources": {
+    "fonts": {
+      "repo": "JulietaUla/Montserrat",
+      "license": "OFL-1.1"
+    },
+    "yunet": {
+      "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+      "license": "MIT"
+    },
+    "anime_face_v1.4_n": {
+      "repo": "deepghs/anime_face_detection",
+      "revision": "784dc4c0bb692351ddcdbe6131a050b17d3025d5",
+      "license": "MIT (kartu model; arsitektur YOLOv8)"
+    },
+    "wav2vec2_id_hf": {
+      "repo": "cahya/wav2vec2-large-xlsr-indonesian",
+      "revision": "fe66c9f1114e958d0c08de5dcc7e82bb8001d4a1",
+      "license": "Apache-2.0"
+    },
+    "fleurs_id_test": {
+      "repo": "google/fleurs",
+      "split": "id_id/test",
+      "license": "CC-BY-4.0"
+    },
+    "whisper_large_v3_turbo_ct2": {
+      "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+      "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+      "license": "MIT"
+    },
+    "whisper_large_v3_ct2": {
+      "repo": "Systran/faster-whisper-large-v3",
+      "revision": "edaa852ec7e145841d8ffdb056a99866b5f0a478",
+      "license": "MIT"
+    }
+  }
+}

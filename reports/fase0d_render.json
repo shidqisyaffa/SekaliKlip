@@ -1,0 +1,144 @@
+{
+  "target_duration_s": 60.0,
+  "fps": 30,
+  "resolution": "1080x1920",
+  "num_segments": 24,
+  "runs": {
+    "real_vp9_trim_nvdec": {
+      "label": "real_vp9_trim_nvdec",
+      "source": "id-solo-horizontal.webm",
+      "use_nvdec": true,
+      "fast_seek_inputs": false,
+      "num_segments": 24,
+      "wall_time_s": 15.12,
+      "out_size_mb": 41.77,
+      "video_duration_s": 60.0,
+      "audio_duration_s": 59.9922,
+      "av_duration_diff_ms": 7.771,
+      "nb_frames": 1800,
+      "expected_frames": 1800,
+      "frame_diff": 0,
+      "out_path": "data\\bench0d\\out_real_vp9_trim_nvdec.mp4"
+    },
+    "real_vp9_trim_swdec": {
+      "label": "real_vp9_trim_swdec",
+      "source": "id-solo-horizontal.webm",
+      "use_nvdec": false,
+      "fast_seek_inputs": false,
+      "num_segments": 24,
+      "wall_time_s": 14.316,
+      "out_size_mb": 41.77,
+      "video_duration_s": 60.0,
+      "audio_duration_s": 59.9922,
+      "av_duration_diff_ms": 7.771,
+      "nb_frames": 1800,
+      "expected_frames": 1800,
+      "frame_diff": 0,
+      "out_path": "data\\bench0d\\out_real_vp9_trim_swdec.mp4"
+    },
+    "real_vp9_seek_nvdec": {
+      "label": "real_vp9_seek_nvdec",
+      "source": "id-solo-horizontal.webm",
+      "use_nvdec": true,
+      "fast_seek_inputs": true,
+      "num_segments": 24,
+      "wall_time_s": 8.412,
+      "out_size_mb": 41.76,
+      "video_duration_s": 60.0,
+      "audio_duration_s": 59.9922,
+      "av_duration_diff_ms": 7.771,
+      "nb_frames": 1800,
+      "expected_frames": 1800,
+      "frame_diff": 0,
+      "out_path": "data\\bench0d\\out_real_vp9_seek_nvdec.mp4"
+    },
+    "real_vp9_seek_swdec": {
+      "label": "real_vp9_seek_swdec",
+      "source": "id-solo-horizontal.webm",
+      "use_nvdec": false,
+      "fast_seek_inputs": true,
+      "num_segments": 24,
+      "wall_time_s": 9.335,
+      "out_size_mb": 41.76,
+      "video_duration_s": 60.0,
+      "audio_duration_s": 59.9922,
+      "av_duration_diff_ms": 7.771,
+      "nb_frames": 1800,
+      "expected_frames": 1800,
+      "frame_diff": 0,
+      "out_path": "data\\bench0d\\out_real_vp9_seek_swdec.mp4"
+    },
+    "sync_h264_trim_nvdec": {
+      "label": "sync_h264_trim_nvdec",
+      "source": "sync_src_120s.mp4",
+      "use_nvdec": true,
+      "fast_seek_inputs": false,
+      "num_segments": 24,
+      "wall_time_s": 8.147,
+      "out_size_mb": 2.76,
+      "video_duration_s": 60.0,
+      "audio_duration_s": 60.0,
+      "av_duration_diff_ms": 0.0,
+      "nb_frames": 1800,
+      "expected_frames": 1800,
+      "frame_diff": 0,
+      "out_path": "data\\bench0d\\out_sync_h264_trim_nvdec.mp4",
+      "av_sync_measurement": {
+        "num_audio_onsets": 60,
+        "num_video_flashes": 60,
+        "num_pairs": 60,
+        "first_pair": {
+          "video_s": 0.0,
+          "audio_s": 0.002,
+          "offset_ms": 2.0
+        },
+        "last_pair": {
+          "video_s": 59.0,
+          "audio_s": 59.0,
+          "offset_ms": 0.0
+        },
+        "max_abs_offset_ms": 2.0,
+        "mean_abs_offset_ms": 0.4,
+        "frame_ms": 33.333
+      }
+    },
+    "sync_h264_seek_nvdec": {
+      "label": "sync_h264_seek_nvdec",
+      "source": "sync_src_120s.mp4",
+      "use_nvdec": true,
+      "fast_seek_inputs": true,
+      "num_segments": 24,
+      "wall_time_s": 9.457,
+      "out_size_mb": 2.76,
+      "video_duration_s": 60.0,
+      "audio_duration_s": 60.0,
+      "av_duration_diff_ms": 0.0,
+      "nb_frames": 1800,
+      "expected_frames": 1800,
+      "frame_diff": 0,
+      "out_path": "data\\bench0d\\out_sync_h264_seek_nvdec.mp4",
+      "av_sync_measurement": {
+        "num_audio_onsets": 60,
+        "num_video_flashes": 60,
+        "num_pairs": 60,
+        "first_pair": {
+          "video_s": 0.0,
+          "audio_s": 0.002,
+          "offset_ms": 2.0
+        },
+        "last_pair": {
+          "video_s": 59.0,
+          "audio_s": 59.0,
+          "offset_ms": 0.0
+        },
+        "max_abs_offset_ms": 2.0,
+        "mean_abs_offset_ms": 0.4,
+        "frame_ms": 33.333
+      }
+    }
+  },
+  "sample_frame_size": [
+    1080,
+    1920
+  ]
+}
