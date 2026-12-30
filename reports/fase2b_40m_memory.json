@@ -1,0 +1,11 @@
+{
+  "returncode": 0,
+  "elapsed_s": 1054.03,
+  "max_single_process_peak_rss_mb": 2136.7,
+  "max_single_process_peak_rss_gb": 2.087,
+  "pass_le_2gb": false,
+  "output_exists": true,
+  "output_size_mb": 740.63,
+  "stdout_tail": "[SekaliKlip] Memproses id-bincang-panjang.webm (0.00–2404.04 s | 1280x720 | gaya=tegas | tata-letak=otomatis | buang-jeda=tidak)\n  1/4 Transkripsi audio (faster-whisper large-v3-turbo) ...\n      Bahasa: id (1.00), 4224 kata.\n  2/4 Penyelarasan waktu kata Indonesia (wav2vec2) ...\n      Selesai: wav2vec2-id/TensorRT-RTX-EPCtx (4050/4224 kata)\n      Segmen: 1 | Durasi hasil rencana: 2404.035 s (72049 frame @ 30000/1001 fps)\n  3/5 Analisis visual otomatis (adegan, wajah, avatar, pembicara) ...\n      Jenis: orang_bicara (0.81) | 53 adegan | 226 titik kamera | waktu=306.29 s\n        - Wajah manusia hadir pada 7861/12020 frame (65%) dalam 53 adegan.\n        - Dua pembicara aktif bergantian (kiri 47%, kanan 53%); tata letak bagi_dua ditawarkan.\n      [saran] Dua pembicara sering bersahutan; coba juga --tata-letak bagi_dua.\n      ASS dibuat: 4224 kata dalam 1588 kelompok (y=290).\n  5/5 Render sekali jalan lewat FFmpeg ...\n  Selesai dalam 1053.79 s -> C:\\shidqi_lab\\projek6\\data\\uji_fase2b\\bincang_40m_otomatis.mp4 (h264_nvenc, 1 input, 72049 frame)\n",
+  "stderr_tail": ""
+}

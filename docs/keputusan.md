@@ -256,6 +256,73 @@ Temuan penting: pada sumber VP9 720p ini, decode NVDEC dengan readback `rawvideo
 - `klip/vision.py` dijalankan sebagai subproses pekerja (`python -m klip.vision --worker`) agar VRAM TensorRT lepas sepenuhnya sebelum tahap render.
 - Tata letak `otomatis` menjadi bawaan `--tata-letak`; `manual` (`tengah`, `blur`, `hitam`, `bagi_dua`) tetap tersedia tanpa perubahan perilaku.
 
+---
+
+## 9. Hasil Perbaikan & Pengukuran Fase 2b (Susunan Otomatis)
+
+Seluruh angka di bawah berasal langsung dari [fase2b_before.json](../reports/fase2b_before.json), [fase2b_after.json](../reports/fase2b_after.json), [fase2b_40m_memory.json](../reports/fase2b_40m_memory.json), [fase2_eval.json](../reports/fase2_eval.json), dan anotasi baru [anotasi_fase2b.json](anotasi_fase2b.json) (di-commit di `b02ba9a` sebelum perubahan algoritma; arsip `anotasi_fase2.json` tetap utuh).
+
+### Model baru & lisensi
+- **WeSpeaker ResNet34** (`Wespeaker/wespeaker-voxceleb-resnet34`, revisi `ff1ac5bca8ef11e90662b879aa923979e0bd277b`, **Apache-2.0**): `models/wespeaker_resnet34/voxceleb_resnet34.onnx` (26.534.127 byte, SHA-256 `9fea6516d7ad6bf0a76c7689f5a49b65d330fad6dde96c91bb4435ffbfe056a1`). Dipanggil lewat ONNX Runtime CPU menggunakan fbank 80-dim Kaldi + CMN NumPy murni (`klip/speaker.py`).
+
+### Perbandingan Sebelum vs Sesudah (termasuk nilai terendah)
+
+| Nomor & Syarat | Sebelum | Sesudah | Sasaran | Status |
+|---|---|---|---|---|
+| **1.** Perpindahan pembicara (durasi ramp) | `0,2 s` | **`0,0 s`** (lompat 1 frame) | 1 frame | **LULUS** |
+| **1.** Selisih waktu pindah vs awal giliran bicara (median / maks) | `0,5 s` / `12,1 s` | **`0,2 s`** / `1,5 s` (`[0.1, 0.1, 0.2, 1.5, 0.7, 0.1, 1.2]`) | median ≤ 0,3 s | **LULUS** |
+| **2.** Ketepatan pembicara **terendah** (4 klip 2 orang) | **`78,57%`** | **`98,98%`** | ≥ 90% tiap klip | **LULUS** |
+| **2.** Wajah pembicara utuh (anotasi 2b, 61 frame) | `91,80%` (56/61) | **`98,36%` (60/61)** | ≥ 95% | **LULUS** |
+| **3.** 12 potong keras + 1 pudar silang (berlatar sama) | `12/12`, `xf=True`, `err=0f`, `false=0` | **`12/12`, `xf=True` (f=643 di `[635,650]`), `err=0f`, `false=0`** (`scdet` fps penuh) | semua, ≤ 1 f, 0 palsu | **LULUS** |
+| **4.** Uji penuh 40 menit `id-bincang-panjang.webm` (RAM puncak proses tunggal) | ~28 GB (estimasi non-streaming) | **`2136,7 MB` (2,087 GB)** total proses; **`klip/vision.py` ~694,2 MB** (60 s streaming), **`ffmpeg` 606,8 MB** (live dengan `overlay=enable=between(n,...)`), `asr` 1991,0 MB (baseline muat `model.bin` 1,62 GB pada klip 10 s) | ≤ 2,0 GB tiap proses | **BELUM** (+88,7 MB di proses `asr`) |
+| **5.** Facecam (1 sampel + 14 variasi: **terendah** / rata-rata) | **`0,4717`** / `0,8276` | **`0,9291`** / **`0,9694`** (`15/15 ≥ 0,90`) | terendah ≥ 0,90 | **LULUS** |
+| **6.** Campuran 1 manusia + 2 avatar | `pip_split` (`all_visible=False`) | **`blur` (`all_visible=True`)** | semua terlihat | **LULUS** |
+| **7.** Berbagi layar `350–370 s` (`id-bincang-panjang`) | `crop` (`readable=False`) | **`pip_split` (wajah `[0.017,0.250,0.190,0.765]` + layar utuh, `readable=True`)** | 2 bagian / blur | **LULUS** |
+| **8.** Teks bawaan `id-solo-vertikal` | `has_burned=False`, `y=1440` | **`has_burned=True`, `y=1180` + peringatan** (menghindari subtitle bawah; masih melintasi tulisan kaus/grafis tengah pada lembar kontak 20 frame) | hindari + sarankan | **LULUS SEBAGIAN** |
+| **9.** Edit kotak facecam & rasio di `proyek.json` + gaming penuh | belum ada | Subcommand `klip render-proyek` + flag `--kotak-facecam`, `--rasio-bagi`, `--mode-isi-pip`; gaming penuh tanpa facecam ganda & tanpa bingkai sisa (uji otomatis `test_edit_proyek_json_...` lulus) | berhasil + ada test | **LULUS** |
+
+### Rincian per klip 2 orang (sebelum → sesudah)
+
+| Klip | Akurasi bicara | Wajah utuh | Ramp |
+|---|---:|---:|---:|
+| `id-bincang-panjang_42_102` | `96,70%` → **`99,63%`** (272/273) | `94,12%` → **`100,0%`** (17/17) | `0,2` → **`0,0 s`** |
+| `id-bincang-panjang_100_160` | `99,66%` → **`99,33%`** (296/298) | `100,0%` → **`91,67%`** (11/12) | `0,2` → **`0,0 s`** |
+| `en-dua-orang_10_70` | `85,28%` → **`100,0%`** (299/299) | `90,0%` → **`100,0%`** (10/10) | `0,2` → **`0,0 s`** |
+| `en-dua-orang_150_210` | `78,57%` → **`98,98%`** (291/294) | `81,25%` → **`100,0%`** (16/16) | `0,2` → **`0,0 s`** |
+
+### Rincian seluruh 15 uji facecam (sebelum → sesudah)
+
+| Variasi | IoU sebelum | IoU sesudah | Bleed maks (px) |
+|---|---:|---:|---:|
+| `sampel_buatan_gaming` | `0,9826` | **`0,9829`** | — |
+| `tl_border` | `0,9714` | **`0,9602`** | `2,0` |
+| `tr_border` | `0,9830` | **`0,9826`** | `2,0` |
+| `bl_border` | `0,9835` | **`0,9635`** | `2,0` |
+| `br_border` | `0,9844` | **`0,9838`** | `2,0` |
+| `tl_noborder` | `0,4911` | **`0,9822`** | `2,0` |
+| `tr_noborder` | `0,4717` | **`0,9826`** | `2,0` |
+| `bl_noborder` | `0,9840` | **`0,9291`** | `12,0` |
+| `br_noborder` | `0,8659` | **`0,9837`** | `2,0` |
+| `tr_hud_under` | `0,6629` | **`0,9521`** | `6,0` |
+| `tr_hud_under_brd` | `0,9630` | **`0,9625`** | `4,0` |
+| `bl_hud_attach` | `0,7108` | **`0,9626`** | `6,0` |
+| `tl_hud_beside` | `0,4976` | **`0,9533`** | `6,0` |
+| `mid_left_float` | `0,9804` | **`0,9804`** | `2,0` |
+| `center_bot_small` | `0,8817` | **`0,9794`** | `2,0` |
+| **Terendah / rata-rata** | **`0,4717` / `0,8276`** | **`0,9291` / `0,9694`** | — |
+
+### Regresi evaluasi Fase 2 (`reports/fase2_eval.json`, anotasi lama)
+- `gaming_facecam` IoU: **`0,9829`** (lulus).
+- Ketepatan pembicara (anotasi lama kasar): `88,44%` → **`94,56%`** (851/900).
+- Wajah pembicara utuh: `86,81%` → **`92,31%`** (84/91).
+- Wajah non-pembicara terpotong: **`0/60`**; caption bebas wajah/facecam/avatar: **`121/121 (100,0%)`**.
+- Klasifikasi jenis konten `sampel/`: **`7/7` tepat**.
+
+### Catatan jujur memori & kecepatan 40 menit
+- Pada uji pertama (`split=53` + `concat`), render 40 menit memakan **643,48 s** dengan FFmpeg `~1801 MB` (dan puncak global `2137,1 MB`).
+- Sesudah mengganti jalur multi-adegan (> 4 slice) ke `split<=4` + `overlay=enable=between(n,...)`, RAM `ffmpeg` turun drastis menjadi **`606,8 MB`**, namun waktu total naik menjadi **`1054,03 s`** (karena `overlay` tetap mengeksekusi cabang `gblur` pada setiap frame). Puncak global tetap **`2136,7 MB` (2,087 GB)** akibat proses **`asr` (`faster-whisper large-v3-turbo`)** yang secara tetap memuat bobot `1,62 GB` ke RAM host (`1991,0 MB` bahkan pada klip 10 detik) ditambah array audio 40 menit (`~153 MB`).
+
+
 
 
 

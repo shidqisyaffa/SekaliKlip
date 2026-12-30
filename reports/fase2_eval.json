@@ -3,7 +3,7 @@
     "content_type": "gaming",
     "confidence": 0.95,
     "reasons": [
-      "Facecam PiP diam terdeteksi (hadir 100%, simpangan 0.006, keyakinan bingkai 1.00, flat=0.10)."
+      "Facecam PiP diam terdeteksi (hadir 100%, simpangan 0.006, keyakinan bingkai 1.00, flat=0.09)."
     ],
     "gt_box_norm": [
       0.0187,
@@ -17,23 +17,23 @@
       0.2687,
       0.9667
     ],
-    "iou": 0.9826,
+    "iou": 0.9829,
     "pass_iou_ge_0_9": true,
     "recommended_caption_y": 672,
     "timings": {
       "num_sample_frames": 450,
-      "decode_s": 7.3,
-      "decode_face_s": 7.3,
+      "decode_s": 5.451,
+      "decode_face_s": 5.451,
       "decode_asd_s": 0.0,
-      "scene_s": 0.1,
-      "face_s": 8.015,
+      "scene_s": 7.045,
+      "face_s": 5.114,
       "asd_s": 0.0,
-      "plan_s": 0.317,
-      "total_s": 16.11,
+      "plan_s": 1.906,
+      "total_s": 21.322,
       "decode_backend": "NVDEC",
       "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
       "asd_backend": "dilewati",
-      "vram_peak_mib": 943
+      "vram_peak_mib": 1027
     }
   },
   "manual_annotations": {
@@ -44,40 +44,40 @@
         "offer_split_screen": true,
         "reasons": [
           "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan.",
-          "Dua pembicara aktif bergantian (kiri 64%, kanan 36%); tata letak bagi_dua ditawarkan."
+          "Dua pembicara aktif bergantian (kiri 63%, kanan 37%); tata letak bagi_dua ditawarkan."
         ],
         "speaker_frames_ok": 23,
         "speaker_frames_total": 30,
         "speaker_containment_pct": 76.67,
         "graphic_blur_ok": 0,
         "graphic_blur_total": 0,
-        "speaker_turn_ok": 247,
+        "speaker_turn_ok": 252,
         "speaker_turn_total": 300,
-        "speaker_turn_acc_pct": 82.33,
+        "speaker_turn_acc_pct": 84.0,
         "nonspeaker_sliced": 0,
         "nonspeaker_checked": 30,
         "caption_clear_pct": 100.0,
         "recommended_caption_y": 1440,
         "jitter": {
-          "num_points": 62,
-          "std_px": 290.85,
-          "max_step_px": 594.0,
-          "total_travel_px": 2618.38
+          "num_points": 20,
+          "std_px": 256.68,
+          "max_step_px": 664.36,
+          "total_travel_px": 2656.03
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 4.091,
-          "decode_face_s": 1.69,
-          "decode_asd_s": 2.401,
-          "scene_s": 0.072,
-          "face_s": 6.117,
-          "asd_s": 2.177,
-          "plan_s": 0.433,
-          "total_s": 13.667,
+          "decode_s": 1.815,
+          "decode_face_s": 1.004,
+          "decode_asd_s": 0.811,
+          "scene_s": 1.381,
+          "face_s": 3.442,
+          "asd_s": 2.36,
+          "plan_s": 1.753,
+          "total_s": 12.672,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1120
+          "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,2suara))",
+          "vram_peak_mib": 1022
         }
       },
       "id-bincang-panjang_100_160": {
@@ -86,90 +86,89 @@
         "offer_split_screen": true,
         "reasons": [
           "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan.",
-          "Dua pembicara aktif bergantian (kiri 80%, kanan 20%); tata letak bagi_dua ditawarkan."
+          "Dua pembicara aktif bergantian (kiri 78%, kanan 22%); tata letak bagi_dua ditawarkan."
         ],
         "speaker_frames_ok": 15,
         "speaker_frames_total": 15,
         "speaker_containment_pct": 100.0,
         "graphic_blur_ok": 0,
         "graphic_blur_total": 0,
-        "speaker_turn_ok": 294,
+        "speaker_turn_ok": 299,
         "speaker_turn_total": 300,
-        "speaker_turn_acc_pct": 98.0,
+        "speaker_turn_acc_pct": 99.67,
         "nonspeaker_sliced": 0,
         "nonspeaker_checked": 0,
         "caption_clear_pct": 100.0,
         "recommended_caption_y": 1440,
         "jitter": {
-          "num_points": 37,
-          "std_px": 314.66,
-          "max_step_px": 536.29,
-          "total_travel_px": 775.44
+          "num_points": 23,
+          "std_px": 191.64,
+          "max_step_px": 651.94,
+          "total_travel_px": 770.01
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 3.987,
-          "decode_face_s": 1.65,
-          "decode_asd_s": 2.337,
-          "scene_s": 0.062,
-          "face_s": 6.02,
-          "asd_s": 2.269,
-          "plan_s": 0.427,
-          "total_s": 13.487,
+          "decode_s": 1.768,
+          "decode_face_s": 1.003,
+          "decode_asd_s": 0.765,
+          "scene_s": 1.363,
+          "face_s": 3.415,
+          "asd_s": 2.347,
+          "plan_s": 1.689,
+          "total_s": 12.496,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1063
+          "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,2suara))",
+          "vram_peak_mib": 1022
         }
       },
       "en-dua-orang_10_70": {
         "content_type": "orang_bicara",
         "confidence": 0.95,
-        "offer_split_screen": true,
+        "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan.",
-          "Dua pembicara aktif bergantian (kiri 15%, kanan 85%); tata letak bagi_dua ditawarkan."
+          "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan."
         ],
-        "speaker_frames_ok": 25,
+        "speaker_frames_ok": 30,
         "speaker_frames_total": 30,
-        "speaker_containment_pct": 83.33,
+        "speaker_containment_pct": 100.0,
         "graphic_blur_ok": 0,
         "graphic_blur_total": 0,
-        "speaker_turn_ok": 255,
+        "speaker_turn_ok": 300,
         "speaker_turn_total": 300,
-        "speaker_turn_acc_pct": 85.0,
+        "speaker_turn_acc_pct": 100.0,
         "nonspeaker_sliced": 0,
         "nonspeaker_checked": 30,
         "caption_clear_pct": 100.0,
-        "recommended_caption_y": 1440,
+        "recommended_caption_y": 290,
         "jitter": {
-          "num_points": 40,
-          "std_px": 434.6,
-          "max_step_px": 863.23,
-          "total_travel_px": 3020.91
+          "num_points": 2,
+          "std_px": 0.0,
+          "max_step_px": 0.0,
+          "total_travel_px": 0.0
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 5.077,
-          "decode_face_s": 2.146,
-          "decode_asd_s": 2.931,
-          "scene_s": 0.074,
-          "face_s": 5.787,
-          "asd_s": 2.402,
-          "plan_s": 0.147,
-          "total_s": 13.871,
+          "decode_s": 2.226,
+          "decode_face_s": 1.323,
+          "decode_asd_s": 0.903,
+          "scene_s": 1.861,
+          "face_s": 3.458,
+          "asd_s": 2.62,
+          "plan_s": 1.675,
+          "total_s": 13.851,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1095
+          "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,monolog))",
+          "vram_peak_mib": 1084
         }
       },
       "id-solo-horizontal_0_60": {
         "content_type": "orang_bicara",
-        "confidence": 0.653,
+        "confidence": 0.651,
         "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 77/300 frame (26%) dalam 13 adegan."
+          "Wajah manusia hadir pada 76/300 frame (25%) dalam 16 adegan."
         ],
         "speaker_frames_ok": 16,
         "speaker_frames_total": 16,
@@ -184,69 +183,69 @@
         "caption_clear_pct": 100.0,
         "recommended_caption_y": 1440,
         "jitter": {
-          "num_points": 6,
-          "std_px": 3.97,
-          "max_step_px": 9.0,
-          "total_travel_px": 10.33
+          "num_points": 14,
+          "std_px": 30.1,
+          "max_step_px": 62.0,
+          "total_travel_px": 146.13
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 3.072,
-          "decode_face_s": 2.28,
-          "decode_asd_s": 0.792,
-          "scene_s": 0.072,
-          "face_s": 5.811,
-          "asd_s": 0.592,
-          "plan_s": 0.033,
-          "total_s": 9.839,
+          "decode_s": 2.051,
+          "decode_face_s": 1.575,
+          "decode_asd_s": 0.476,
+          "scene_s": 1.95,
+          "face_s": 3.25,
+          "asd_s": 0.707,
+          "plan_s": 0.777,
+          "total_s": 10.523,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1147
+          "vram_peak_mib": 1085
         }
       },
       "jp-vtuber-reaksi_0_60": {
         "content_type": "vtuber",
         "confidence": 0.95,
         "reasons": [
-          "Avatar konsisten diam (hadir 100%, simpangan 0.030, flat=0.36, anime=0.83, yunet=0.22).",
+          "Avatar konsisten diam (hadir 100%, simpangan 0.030, flat=0.36, edge=0.19, anime=0.83, yunet=0.16).",
           "LR-ASD tidak dijalankan pada avatar; avatar dianggap pembicara."
         ],
         "avatar_frames_ok": 30,
         "avatar_frames_total": 30,
         "avatar_containment_pct": 100.0,
         "avatar_box_norm": [
-          0.7206,
-          0.4213,
+          0.7208333333333333,
+          0.40555555555555556,
           1.0,
           1.0
         ],
-        "recommended_caption_y": 1248,
+        "recommended_caption_y": 1088,
         "caption_clear_pct": 100.0,
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 2.446,
-          "decode_face_s": 2.446,
+          "decode_s": 1.618,
+          "decode_face_s": 1.618,
           "decode_asd_s": 0.0,
-          "scene_s": 0.075,
-          "face_s": 5.976,
+          "scene_s": 1.901,
+          "face_s": 3.349,
           "asd_s": 0.0,
-          "plan_s": 0.018,
-          "total_s": 8.571,
+          "plan_s": 0.796,
+          "total_s": 9.461,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 982
+          "vram_peak_mib": 1084
         }
       }
     },
     "summary": {
-      "speaker_containment_ok": 79,
+      "speaker_containment_ok": 84,
       "speaker_containment_total": 91,
-      "speaker_containment_pct": 86.81,
-      "speaker_turn_ok": 796,
+      "speaker_containment_pct": 92.31,
+      "speaker_turn_ok": 851,
       "speaker_turn_total": 900,
-      "speaker_turn_acc_pct": 88.44,
+      "speaker_turn_acc_pct": 94.56,
       "nonspeaker_sliced": 0,
       "nonspeaker_checked": 60,
       "caption_clear_ok": 121,
@@ -255,28 +254,28 @@
     },
     "jitter": {
       "id-bincang-panjang_42_102": {
-        "num_points": 62,
-        "std_px": 290.85,
-        "max_step_px": 594.0,
-        "total_travel_px": 2618.38
+        "num_points": 20,
+        "std_px": 256.68,
+        "max_step_px": 664.36,
+        "total_travel_px": 2656.03
       },
       "id-bincang-panjang_100_160": {
-        "num_points": 37,
-        "std_px": 314.66,
-        "max_step_px": 536.29,
-        "total_travel_px": 775.44
+        "num_points": 23,
+        "std_px": 191.64,
+        "max_step_px": 651.94,
+        "total_travel_px": 770.01
       },
       "en-dua-orang_10_70": {
-        "num_points": 40,
-        "std_px": 434.6,
-        "max_step_px": 863.23,
-        "total_travel_px": 3020.91
+        "num_points": 2,
+        "std_px": 0.0,
+        "max_step_px": 0.0,
+        "total_travel_px": 0.0
       },
       "id-solo-horizontal_0_60": {
-        "num_points": 6,
-        "std_px": 3.97,
-        "max_step_px": 9.0,
-        "total_travel_px": 10.33
+        "num_points": 14,
+        "std_px": 30.1,
+        "max_step_px": 62.0,
+        "total_travel_px": 146.13
       }
     }
   },
@@ -285,54 +284,54 @@
       "id-bincang-panjang.webm": {
         "expected": "orang_bicara",
         "predicted": "orang_bicara",
-        "confidence": 0.771,
+        "confidence": 0.776,
         "offer_split_screen": true,
         "reasons": [
-          "Wajah manusia hadir pada 249/450 frame (55%) dalam 4 adegan.",
-          "Dua pembicara aktif bergantian (kiri 69%, kanan 31%); tata letak bagi_dua ditawarkan."
+          "Wajah manusia hadir pada 254/450 frame (56%) dalam 4 adegan.",
+          "Dua pembicara aktif bergantian (kiri 68%, kanan 32%); tata letak bagi_dua ditawarkan."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 4.42,
-          "decode_face_s": 2.272,
-          "decode_asd_s": 2.148,
-          "scene_s": 0.112,
-          "face_s": 8.025,
-          "asd_s": 1.963,
-          "plan_s": 0.095,
-          "total_s": 15.074,
+          "decode_s": 2.13,
+          "decode_face_s": 1.411,
+          "decode_asd_s": 0.719,
+          "scene_s": 1.669,
+          "face_s": 4.999,
+          "asd_s": 2.048,
+          "plan_s": 1.578,
+          "total_s": 14.261,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1021
+          "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,2suara))",
+          "vram_peak_mib": 1022
         }
       },
       "id-solo-horizontal.webm": {
         "expected": "orang_bicara",
         "predicted": "orang_bicara",
-        "confidence": 0.618,
+        "confidence": 0.623,
         "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 77/450 frame (17%) dalam 19 adegan."
+          "Wajah manusia hadir pada 82/450 frame (18%) dalam 26 adegan."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 5.425,
-          "decode_face_s": 3.256,
-          "decode_asd_s": 2.169,
-          "scene_s": 0.113,
-          "face_s": 7.932,
-          "asd_s": 1.407,
-          "plan_s": 0.117,
-          "total_s": 15.305,
+          "decode_s": 3.895,
+          "decode_face_s": 2.307,
+          "decode_asd_s": 1.588,
+          "scene_s": 2.756,
+          "face_s": 4.991,
+          "asd_s": 1.739,
+          "plan_s": 0.8,
+          "total_s": 15.95,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1129
+          "vram_peak_mib": 1084
         }
       },
       "id-solo-vertikal.webm": {
@@ -341,7 +340,8 @@
         "confidence": 1.0,
         "offer_split_screen": false,
         "reasons": [
-          "Video sumber sudah vertikal (1080x1920); tidak di-crop lagi."
+          "Video sumber sudah vertikal (1080x1920); tidak di-crop lagi.",
+          "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
         ],
         "pass": true,
         "exact_match": true,
@@ -351,7 +351,7 @@
           "face_s": 0.0,
           "asd_s": 0.0,
           "plan_s": 0.0,
-          "total_s": 0.034,
+          "total_s": 2.936,
           "decode_backend": "dilewati",
           "face_backend": "dilewati",
           "asd_backend": "dilewati"
@@ -361,27 +361,26 @@
         "expected": "orang_bicara",
         "predicted": "orang_bicara",
         "confidence": 0.95,
-        "offer_split_screen": true,
+        "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 450/450 frame (100%) dalam 1 adegan.",
-          "Dua pembicara aktif bergantian (kiri 32%, kanan 68%); tata letak bagi_dua ditawarkan."
+          "Wajah manusia hadir pada 450/450 frame (100%) dalam 1 adegan."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 7.19,
-          "decode_face_s": 2.924,
-          "decode_asd_s": 4.266,
-          "scene_s": 0.098,
-          "face_s": 7.755,
-          "asd_s": 3.194,
-          "plan_s": 0.232,
-          "total_s": 18.986,
+          "decode_s": 3.3,
+          "decode_face_s": 1.942,
+          "decode_asd_s": 1.358,
+          "scene_s": 2.299,
+          "face_s": 5.154,
+          "asd_s": 3.582,
+          "plan_s": 2.096,
+          "total_s": 18.237,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1227
+          "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,monolog))",
+          "vram_peak_mib": 1084
         }
       },
       "jp-vtuber-reaksi.webm": {
@@ -390,25 +389,25 @@
         "confidence": 0.95,
         "offer_split_screen": false,
         "reasons": [
-          "Avatar konsisten diam (hadir 100%, simpangan 0.029, flat=0.37, anime=0.83, yunet=0.27).",
+          "Avatar konsisten diam (hadir 100%, simpangan 0.029, flat=0.36, edge=0.19, anime=0.83, yunet=0.21).",
           "LR-ASD tidak dijalankan pada avatar; avatar dianggap pembicara."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 3.308,
-          "decode_face_s": 3.308,
+          "decode_s": 2.291,
+          "decode_face_s": 2.291,
           "decode_asd_s": 0.0,
-          "scene_s": 0.114,
-          "face_s": 8.02,
+          "scene_s": 2.773,
+          "face_s": 4.883,
           "asd_s": 0.0,
-          "plan_s": 0.024,
-          "total_s": 11.551,
+          "plan_s": 0.793,
+          "total_s": 12.593,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 949
+          "vram_peak_mib": 1079
         }
       },
       "buatan-gaming-facecam.mp4": {
@@ -417,24 +416,24 @@
         "confidence": 0.95,
         "offer_split_screen": false,
         "reasons": [
-          "Facecam PiP diam terdeteksi (hadir 100%, simpangan 0.006, keyakinan bingkai 1.00, flat=0.10)."
+          "Facecam PiP diam terdeteksi (hadir 100%, simpangan 0.006, keyakinan bingkai 1.00, flat=0.09)."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 7.148,
-          "decode_face_s": 7.148,
+          "decode_s": 5.445,
+          "decode_face_s": 5.445,
           "decode_asd_s": 0.0,
-          "scene_s": 0.107,
-          "face_s": 7.97,
+          "scene_s": 7.161,
+          "face_s": 5.106,
           "asd_s": 0.0,
-          "plan_s": 0.323,
-          "total_s": 15.915,
+          "plan_s": 1.916,
+          "total_s": 21.407,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 973
+          "vram_peak_mib": 1027
         }
       },
       "_gameplay.webm": {
@@ -449,18 +448,18 @@
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 6.122,
-          "decode_face_s": 6.122,
+          "decode_s": 4.338,
+          "decode_face_s": 4.338,
           "decode_asd_s": 0.0,
-          "scene_s": 0.1,
-          "face_s": 7.903,
+          "scene_s": 5.289,
+          "face_s": 5.12,
           "asd_s": 0.0,
-          "plan_s": 0.0,
-          "total_s": 14.175,
+          "plan_s": 0.776,
+          "total_s": 17.357,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 1000
+          "vram_peak_mib": 1093
         }
       }
     },
