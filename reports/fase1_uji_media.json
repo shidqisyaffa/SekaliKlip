@@ -113,7 +113,7 @@
         "proxy_exists": true,
         "out_display": "1080x1920",
         "out_pix_fmt": "yuv420p",
-        "out_duration_s": 2.933,
+        "out_duration_s": 2.9,
         "encoder": "h264_nvenc",
         "layout": "blur"
       },
@@ -209,7 +209,7 @@
       },
       "corrupt": {
         "rejected": true,
-        "message": "Berkas media rusak atau tidak didukung oleh FFmpeg (rusak.mp4): [mov,mp4,m4a,3gp,3g2,mj2 @ 000001f7fe082340] moov atom not found\nC:\\shidqi_lab\\projek6\\data\\bench1\\edge_cases\\rusak.mp4: Invalid data found when processing input"
+        "message": "Berkas media rusak atau tidak didukung oleh FFmpeg (rusak.mp4): [mov,mp4,m4a,3gp,3g2,mj2 @ 0000015f982025c0] moov atom not found\nC:\\shidqi_lab\\projek6\\data\\bench1\\edge_cases\\rusak.mp4: Invalid data found when processing input"
       },
       "missing": {
         "rejected": true,
@@ -222,27 +222,27 @@
       "num_segments": 24,
       "num_inputs": 8,
       "nvdec": false,
-      "render_wall_s": 10.379,
-      "vram_peak_mib": 714,
-      "vram_delta_mib": 243,
+      "render_wall_s": 14.99,
+      "vram_peak_mib": 756,
+      "vram_delta_mib": 242,
       "pass_le_4608_mib": true
     },
     "segs_48": {
       "num_segments": 48,
       "num_inputs": 1,
       "nvdec": false,
-      "render_wall_s": 12.994,
-      "vram_peak_mib": 711,
-      "vram_delta_mib": 241,
+      "render_wall_s": 17.287,
+      "vram_peak_mib": 765,
+      "vram_delta_mib": 243,
       "pass_le_4608_mib": true
     },
     "segs_120": {
       "num_segments": 120,
       "num_inputs": 1,
       "nvdec": false,
-      "render_wall_s": 14.675,
-      "vram_peak_mib": 710,
-      "vram_delta_mib": 242,
+      "render_wall_s": 18.554,
+      "vram_peak_mib": 805,
+      "vram_delta_mib": 290,
       "pass_le_4608_mib": true
     }
   },
@@ -268,11 +268,11 @@
       "av_max_abs_ms": 29.967,
       "av_last_ms": -14.733,
       "pass_within_1_frame": true,
-      "render_wall_s": 17.924,
+      "render_wall_s": 20.52,
       "vram": {
-        "baseline_mib": 468,
-        "peak_mib": 711,
-        "delta_mib": 243
+        "baseline_mib": 541,
+        "peak_mib": 780,
+        "delta_mib": 239
       },
       "num_inputs": 1,
       "encoder": "h264_nvenc"
@@ -298,11 +298,11 @@
       "av_max_abs_ms": 16.667,
       "av_last_ms": 6.667,
       "pass_within_1_frame": true,
-      "render_wall_s": 20.677,
+      "render_wall_s": 26.276,
       "vram": {
-        "baseline_mib": 473,
-        "peak_mib": 710,
-        "delta_mib": 237
+        "baseline_mib": 554,
+        "peak_mib": 790,
+        "delta_mib": 236
       },
       "num_inputs": 1,
       "encoder": "h264_nvenc"

@@ -173,5 +173,37 @@ Sasaran median ≤ 50 ms **LULUS**.
 - Potongan acak `fps60_110cuts`: `8765/8765` frame (`diff=0`), video vs rencana maks **16,508 ms**, audio vs rencana maks **1,468 ms**, AV akhir **+6,667 ms**, VRAM puncak **710 MiB** (**LULUS**).
 - Seluruh 8 kasus tepi (termasuk fallback CPU `libx264`) dan 3 penolakan berkas rusak **LULUS**.
 
+---
+
+## 7. Hasil Perbaikan & Pengukuran Fase 1c
+
+Semua angka di bawah berasal langsung dari [fase1c_align_ep_context.json](../reports/fase1c_align_ep_context.json), [fase1b_align_timing.json](../reports/fase1b_align_timing.json), dan uji ulang [fase1_uji_media.json](../reports/fase1_uji_media.json).
+
+### Ringkasan 6 perbaikan Fase 1c
+1. **Seek `-ss` kontainer bertitik nol bukan 0 (`.ts`, MKV, FLV, MP4):** FFmpeg selalu menambahkan `format.start_time` ke `-ss` sebelum `-i`, sehingga `seek_rel` kini dihitung `max(0.0, (grp_abs_start - 8.0) - info.format_start_s)` di `klip/render.py` dan `klip/media.py` (mundur **8 detik** agar keyframe GOP 1–5 s termasuk `.ts` selalu terbaca sebelum titik potong). Diuji dengan sumber barcode biner 16-bit + chirp linear `400+400*t Hz` pada 16 skenario (MP4/MKV/FLV/TS × offset `0 / 1,4 / 10,0 s` × GOP `1 / 5 s` × `--mulai 0 / 6,2 / 12,4 s`): seluruhnya jumlah frame tepat dan isi video/audio ≤ 1 frame.
+2. **Akhir video & tag `DURATION` MKV + verifikasi jumlah frame:** `probe_media` kini memakai akhir aliran video (`video_end - media_origin_s`) sebagai `duration_s` bawaan (bukan akhir audio bila audio lebih panjang), dan memperlakukan `tags.DURATION` pada kontainer Matroska/WebM sebagai waktu akhir absolut alih-alih lama. `cli.py` memotong `--selesai` yang melebihi akhir gambar disertai peringatan bahasa Indonesia. `render_clip` memverifikasi `nb_frames` (fallback `-count_frames`) terhadap `time_map.total_frames`, menghapus berkas rusak, dan gagal dengan pesan jelas bila berbeda.
+3. **Fade pada gaya per kalimat (`bersih`, `hangat`, `minimal`):** `build_ass` kini menghitung batas tampil tiap kelompok terlebih dahulu dan hanya memasang fade-in/fade-out pada sisi yang bersebelahan dengan jeda nyata (`touches_prev` / `touches_next`). Pada `id-solo-horizontal_klip.ass`: **0** fade pada pergantian bersambung (turun dari 13/23).
+4. **Durasi minimum kata tunggal:** kelompok singkat seperti `GLAM.` dan `Tapi,` kini ditahan minimal **0,50 s** atau sampai kelompok berikutnya muncul (tetap menjembatani celah `< 0,30 s`). Pada klip contoh: `GLAM.` **0,62 s**, `HARDY.` **0,50 s**, `Tapi,` **0,50 s**.
+5. **Anti-potong Jepang & sub-token Latin Whisper:** `klip/asr.py` memakai spasi di depan `w.word` untuk menyatukan sub-token Latin/tanda hubung tanpa spasi (`'V' + 'T' + 'uber'` → `VTuber`, `'Topik' + '-topik'` → `Topik-topik`). Di `klip/caption.py`, `_split_long_cjk_chunk` memprioritaskan partikel/tanda baca Jepang lalu batas token multi-karakter/jeda nyata, serta melarang pemotongan di tengah deretan katakana (termasuk `ー`), deretan Latin/angka, atau karakter *kinsoku shori*. Pada `jp-vtuber-reaksi_klip`: `VTuber好きな人って / 本も`, `これめっちゃわかるよ / エタノール!`, `思って / 買ってみたんだけど / みたいなとこあるよね`, dan `0` pemotongan di tengah katakana.
+6. **TensorRT EP Context vs Cache vs CPU untuk `wav2vec2-id`:** diukur per subproses baru ([fase1c_align_ep_context.json](../reports/fase1c_align_ep_context.json)), waktu kompilasi EP context sekali saja **8,707 s** (ukuran berkas engine `1214,41 MB` di folder cache lokal gitignored), dengan kesetaraan token **100,0%** terhadap CPU:
+
+| Jendela (≈ audio) | CPU `wall` (`load`+`infer`) | TRT cache `wall` (`load`+`infer`) | TRT EP Context `wall` (`load`+`infer`) | VRAM EP Context (MiB) |
+|---|---:|---:|---:|---:|
+| **1** (~10 s) | **2,770 s** (`1,450+0,938`) | 7,847 s (`7,360+0,068`) | 3,221 s (`2,741+0,082`) | 1824 |
+| **4** (~30 s) | 5,353 s (`1,414+3,518`) | 8,023 s (`7,339+0,249`) | **3,113 s** (`2,453+0,249`) | 1959 |
+| **7** (~60 s) | 8,120 s (`1,373+6,346`) | 8,003 s (`7,178+0,400`) | **3,332 s** (`2,474+0,441`) | 1945 |
+| **14** (~120 s) | 15,005 s (`1,387+13,221`) | 8,457 s (`7,210+0,817`) | **3,724 s** (`2,464+0,834`) | 1947 |
+| **28** (~240 s) | 30,793 s (`1,370+28,987`) | 11,135 s (`9,022+1,582`) | **5,471 s** (`3,297+1,578`) | 1954 |
+
+Keputusan `klip/align.py`: `CPU_ONLY_MAX_WINDOWS = 1` (CPU untuk 1 jendela ≈ ≤ 10 s; `TensorRT-RTX-EPCtx` untuk ≥ 2 jendela, dengan fallback otomatis ke cache runtime TensorRT lalu CPU). Pada uji ulang klip 30 s dari video 40 menit `id-bincang-panjang.webm` ([fase1b_align_timing.json](../reports/fase1b_align_timing.json)): total turun dari **12,5 s** (Fase 1) → **8,04 s** (Fase 1b) → **4,546 s** (`audio_extract_s` **0,145 s**, `ort_load_s` **3,689 s**, `infer_s` **0,281 s**, `viterbi_s` **0,021 s**, `subprocess_s` **4,351 s**).
+
+### Uji ulang regresi `bench/fase1_uji_media.py` pasca-Fase 1c
+- Warna BT.709: selisih maks **1/255** (putih `0`, hitam `0`, kuning `1`).
+- VRAM render nyata: 24 segmen **756 MiB** (`14,99 s`), 48 segmen **765 MiB** (`17,287 s`), 120 segmen **805 MiB** (`18,554 s`). Kenaikan waktu ~3–4 s dibanding Fase 1b berasal dari mundur seek aman `8,0 s` (dari `0,5 s`) agar keyframe `.ts`/GOP panjang tidak pernah terlewat.
+- Potongan acak `ntsc_2997_120cuts_10m`: `6081/6081` frame (`diff=0`), V maks **30,828 ms**, A maks **1,503 ms**, AV akhir **-14,733 ms**, VRAM **780 MiB** (**LULUS**).
+- Potongan acak `fps60_110cuts`: `8765/8765` frame (`diff=0`), V maks **16,508 ms**, A maks **1,468 ms**, AV akhir **+6,667 ms**, VRAM **790 MiB** (**LULUS**).
+- Seluruh 8 kasus tepi dan 3 penolakan berkas rusak **LULUS**.
+
+
 
 

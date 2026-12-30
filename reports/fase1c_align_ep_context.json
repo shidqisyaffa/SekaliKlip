@@ -1,0 +1,174 @@
+{
+  "model": "wav2vec2_id_160000.onnx",
+  "ep_context_compile": {
+    "mode": "compile_ep_ctx",
+    "compile_s": 8.707,
+    "ctx_exists": true,
+    "ctx_files": [
+      {
+        "name": "NvTensorRTRTXExecutionProvider_NvTensorRTRTXExecutionProvider_12071155152664536405_0_0.engine",
+        "size_mb": 1214.41
+      },
+      {
+        "name": "wav2vec2_ctx.onnx",
+        "size_mb": 0.0
+      }
+    ],
+    "wall_s": 9.142,
+    "vram_peak_mib": 1817
+  },
+  "ep_context_supported": true,
+  "token_parity_vs_cpu_pct": {
+    "trt_cache": 100.0,
+    "trt_ep_ctx": 100.0
+  },
+  "measurements": {
+    "1_windows": {
+      "cpu": {
+        "mode": "cpu",
+        "n_windows": 1,
+        "ort_load_s": 1.45,
+        "infer_s": 0.938,
+        "worker_total_s": 2.388,
+        "wall_s": 2.77,
+        "vram_peak_mib": 511
+      },
+      "trt_cache": {
+        "mode": "trt_cache",
+        "n_windows": 1,
+        "ort_load_s": 7.36,
+        "infer_s": 0.068,
+        "worker_total_s": 7.428,
+        "wall_s": 7.847,
+        "vram_peak_mib": 1954
+      },
+      "trt_ep_ctx": {
+        "mode": "trt_ep_ctx",
+        "n_windows": 1,
+        "ort_load_s": 2.741,
+        "infer_s": 0.082,
+        "worker_total_s": 2.823,
+        "wall_s": 3.221,
+        "vram_peak_mib": 1824
+      }
+    },
+    "4_windows": {
+      "cpu": {
+        "mode": "cpu",
+        "n_windows": 4,
+        "ort_load_s": 1.414,
+        "infer_s": 3.518,
+        "worker_total_s": 4.931,
+        "wall_s": 5.353,
+        "vram_peak_mib": 511
+      },
+      "trt_cache": {
+        "mode": "trt_cache",
+        "n_windows": 4,
+        "ort_load_s": 7.339,
+        "infer_s": 0.249,
+        "worker_total_s": 7.588,
+        "wall_s": 8.023,
+        "vram_peak_mib": 1985
+      },
+      "trt_ep_ctx": {
+        "mode": "trt_ep_ctx",
+        "n_windows": 4,
+        "ort_load_s": 2.453,
+        "infer_s": 0.249,
+        "worker_total_s": 2.702,
+        "wall_s": 3.113,
+        "vram_peak_mib": 1959
+      }
+    },
+    "7_windows": {
+      "cpu": {
+        "mode": "cpu",
+        "n_windows": 7,
+        "ort_load_s": 1.373,
+        "infer_s": 6.346,
+        "worker_total_s": 7.719,
+        "wall_s": 8.12,
+        "vram_peak_mib": 507
+      },
+      "trt_cache": {
+        "mode": "trt_cache",
+        "n_windows": 7,
+        "ort_load_s": 7.178,
+        "infer_s": 0.4,
+        "worker_total_s": 7.578,
+        "wall_s": 8.003,
+        "vram_peak_mib": 1941
+      },
+      "trt_ep_ctx": {
+        "mode": "trt_ep_ctx",
+        "n_windows": 7,
+        "ort_load_s": 2.474,
+        "infer_s": 0.441,
+        "worker_total_s": 2.915,
+        "wall_s": 3.332,
+        "vram_peak_mib": 1945
+      }
+    },
+    "14_windows": {
+      "cpu": {
+        "mode": "cpu",
+        "n_windows": 14,
+        "ort_load_s": 1.387,
+        "infer_s": 13.221,
+        "worker_total_s": 14.608,
+        "wall_s": 15.005,
+        "vram_peak_mib": 523
+      },
+      "trt_cache": {
+        "mode": "trt_cache",
+        "n_windows": 14,
+        "ort_load_s": 7.21,
+        "infer_s": 0.817,
+        "worker_total_s": 8.027,
+        "wall_s": 8.457,
+        "vram_peak_mib": 1942
+      },
+      "trt_ep_ctx": {
+        "mode": "trt_ep_ctx",
+        "n_windows": 14,
+        "ort_load_s": 2.464,
+        "infer_s": 0.834,
+        "worker_total_s": 3.298,
+        "wall_s": 3.724,
+        "vram_peak_mib": 1947
+      }
+    },
+    "28_windows": {
+      "cpu": {
+        "mode": "cpu",
+        "n_windows": 28,
+        "ort_load_s": 1.37,
+        "infer_s": 28.987,
+        "worker_total_s": 30.356,
+        "wall_s": 30.793,
+        "vram_peak_mib": 540
+      },
+      "trt_cache": {
+        "mode": "trt_cache",
+        "n_windows": 28,
+        "ort_load_s": 9.022,
+        "infer_s": 1.582,
+        "worker_total_s": 10.603,
+        "wall_s": 11.135,
+        "vram_peak_mib": 1950
+      },
+      "trt_ep_ctx": {
+        "mode": "trt_ep_ctx",
+        "n_windows": 28,
+        "ort_load_s": 3.297,
+        "infer_s": 1.578,
+        "worker_total_s": 4.875,
+        "wall_s": 5.471,
+        "vram_peak_mib": 1954
+      }
+    }
+  },
+  "best_gpu_mode": "trt_ep_ctx",
+  "gpu_faster_from_windows": 4
+}
