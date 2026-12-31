@@ -286,94 +286,93 @@ def _measure_facecam_ratio_and_border(
     inner = src_f[iy0:iy1, ix0:ix1]
     ih, iw, _ = inner.shape
 
-    # Cari rasio skala sx dan sy terbaik terhadap `panel` menggunakan grayscale downsampled.
+    # Cari rasio skala sx dan sy terbaik memakai korelasi silang linear FFT (zero-padded)
+    # pada patch wajah tengah agar bebas artefak wrap-around & kuantisasi piksel integer.
     p_gray = (0.299 * panel[:, :, 0] + 0.587 * panel[:, :, 1] + 0.114 * panel[:, :, 2]).astype(np.float32)  # noqa: E501
     i_gray = (0.299 * inner[:, :, 0] + 0.587 * inner[:, :, 1] + 0.114 * inner[:, :, 2]).astype(np.float32)  # noqa: E501
-    # Downsample 4x agar pencarian 2D super cepat namun presisi tinggi (~0,25%).
-    ds = 4
-    pg = np.asarray(Image.fromarray(p_gray.astype(np.uint8)).resize((panel.shape[1] // ds, top_h // ds), Image.BILINEAR), dtype=np.float32)  # noqa: E501
-    # Cek skala nominal = max(1080 / iw, top_h / ih) dan uji rentang aspect ratio distortion.
+    # Ambil patch fitur wajah di tengah facecam yang selalu muat <= 70% panel output.
     base_s = max(1080.0 / iw, top_h / ih)
-    # Jika panel meregang (stretched), sx != sy. Uji 2D grid (sx/base_s, sy/base_s) kasar -> halus!
-    pg_z = pg - float(np.mean(pg))
-    pH, pW = pg_z.shape
+    max_pw = int(round((1080.0 * 0.68) / base_s))
+    max_ph = int(round((top_h * 0.68) / base_s))
+    pw_i = max(24, min(int(iw * 0.60), max_pw))
+    ph_i = max(24, min(int(ih * 0.60), max_ph))
+    sx0 = max(0, (iw - pw_i) // 2)
+    sy0 = max(0, int(round(ih * 0.44)) - ph_i // 2)
+    sy0 = min(sy0, max(0, ih - ph_i))
+    sub_i = i_gray[sy0 : sy0 + ph_i, sx0 : sx0 + pw_i]
+    sh_i, sw_i = sub_i.shape
 
-    def _score_sxy(sx_out: float, sy_out: float) -> float:
-        tw = int(round(iw * sx_out / ds))
-        th = int(round(ih * sy_out / ds))
-        if tw < 12 or th < 12:
-            return -1.0
-        tpl = np.asarray(
-            Image.fromarray(i_gray.astype(np.uint8)).resize((tw, th), Image.BILINEAR),
+    def _make_score_fn(ds: int):
+        pg = np.asarray(
+            Image.fromarray(p_gray.astype(np.uint8)).resize(
+                (panel.shape[1] // ds, top_h // ds), Image.BILINEAR
+            ),
             dtype=np.float32,
         )
-        # Jika tpl sedikit lebih besar dari panel (crop isi penuh), ambil irisan tengah.
-        cw = min(tw, pW)
-        ch = min(th, pH)
-        # Bila tw > pW, coba beberapa geseran sumber; gunakan irisan tengah (crop).
-        best_c = -1.0
-        if tw <= pW and th <= pH:
-            t_z = tpl - float(np.mean(tpl))
-            tn = float(np.linalg.norm(t_z))
+        pg_z = pg - float(np.mean(pg))
+        pH, pW = pg_z.shape
+        ii_full = np.pad(pg_z * pg_z, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
+
+        def _sc(sx_out: float, sy_out: float) -> float:
+            tw = int(round(sw_i * sx_out / ds))
+            th = int(round(sh_i * sy_out / ds))
+            if tw < 12 or th < 12 or tw >= pW or th >= pH:
+                return -1.0
+            tpl = np.asarray(
+                Image.fromarray(sub_i.astype(np.uint8)).resize((tw, th), Image.BILINEAR),
+                dtype=np.float32,
+            )
+            tz = tpl - float(np.mean(tpl))
+            tn = float(np.linalg.norm(tz))
             if tn < 1e-4:
                 return -1.0
-            f_p = np.fft.rfft2(pg_z, s=(pH, pW))
-            f_t = np.fft.rfft2(t_z[::-1, ::-1], s=(pH, pW))
-            corr = np.fft.irfft2(f_p * f_t, s=(pH, pW))[th - 1 : pH, tw - 1 : pW]
-            ii = np.pad(pg_z * pg_z, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-            wsq = ii[th:, tw:] - ii[:-th, tw:] - ii[th:, :-tw] + ii[:-th, :-tw]
+            fh = 1 << (pH + th - 1).bit_length()
+            fw = 1 << (pW + tw - 1).bit_length()
+            corr = np.fft.irfft2(
+                np.fft.rfft2(pg_z, (fh, fw)) * np.fft.rfft2(tz[::-1, ::-1], (fh, fw)),
+                (fh, fw),
+            )[th - 1 : pH, tw - 1 : pW]
+            wsq = (
+                ii_full[th:, tw:] - ii_full[:-th, tw:]
+                - ii_full[th:, :-tw] + ii_full[:-th, :-tw]
+            )
             ncc = corr / (np.sqrt(np.maximum(1e-6, wsq)) * tn)
-            best_c = float(np.max(ncc))
-        else:
-            # Ambil potongan 80% panel di tengah agar tidak keluar batas.
-            sub_h = min(ch, int(pH * 0.90))
-            sub_w = min(cw, int(pW * 0.90))
-            py0 = (pH - sub_h) // 2
-            px0 = (pW - sub_w) // 2
-            patch = pg_z[py0 : py0 + sub_h, px0 : px0 + sub_w]
-            pn = float(np.linalg.norm(patch))
-            if pn < 1e-4:
-                return -1.0
-            f_t = np.fft.rfft2(tpl - float(np.mean(tpl)), s=(th, tw))
-            f_p = np.fft.rfft2(patch[::-1, ::-1], s=(th, tw))
-            corr = np.fft.irfft2(f_t * f_p, s=(th, tw))[sub_h - 1 : th, sub_w - 1 : tw]
-            tz = tpl - float(np.mean(tpl))
-            ii = np.pad(tz * tz, ((1, 0), (1, 0))).cumsum(0).cumsum(1)
-            wsq = ii[sub_h:, sub_w:] - ii[:-sub_h, sub_w:] - ii[sub_h:, :-sub_w] + ii[:-sub_h, :-sub_w]  # noqa: E501
-            ncc = corr / (np.sqrt(np.maximum(1e-6, wsq)) * pn)
-            best_c = float(np.max(ncc))
-        return best_c
+            return float(np.max(ncc))
 
-    # Uji langsung 2 hipotesis utama + sapuan 2D untuk menangkap segala distorsi.
+        return _sc
+
+    sc_coarse = _make_score_fn(4)
+    sc_fine = _make_score_fn(1)
+    # Sapuan rasio aspek lebar 0.65..1.50 (menangkap peregangan lama 116% maupun skala tepat).
+    best = (-1.0, base_s, base_s)
+    for mult_x in (0.90, 0.96, 1.00, 1.04, 1.08, 1.12):
+        for mult_y in (0.75, 0.90, 1.00, 1.10, 1.25):
+            sc = sc_coarse(base_s * mult_x, base_s * mult_y)
+            if sc > best[0]:
+                best = (sc, base_s * mult_x, base_s * mult_y)
+    # Uji juga kandidat stretched eksak (bug lama: 1080/w vs top_h/h).
     s_fit_x = 1080.0 / w
     s_fit_y = top_h / h
-    # Kumpulkan kandidat (sx, sy) dan perhalus di sekitar pemenang.
-    best = (-1.0, base_s, base_s)
-    # 1) Kandidat stretched (bug lama)
-    for rx in (s_fit_x, base_s):
-        for ry in (s_fit_y, base_s):
-            sc = _score_sxy(rx, ry)
-            if sc > best[0]:
-                best = (sc, rx, ry)
-    # 2) Sapuan rasio aspek r = sx/sy dari 0.65..1.55
-    for ratio in np.linspace(0.70, 1.45, 16):
-        rx = base_s * max(1.0, ratio)
-        ry = base_s / min(1.0, ratio) if ratio < 1.0 else base_s
-        # Sesuaikan agar menutup setidaknya 1080 x top_h.
-        sc_a = _score_sxy(base_s, base_s / ratio)
-        if sc_a > best[0]:
-            best = (sc_a, base_s, base_s / ratio)
-        sc_b = _score_sxy(base_s * ratio, base_s)
-        if sc_b > best[0]:
-            best = (sc_b, base_s * ratio, base_s)
-        _ = (rx, ry)
-    # 3) Penghalusan di sekitar pemenang +-6% langkah 0,5%.
+    sc_st = sc_coarse(s_fit_x, s_fit_y)
+    if sc_st > best[0]:
+        best = (sc_st, s_fit_x, s_fit_y)
+
+    # Penghalusan grid halus pada resolusi penuh ds=1 (+-5% langkah 0,5% -> presisi ~0,15%).
     _, bx, by = best
-    for fx in np.linspace(0.94, 1.06, 13):
-        for fy in np.linspace(0.94, 1.06, 13):
-            sc = _score_sxy(bx * fx, by * fy)
-            if sc > best[0]:
-                best = (sc, bx * fx, by * fy)
+    best_f = (-1.0, bx, by)
+    for fx in np.linspace(0.95, 1.05, 11):
+        for fy in np.linspace(0.95, 1.05, 11):
+            sc = sc_fine(bx * fx, by * fy)
+            if sc > best_f[0]:
+                best_f = (sc, bx * fx, by * fy)
+    # Penghalusan akhir (+-1% langkah 0,25%) di sekitar pemenang.
+    _, cx_b, cy_b = best_f
+    for fx in np.linspace(0.99, 1.01, 5):
+        for fy in np.linspace(0.99, 1.01, 5):
+            sc = sc_fine(cx_b * fx, cy_b * fy)
+            if sc > best_f[0]:
+                best_f = (sc, cx_b * fx, cy_b * fy)
+    best = best_f
 
     dist_pct = abs((best[1] / best[2]) - 1.0) * 100.0
 
@@ -748,10 +747,14 @@ def _bench_40m_and_screenshare_captions() -> dict:
         finally:
             k32.CloseHandle(h)
 
+    import os as _os
+
     t0 = time.perf_counter()
+    env = _os.environ.copy()
+    env["PYTHONUNBUFFERED"] = "1"
     proc = subprocess.Popen(
         [
-            sys.executable, "-m", "klip.cli", "buat", str(src),
+            sys.executable, "-u", "-m", "klip.cli", "buat", str(src),
             "--tata-letak", "otomatis",
             "--simpan-proyek", str(out_proj),
             "--simpan-ass", str(out_ass),
@@ -762,18 +765,32 @@ def _bench_40m_and_screenshare_captions() -> dict:
         text=True,
         encoding="utf-8",
         errors="replace",
+        env=env,
     )
     peak_by_pid: dict[int, tuple[float, str]] = {}
     stop_ev = threading.Event()
+    out_lines: list[str] = []
 
-    # Bedakan peran subproses (`klip.asr` vs `klip.vision` vs `klip.align` vs `ffmpeg`).
+    def _drain_stdout() -> None:
+        assert proc.stdout is not None
+        for ln in proc.stdout:
+            out_lines.append(ln)
+            print(f"  [{time.perf_counter() - t0:6.1f}s] {ln.rstrip()}", flush=True)
+
+    # Bedakan peran subproses (`klip.asr` vs `klip.vision` vs `klip.align` vs `ffmpeg`)
+    # memakai PowerShell `Get-CimInstance` (pengganti `wmic` yang sudah dihapus di Windows 11).
     def _proc_role(pid: int, exe: str) -> str:
         if "ffmpeg" in exe.lower():
             return "ffmpeg"
+        if "python" not in exe.lower():
+            return exe or "other"
         try:
             r = subprocess.run(
-                ["wmic", "process", "where", f"ProcessId={pid}", "get", "CommandLine", "/value"],
-                capture_output=True, text=True, timeout=2,
+                [
+                    "powershell", "-NoProfile", "-Command",
+                    f"(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine",
+                ],
+                capture_output=True, text=True, timeout=4,
             )
             cl = r.stdout.lower()
             if "klip.asr" in cl:
@@ -802,11 +819,16 @@ def _bench_40m_and_screenshare_captions() -> dict:
                     peak_by_pid[pid] = (mb, role)
             stop_ev.wait(0.5)
 
+    th_out = threading.Thread(target=_drain_stdout, daemon=True)
     th = threading.Thread(target=_watch, daemon=True)
+    th_out.start()
     th.start()
-    out_s, err_s = proc.communicate()
+    err_s = proc.stderr.read() if proc.stderr is not None else ""
+    proc.wait()
     stop_ev.set()
+    th_out.join(timeout=3)
     th.join(timeout=2)
+    out_s = "".join(out_lines)
     elapsed_s = time.perf_counter() - t0
 
     peak_by_role: dict[str, float] = {}

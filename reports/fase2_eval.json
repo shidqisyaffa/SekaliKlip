@@ -3,7 +3,14 @@
     "content_type": "gaming",
     "confidence": 0.95,
     "reasons": [
-      "Facecam PiP diam terdeteksi (hadir 100%, simpangan 0.006, keyakinan bingkai 1.00, flat=0.09)."
+      "Adegan 0: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+      "Adegan 1: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+      "Adegan 2: facecam PiP diam terdeteksi (keyakinan 0.90, inset=8 px).",
+      "Adegan 3: facecam PiP diam terdeteksi (keyakinan 0.90, inset=10 px).",
+      "Adegan 4: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+      "Adegan 5: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+      "Wajah/subjek hadir pada 450/450 frame (100%) dalam 6 adegan.",
+      "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
     ],
     "gt_box_norm": [
       0.0187,
@@ -25,15 +32,15 @@
       "decode_s": 5.451,
       "decode_face_s": 5.451,
       "decode_asd_s": 0.0,
-      "scene_s": 7.045,
-      "face_s": 5.114,
+      "scene_s": 7.071,
+      "face_s": 8.982,
       "asd_s": 0.0,
-      "plan_s": 1.906,
-      "total_s": 21.322,
+      "plan_s": 0.769,
+      "total_s": 25.072,
       "decode_backend": "NVDEC",
       "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
       "asd_backend": "dilewati",
-      "vram_peak_mib": 1027
+      "vram_peak_mib": 915
     }
   },
   "manual_annotations": {
@@ -43,7 +50,7 @@
         "confidence": 0.95,
         "offer_split_screen": true,
         "reasons": [
-          "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan.",
+          "Wajah/subjek hadir pada 300/300 frame (100%) dalam 1 adegan.",
           "Dua pembicara aktif bergantian (kiri 63%, kanan 37%); tata letak bagi_dua ditawarkan."
         ],
         "speaker_frames_ok": 23,
@@ -66,18 +73,18 @@
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 1.815,
-          "decode_face_s": 1.004,
-          "decode_asd_s": 0.811,
-          "scene_s": 1.381,
-          "face_s": 3.442,
-          "asd_s": 2.36,
-          "plan_s": 1.753,
-          "total_s": 12.672,
+          "decode_s": 1.809,
+          "decode_face_s": 0.999,
+          "decode_asd_s": 0.81,
+          "scene_s": 1.382,
+          "face_s": 3.416,
+          "asd_s": 2.351,
+          "plan_s": 1.726,
+          "total_s": 13.117,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,2suara))",
-          "vram_peak_mib": 1022
+          "vram_peak_mib": 910
         }
       },
       "id-bincang-panjang_100_160": {
@@ -85,7 +92,7 @@
         "confidence": 0.95,
         "offer_split_screen": true,
         "reasons": [
-          "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan.",
+          "Wajah/subjek hadir pada 300/300 frame (100%) dalam 1 adegan.",
           "Dua pembicara aktif bergantian (kiri 78%, kanan 22%); tata letak bagi_dua ditawarkan."
         ],
         "speaker_frames_ok": 15,
@@ -108,18 +115,18 @@
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 1.768,
-          "decode_face_s": 1.003,
-          "decode_asd_s": 0.765,
-          "scene_s": 1.363,
-          "face_s": 3.415,
-          "asd_s": 2.347,
-          "plan_s": 1.689,
-          "total_s": 12.496,
+          "decode_s": 1.723,
+          "decode_face_s": 0.963,
+          "decode_asd_s": 0.76,
+          "scene_s": 1.357,
+          "face_s": 3.425,
+          "asd_s": 2.332,
+          "plan_s": 1.723,
+          "total_s": 12.954,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,2suara))",
-          "vram_peak_mib": 1022
+          "vram_peak_mib": 909
         }
       },
       "en-dua-orang_10_70": {
@@ -127,7 +134,7 @@
         "confidence": 0.95,
         "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 300/300 frame (100%) dalam 1 adegan."
+          "Wajah/subjek hadir pada 300/300 frame (100%) dalam 1 adegan."
         ],
         "speaker_frames_ok": 30,
         "speaker_frames_total": 30,
@@ -149,18 +156,18 @@
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 2.226,
+          "decode_s": 2.229,
           "decode_face_s": 1.323,
-          "decode_asd_s": 0.903,
-          "scene_s": 1.861,
-          "face_s": 3.458,
-          "asd_s": 2.62,
-          "plan_s": 1.675,
-          "total_s": 13.851,
+          "decode_asd_s": 0.906,
+          "scene_s": 1.857,
+          "face_s": 3.452,
+          "asd_s": 2.603,
+          "plan_s": 1.609,
+          "total_s": 14.238,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,monolog))",
-          "vram_peak_mib": 1084
+          "vram_peak_mib": 971
         }
       },
       "id-solo-horizontal_0_60": {
@@ -168,7 +175,8 @@
         "confidence": 0.651,
         "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 76/300 frame (25%) dalam 16 adegan."
+          "Wajah/subjek hadir pada 76/300 frame (25%) dalam 16 adegan.",
+          "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
         ],
         "speaker_frames_ok": 16,
         "speaker_frames_total": 16,
@@ -190,33 +198,54 @@
         },
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 2.051,
-          "decode_face_s": 1.575,
-          "decode_asd_s": 0.476,
-          "scene_s": 1.95,
-          "face_s": 3.25,
-          "asd_s": 0.707,
-          "plan_s": 0.777,
-          "total_s": 10.523,
+          "decode_s": 1.572,
+          "decode_face_s": 1.572,
+          "decode_asd_s": 0.0,
+          "scene_s": 1.922,
+          "face_s": 8.578,
+          "asd_s": 0.0,
+          "plan_s": 0.769,
+          "total_s": 14.616,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1085
+          "asd_backend": "dilewati",
+          "vram_peak_mib": 970
         }
       },
       "jp-vtuber-reaksi_0_60": {
         "content_type": "vtuber",
-        "confidence": 0.95,
+        "confidence": 0.937,
         "reasons": [
-          "Avatar konsisten diam (hadir 100%, simpangan 0.030, flat=0.36, edge=0.19, anime=0.83, yunet=0.16).",
-          "LR-ASD tidak dijalankan pada avatar; avatar dianggap pembicara."
+          "Adegan 0: avatar VTuber diam terdeteksi.",
+          "Adegan 1: avatar VTuber diam terdeteksi.",
+          "Adegan 2: avatar VTuber diam terdeteksi.",
+          "Adegan 3: avatar VTuber diam terdeteksi.",
+          "Adegan 4: avatar VTuber diam terdeteksi.",
+          "Adegan 5: avatar VTuber diam terdeteksi.",
+          "Adegan 6: avatar VTuber diam terdeteksi.",
+          "Adegan 7: avatar VTuber diam terdeteksi.",
+          "Adegan 8: avatar VTuber diam terdeteksi.",
+          "Adegan 9: avatar VTuber diam terdeteksi.",
+          "Adegan 11: avatar VTuber diam terdeteksi.",
+          "Adegan 12: avatar VTuber diam terdeteksi.",
+          "Adegan 13: avatar VTuber diam terdeteksi.",
+          "Adegan 15: avatar VTuber diam terdeteksi.",
+          "Adegan 16: avatar VTuber diam terdeteksi.",
+          "Adegan 17: avatar VTuber diam terdeteksi.",
+          "Adegan 19: avatar VTuber diam terdeteksi.",
+          "Adegan 20: avatar VTuber diam terdeteksi.",
+          "Adegan 21: avatar VTuber diam terdeteksi.",
+          "Adegan 23: avatar VTuber diam terdeteksi.",
+          "Adegan 24: avatar VTuber diam terdeteksi.",
+          "Wajah/subjek hadir pada 290/300 frame (97%) dalam 25 adegan.",
+          "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
         ],
-        "avatar_frames_ok": 30,
+        "avatar_frames_ok": 0,
         "avatar_frames_total": 30,
-        "avatar_containment_pct": 100.0,
+        "avatar_containment_pct": 0.0,
         "avatar_box_norm": [
-          0.7208333333333333,
-          0.40555555555555556,
+          0.7744791666666667,
+          0.4083333333333333,
           1.0,
           1.0
         ],
@@ -224,18 +253,18 @@
         "caption_clear_pct": 100.0,
         "timings": {
           "num_sample_frames": 300,
-          "decode_s": 1.618,
-          "decode_face_s": 1.618,
+          "decode_s": 1.801,
+          "decode_face_s": 1.801,
           "decode_asd_s": 0.0,
-          "scene_s": 1.901,
-          "face_s": 3.349,
+          "scene_s": 1.953,
+          "face_s": 12.654,
           "asd_s": 0.0,
-          "plan_s": 0.796,
-          "total_s": 9.461,
+          "plan_s": 0.777,
+          "total_s": 19.794,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 1084
+          "vram_peak_mib": 966
         }
       }
     },
@@ -287,25 +316,25 @@
         "confidence": 0.776,
         "offer_split_screen": true,
         "reasons": [
-          "Wajah manusia hadir pada 254/450 frame (56%) dalam 4 adegan.",
+          "Wajah/subjek hadir pada 254/450 frame (56%) dalam 5 adegan.",
           "Dua pembicara aktif bergantian (kiri 68%, kanan 32%); tata letak bagi_dua ditawarkan."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 2.13,
-          "decode_face_s": 1.411,
-          "decode_asd_s": 0.719,
-          "scene_s": 1.669,
-          "face_s": 4.999,
-          "asd_s": 2.048,
-          "plan_s": 1.578,
-          "total_s": 14.261,
+          "decode_s": 2.174,
+          "decode_face_s": 1.435,
+          "decode_asd_s": 0.739,
+          "scene_s": 1.675,
+          "face_s": 5.852,
+          "asd_s": 2.047,
+          "plan_s": 1.577,
+          "total_s": 15.557,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,2suara))",
-          "vram_peak_mib": 1022
+          "vram_peak_mib": 909
         }
       },
       "id-solo-horizontal.webm": {
@@ -314,24 +343,25 @@
         "confidence": 0.623,
         "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 82/450 frame (18%) dalam 26 adegan."
+          "Wajah/subjek hadir pada 82/450 frame (18%) dalam 26 adegan.",
+          "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 3.895,
-          "decode_face_s": 2.307,
-          "decode_asd_s": 1.588,
-          "scene_s": 2.756,
-          "face_s": 4.991,
-          "asd_s": 1.739,
-          "plan_s": 0.8,
-          "total_s": 15.95,
+          "decode_s": 2.379,
+          "decode_face_s": 2.379,
+          "decode_asd_s": 0.0,
+          "scene_s": 2.78,
+          "face_s": 12.77,
+          "asd_s": 0.0,
+          "plan_s": 0.798,
+          "total_s": 20.757,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
-          "asd_backend": "TensorRT-RTX",
-          "vram_peak_mib": 1084
+          "asd_backend": "dilewati",
+          "vram_peak_mib": 970
         }
       },
       "id-solo-vertikal.webm": {
@@ -351,7 +381,7 @@
           "face_s": 0.0,
           "asd_s": 0.0,
           "plan_s": 0.0,
-          "total_s": 2.936,
+          "total_s": 2.975,
           "decode_backend": "dilewati",
           "face_backend": "dilewati",
           "asd_backend": "dilewati"
@@ -363,51 +393,77 @@
         "confidence": 0.95,
         "offer_split_screen": false,
         "reasons": [
-          "Wajah manusia hadir pada 450/450 frame (100%) dalam 1 adegan."
+          "Wajah/subjek hadir pada 450/450 frame (100%) dalam 1 adegan."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 3.3,
-          "decode_face_s": 1.942,
-          "decode_asd_s": 1.358,
-          "scene_s": 2.299,
-          "face_s": 5.154,
-          "asd_s": 3.582,
-          "plan_s": 2.096,
-          "total_s": 18.237,
+          "decode_s": 3.312,
+          "decode_face_s": 1.953,
+          "decode_asd_s": 1.359,
+          "scene_s": 2.338,
+          "face_s": 5.15,
+          "asd_s": 3.562,
+          "plan_s": 2.095,
+          "total_s": 18.736,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "TensorRT-RTX (viterbi+wespeaker(CPU,monolog))",
-          "vram_peak_mib": 1084
+          "vram_peak_mib": 971
         }
       },
       "jp-vtuber-reaksi.webm": {
         "expected": "vtuber",
         "predicted": "vtuber",
-        "confidence": 0.95,
+        "confidence": 0.941,
         "offer_split_screen": false,
         "reasons": [
-          "Avatar konsisten diam (hadir 100%, simpangan 0.029, flat=0.36, edge=0.19, anime=0.83, yunet=0.21).",
-          "LR-ASD tidak dijalankan pada avatar; avatar dianggap pembicara."
+          "Adegan 0: avatar VTuber diam terdeteksi.",
+          "Adegan 1: avatar VTuber diam terdeteksi.",
+          "Adegan 2: avatar VTuber diam terdeteksi.",
+          "Adegan 3: avatar VTuber diam terdeteksi.",
+          "Adegan 4: avatar VTuber diam terdeteksi.",
+          "Adegan 5: avatar VTuber diam terdeteksi.",
+          "Adegan 6: avatar VTuber diam terdeteksi.",
+          "Adegan 7: avatar VTuber diam terdeteksi.",
+          "Adegan 8: avatar VTuber diam terdeteksi.",
+          "Adegan 9: avatar VTuber diam terdeteksi.",
+          "Adegan 11: avatar VTuber diam terdeteksi.",
+          "Adegan 12: avatar VTuber diam terdeteksi.",
+          "Adegan 13: avatar VTuber diam terdeteksi.",
+          "Adegan 15: avatar VTuber diam terdeteksi.",
+          "Adegan 16: avatar VTuber diam terdeteksi.",
+          "Adegan 17: avatar VTuber diam terdeteksi.",
+          "Adegan 19: avatar VTuber diam terdeteksi.",
+          "Adegan 20: avatar VTuber diam terdeteksi.",
+          "Adegan 21: facecam PiP diam terdeteksi (keyakinan 0.69, inset=10 px).",
+          "Adegan 23: avatar VTuber diam terdeteksi.",
+          "Adegan 24: avatar VTuber diam terdeteksi.",
+          "Adegan 26: avatar VTuber diam terdeteksi.",
+          "Adegan 27: avatar VTuber diam terdeteksi.",
+          "Adegan 28: avatar VTuber diam terdeteksi.",
+          "Adegan 29: avatar VTuber diam terdeteksi.",
+          "Adegan 30: avatar VTuber diam terdeteksi.",
+          "Wajah/subjek hadir pada 440/450 frame (98%) dalam 33 adegan.",
+          "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 2.291,
-          "decode_face_s": 2.291,
+          "decode_s": 2.501,
+          "decode_face_s": 2.501,
           "decode_asd_s": 0.0,
-          "scene_s": 2.773,
-          "face_s": 4.883,
+          "scene_s": 2.805,
+          "face_s": 18.096,
           "asd_s": 0.0,
-          "plan_s": 0.793,
-          "total_s": 12.593,
+          "plan_s": 0.784,
+          "total_s": 26.294,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 1079
+          "vram_peak_mib": 966
         }
       },
       "buatan-gaming-facecam.mp4": {
@@ -416,50 +472,57 @@
         "confidence": 0.95,
         "offer_split_screen": false,
         "reasons": [
-          "Facecam PiP diam terdeteksi (hadir 100%, simpangan 0.006, keyakinan bingkai 1.00, flat=0.09)."
+          "Adegan 0: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+          "Adegan 1: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+          "Adegan 2: facecam PiP diam terdeteksi (keyakinan 0.90, inset=8 px).",
+          "Adegan 3: facecam PiP diam terdeteksi (keyakinan 0.90, inset=10 px).",
+          "Adegan 4: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+          "Adegan 5: facecam PiP diam terdeteksi (keyakinan 1.00, inset=10 px).",
+          "Wajah/subjek hadir pada 450/450 frame (100%) dalam 6 adegan.",
+          "Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 5.445,
-          "decode_face_s": 5.445,
+          "decode_s": 5.467,
+          "decode_face_s": 5.467,
           "decode_asd_s": 0.0,
-          "scene_s": 7.161,
-          "face_s": 5.106,
+          "scene_s": 7.16,
+          "face_s": 8.984,
           "asd_s": 0.0,
-          "plan_s": 1.916,
-          "total_s": 21.407,
+          "plan_s": 0.778,
+          "total_s": 25.182,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 1027
+          "vram_peak_mib": 914
         }
       },
       "_gameplay.webm": {
         "expected": "blur",
         "predicted": "blur",
-        "confidence": 0.8,
+        "confidence": 0.55,
         "offer_split_screen": false,
         "reasons": [
-          "Tidak ditemukan wajah stabil yang cukup (0/450 frame); pakai latar blur."
+          "Wajah/subjek hadir pada 0/450 frame (0%) dalam 6 adegan."
         ],
         "pass": true,
         "exact_match": true,
         "timings": {
           "num_sample_frames": 450,
-          "decode_s": 4.338,
-          "decode_face_s": 4.338,
+          "decode_s": 4.293,
+          "decode_face_s": 4.293,
           "decode_asd_s": 0.0,
-          "scene_s": 5.289,
-          "face_s": 5.12,
+          "scene_s": 5.373,
+          "face_s": 7.136,
           "asd_s": 0.0,
-          "plan_s": 0.776,
-          "total_s": 17.357,
+          "plan_s": 0.761,
+          "total_s": 19.849,
           "decode_backend": "NVDEC",
           "face_backend": "YuNet:TensorRT-RTX/Anime:TensorRT-RTX",
           "asd_backend": "dilewati",
-          "vram_peak_mib": 1093
+          "vram_peak_mib": 971
         }
       }
     },

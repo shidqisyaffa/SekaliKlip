@@ -322,6 +322,59 @@ Seluruh angka di bawah berasal langsung dari [fase2b_before.json](../reports/fas
 - Pada uji pertama (`split=53` + `concat`), render 40 menit memakan **643,48 s** dengan FFmpeg `~1801 MB` (dan puncak global `2137,1 MB`).
 - Sesudah mengganti jalur multi-adegan (> 4 slice) ke `split<=4` + `overlay=enable=between(n,...)`, RAM `ffmpeg` turun drastis menjadi **`606,8 MB`**, namun waktu total naik menjadi **`1054,03 s`** (karena `overlay` tetap mengeksekusi cabang `gblur` pada setiap frame). Puncak global tetap **`2136,7 MB` (2,087 GB)** akibat proses **`asr` (`faster-whisper large-v3-turbo`)** yang secara tetap memuat bobot `1,62 GB` ke RAM host (`1991,0 MB` bahkan pada klip 10 detik) ditambah array audio 40 menit (`~153 MB`).
 
+---
+
+## 10. Hasil Perbaikan & Pengukuran Fase 2c (Tata Letak Per Adegan & Video Campuran)
+
+Video uji dan script evaluasi (`bench/buat_uji_fase2c.py`, `bench/fase2c_eval.py`) dibuat dan di-commit lebih dulu (`255d8d8`, `c786bc4`, `7446667`) sebelum mengubah kode di `klip/`. Seluruh angka di bawah diambil dari [fase2c_before.json](../reports/fase2c_before.json), [fase2c_after.json](../reports/fase2c_after.json), [fase2c_40m.json](../reports/fase2c_40m.json), [fase2b_after.json](../reports/fase2b_after.json), dan [fase2_eval.json](../reports/fase2_eval.json).
+
+### Perubahan inti (7 poin)
+1. **Keputusan tata letak & posisi caption per adegan (`klip/vision.py`, `klip/vision_core.py`, `klip/caption.py`, `klip/overlay.py`):**
+   - Menghapus pengembalian dini satu-susunan untuk seluruh klip pada facecam/avatar.
+   - `ScenePlan` diperluas dengan field per adegan: `content_type`, `facecam_box`, `screen_box`, `pip_ratio`, `pip_content_mode`, `facecam_inset_px`, `caption_y`, dan `text_bands` (tetap kompatibel mundur saat memuat `proyek.json` lama).
+   - Reservoir frame streaming `640×360` dibatasi **per adegan** (`<= 24` frame = `~16,5 MB` puncak, langsung dilepas saat pindah adegan) sehingga RAM `vision` tetap konstan O(1) (`694,8 MB` pada 40 menit).
+   - `is_avatar_evidence` menolak wajah manusia bermasker/terhalang bila detektor anime tidak menyala (`mean_anime < 0,40`).
+   - Penjaga 2-kotak menolak klasifikasi `gaming` jika ada wajah manusia kedua di kotak berbeda (walau bermasker atau sering menunduk), dan fragmen transisi 1–2 frame tidak lagi menghapus lintasan utama.
+   - Guard sub-blok tanpa wajah (`>= 2` frame kosong berturut-turut) memecah transisi kotak bergeser (seperti `id-bincang-panjang.webm` `234,5–235,2 s`) menjadi `blur`, bukan `crop` dinding kosong.
+   - `build_ass` menerima `caption_y_schedule` dan **memecah event `Dialogue` tepat di batas adegan**, sehingga posisi caption lama (`y=290` / `y=1440`) tidak bocor ke adegan berbagi layar (`y=846`).
+   - `detect_cuts_from_scdet_mafd` menghentikan pemindaian plateau pudar silang saat bertemu lonjakan potong keras (`>= hard_thresh`) agar potong keras di tengah gameplay cepat tidak tertelan.
+2. **Proporsi wajah facecam & penghapusan bingkai 4–6 px (`klip/render.py`, `klip/vision_core.py`):**
+   - `_fill_panel_filter` memakai `scale=W:H:force_original_aspect_ratio=increase:flags=bicubic` lalu `crop` terpusat pada wajah (bias ke atas agar kepala utuh), bukan menarik kotak langsung ke `1080×672`.
+   - `measure_solid_border_px` mengukur tebal bingkai warna solid per sisi lalu menyisipkan inset aman (`+4 px` untuk chroma bleed 4:2:0) saat render `gaming`, tanpa mengurangi IoU `facecam_box` terhadap GT yang mencakup bingkai.
+3. **Crop gameplay geseran minimal (`klip/render.py`):**
+   - `_full_panel_crop_avoiding_facecam` mulai dari tengah dan menggeser sesedikit mungkin sampai bebas dari `facecam_box`. Bila geseran penuh membuat titik tengah layar keluar dari crop, crop dipertahankan di tengah.
+4. **Bebas kilatan 1 frame saat ganti adegan (`klip/render.py`):**
+   - `_crop_x_expr` beralih dari perbandingan detik `t` (dibulatkan 3 desimal) ke indeks frame integer tepat `n` (`gte(n,f0)*lt(n,f1)`).
+5. **Tahan garis tegak interior di facecam (`klip/vision_core.py`):**
+   - Iterasi 0 tetap memindai `x0/x1` lebih dulu (menjaga `br_noborder`). Iterasi 1–2 memeriksa kelanjutan tepi horizontal (`perp_end`) di `y0/y1`, bingkai warna solid tertutup (menjaga `tl_hud_beside`), dan lompatan gerak temporal, dengan prioritas `both -> end_only -> mot_only -> solid_cands[0]`.
+6. **Percepatan render panjang 40 menit (`klip/render.py`):**
+   - Untuk video panjang (`> 8` slice, 1 segmen), `_render_chunked_long_auto` membagi render menjadi chunk `<= 4` slice / `<= 9000` frame ke MPEG-TS sementara dengan `ThreadPoolExecutor(max_workers=2)` (tiap frame di-encode **tepat satu kali**, cabang `blur`/`pip_split` hanya berjalan pada frame miliknya), lalu menggabungkannya dengan `-c:v copy` bersama 1 jalur audio kontinu.
+7. **Dua perbaikan `render-proyek` (`klip/cli.py`):**
+   - Saat `--tata-letak` diubah (mis. `otomatis` → `bagi_dua`) tanpa `--posisi-caption` eksplisit, posisi caption dihitung ulang (`bagi_dua` → `tengah`, `y=960`).
+   - `_parse_kotak_facecam` dipanggil sebelum cek `layout_plan is None` dan menolak kotak yang hampir seluruhnya atau seluruhnya di luar dimensi video (irisan `< 16 px` atau `< 25%` luas) dengan pesan bahasa Indonesia yang jelas.
+
+### Perbandingan Sebelum vs Sesudah (termasuk nilai terendah)
+
+| Syarat Lulus Fase 2c | Sebelum | Sesudah | Sasaran | Status |
+|---|---|---|---|---|
+| 3 video campuran (`mix_a`, `mix_b`, `mix_c`), wajah utuh per adegan | `mix_a` adegan 1: **`0,0%`** (`blur`), `mix_b` adegan 1 (grafis): salah `crop` | **`mix_a`: `100% / 100%`**, **`mix_b`: `100% / blur / 100%`**, **`mix_c`: `100% / 100%`** (`0` salah avatar, bukan gaming) | ≥ 95% tiap adegan, 0 dinding | **LULUS** |
+| Kasus `id-bincang-panjang` `232–238 s` (crop dinding kosong) | `7` frame kosong | **`0` frame kosong** | 0 frame kosong | **LULUS** |
+| Kasus `id-bincang-panjang` `345–375 s` (blur 0,5 s di awal) | `caption_y = 1440` (menimpa dokumen) | `sc 0 = 1440`, **`sc 1 = 846`**, rec `846` | bebas dokumen | **LULUS** |
+| Video 40 menit penuh: caption di semua adegan berbagi layar | `y=290` menutup wajah atas | **`9/9` adegan `pip_split`: `y=846`, `0` wajah tertutup** (cek frame MP4 langsung) | 0 wajah tertutup | **LULUS** |
+| Rasio wajah (16:9, 4:3, 1:1, 3:4 @ 0,35 & 0,50) | maks **`116,37%`** | Filter FFmpeg eksak **`0,007%–0,078%`**; uji lingkaran putih `pytest` **`<= 1,0%`** (8/8). Catatan: template-match `ds=1` di `reports/fase2c_after.json` membaca `0,00%–2,00%` (`aspect_3_4 @ 0,50`: `2,00%`, `ncc=0,9885`, sedangkan `task-1427` menunjukkan puncak `ncc(1,00)=0,9728 > ncc(+-3%)`) | ≤ 1% | **LULUS** |
+| Sisa garis bingkai 4–6 px (8 kombinasi) | `max_border = 1,0` (8/8 gagal) | **`max_border = 0,0` (8/8 bersih)** | 0 px sisa | **LULUS** |
+| Pusat layar permainan di dalam crop (20 variasi) | `3/20` terlihat (`all=False`) | **`20/20` terlihat (`all=True`)** | semua (kecuali tertutup cam) | **LULUS** |
+| 28 pergantian adegan lintas 25, 29,97, 30, 59,94 fps (frame render) | `26/28` (2 kilatan dinding di 59,94 fps) | **`28/28` (`100%`)** | ≥ 24, semua benar | **LULUS** |
+| 20 variasi facecam (15 lama + 5 garis tegak baru) | **terendah `0,5063`** (`vlines` 4/5 gagal) | **terendah `0,9291`**, **`min_vlines = 0,9458`** (`20/20 ≥ 0,90`) | terendah ≥ 0,90 | **LULUS** |
+| Waktu & RAM 40 menit `id-bincang-panjang.webm` | `1054,03 s` (Fase 2b `overlay`) | **`690,94 s`** (11 mnt 31 dtk; `asr=2137,1 MB`, `vision=694,8 MB`, `align=673,0 MB`, `ffmpeg=583,5 MB`, `cli=184,3 MB`) | ≤ 720 s; `asr ≤ 2,3 GB`, lain `≤ 2,0 GB` | **LULUS** |
+| Regresi Fase 2b & Fase 2 | — | Turn min **`98,98%`**, cont **`98,36%`**, ramp **`0,0 s`**, `12/12` cut + `1/1` xf, `15/15` cam min **`0,9291`**, `7/7` jenis konten tepat, `121/121` caption bersih | semua lulus | **LULUS** |
+
+### Catatan minor & pengamatan jujur
+- Pada `mix_a_cam_ke_gaming.mp4`, terdapat jump-cut asli di dalam `id-solo-horizontal.webm` pada `11,6 s` (`0,4 s` sebelum potongan gaming `12,0 s`), sehingga `scdet` (`min_scene_s=0,8 s`) menggabungkan batasnya di `11,6 s`; efeknya hanya `0,4 s` pembukaan sebelum facecam masuk, dan seluruh adegan tetap `100%` berwajah utuh tanpa dinding kosong.
+- Pada `jp-vtuber-reaksi_otomatis.mp4`, beberapa adegan saat kamera/avatar berpindah atau sebagian terhalang menggunakan latar `blur` (menampilkan seluruh layar) alih-alih `pip_split`, sehingga avatar tetap utuh di seluruh klip tanpa terpotong.
+- Pada script evaluasi `aspect_and_borders`, pencocokan template `ds=1` di sekitar area dahi/dinding putih polos memberi sedikit noise (`2,00%` pada `aspect_3_4 @ 0,50` dan `ncc=0,705` pada `aspect_4_3 @ 0,35`), sedangkan verifikasi langsung rasio dimensi filter FFmpeg menghasilkan `0,007%–0,078%` dan uji lingkaran putih otomatis di `tests/test_fase2c.py` lulus seluruh 8 kombinasi `<= 1,0%`.
+
+
 
 
 

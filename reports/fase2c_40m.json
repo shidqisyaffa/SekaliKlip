@@ -1,0 +1,125 @@
+{
+  "returncode": 0,
+  "elapsed_s": 690.94,
+  "pass_time_le_720s": true,
+  "peak_rss_by_role_mb": {
+    "python.exe": 4.3,
+    "cli": 184.3,
+    "ffmpeg.exe": 24.2,
+    "asr": 2137.1,
+    "align": 673.0,
+    "vision": 694.8,
+    "ffmpeg": 583.5,
+    "nvidia-smi.exe": 33.7,
+    "NhNotifSys.exe": 29.3
+  },
+  "asr_peak_mb": 2137.1,
+  "other_max_peak_mb": 694.8,
+  "pass_memory": true,
+  "output_size_mb": 739.91,
+  "screenshare_scenes_checked": 9,
+  "screenshare_all_caption_clear": true,
+  "screenshare_checks": [
+    {
+      "scene_id": 6,
+      "start_s": 235.24,
+      "end_s": 249.38,
+      "checked_t_s": 235.45,
+      "checked_frame": 7056,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 11,
+      "start_s": 345.51,
+      "end_s": 429.16,
+      "checked_t_s": 345.63,
+      "checked_frame": 10359,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 13,
+      "start_s": 451.38,
+      "end_s": 683.42,
+      "checked_t_s": 451.55,
+      "checked_frame": 13533,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 16,
+      "start_s": 754.62,
+      "end_s": 847.65,
+      "checked_t_s": 754.87,
+      "checked_frame": 22623,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 20,
+      "start_s": 1148.05,
+      "end_s": 1193.86,
+      "checked_t_s": 1149.59,
+      "checked_frame": 34453,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 21,
+      "start_s": 1193.86,
+      "end_s": 1227.49,
+      "checked_t_s": 1194.0,
+      "checked_frame": 35784,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 50,
+      "start_s": 1768.9,
+      "end_s": 1904.44,
+      "checked_t_s": 1769.15,
+      "checked_frame": 53021,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 51,
+      "start_s": 1904.44,
+      "end_s": 2111.14,
+      "checked_t_s": 1905.36,
+      "checked_frame": 57104,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    },
+    {
+      "scene_id": 55,
+      "start_s": 2205.14,
+      "end_s": 2256.12,
+      "checked_t_s": 2205.19,
+      "checked_frame": 66090,
+      "caption_y": 846,
+      "faces_found": 4,
+      "faces_overlapped": 0,
+      "ok": true
+    }
+  ],
+  "stdout_tail": "[SekaliKlip] Memproses id-bincang-panjang.webm (0.00–2404.04 s | 1280x720 | gaya=tegas | tata-letak=otomatis | buang-jeda=tidak)\n  1/4 Transkripsi audio (faster-whisper large-v3-turbo) ...\n      Bahasa: id (1.00), 4224 kata.\n  2/4 Penyelarasan waktu kata Indonesia (wav2vec2) ...\n      Selesai: wav2vec2-id/TensorRT-RTX-EPCtx (4050/4224 kata)\n      Segmen: 1 | Durasi hasil rencana: 2404.035 s (72049 frame @ 30000/1001 fps)\n  3/5 Analisis visual otomatis (adegan, wajah, avatar, pembicara) ...\n      Jenis: orang_bicara (0.81) | 58 adegan | 234 titik kamera | waktu=319.72 s\n        - Wajah/subjek hadir pada 7861/12020 frame (65%) dalam 58 adegan.\n        - Dua pembicara aktif bergantian (kiri 50%, kanan 50%); tata letak bagi_dua ditawarkan.\n        - Terdeteksi teks/caption ucapan bawaan di video; pertimbangkan --tanpa-caption atau --posisi-caption atas.\n      [peringatan] Video sudah memiliki teks ucapan bawaan; sarankan pakai --tanpa-caption atau --posisi-caption atas.\n      [saran] Dua pembicara sering bersahutan; coba juga --tata-letak bagi_dua.\n      ASS dibuat: 4224 kata dalam 1588 kelompok (y=[290, 460, 846, 960, 1180, 1440]).\n  5/5 Render sekali jalan lewat FFmpeg ...\n  Selesai dalam 690.65 s -> C:\\shidqi_lab\\projek6\\data\\uji_fase2c\\bincang_40m_f2c.mp4 (h264_nvenc, 16 input, 72049 frame)\n  Proyek tersimpan -> C:\\shidqi_lab\\projek6\\data\\uji_fase2c\\bincang_40m_f2c.proyek.json\n",
+  "stderr_tail": ""
+}
