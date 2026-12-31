@@ -11,6 +11,7 @@ const bagian = paket.map((nama) => {
     .map((f) => readFileSync(`${folder}/${f}`, 'utf8').replaceAll('\r\n', '\n').trim())
   return `${nama} ${p.version}\nLisensi: ${p.license}\nSumber: ${asal}\n\n${teks.join('\n\n')}`
 })
+for (const f of readdirSync('lisensi').sort()) bagian.push(readFileSync(`lisensi/${f}`, 'utf8').replaceAll('\r\n', '\n').trim())
 writeFileSync('../klip/web/LISENSI.txt',
   'Paket pihak ketiga di dalam halaman SekaliKlip. Kode sumber halaman ini ada di folder web/ dan\n' +
   'bisa dibangun ulang dengan versi JASSUB lain (npm ci, lalu npm run build).\n\n' +

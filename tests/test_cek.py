@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from klip import cek
+from klip.alur import ROOT
 from klip.cek import Hasil
 
 
@@ -55,3 +56,12 @@ def test_kode_keluar_nol_bila_hanya_peringatan(monkeypatch, capsys):
     monkeypatch.setattr(cek, "PERIKSA", (lambda: Hasil("GPU", "peringatan", "tidak ada", "x"),))
     assert cek.cetak() == 0
     assert "Saran: x" in capsys.readouterr().out
+
+
+def test_lisensi_isi_wasm_ikut_dibagikan():
+    """JASSUB membawa libass, FriBidi (LGPL), FreeType, HarfBuzz, dan Brotli di dalam WASM-nya."""
+    teks = (ROOT / "klip" / "web" / "LISENSI.txt").read_text("utf-8")
+    for wajib in ("GNU LESSER GENERAL PUBLIC LICENSE", "The FreeType Project LICENSE", "libass",
+                  "HarfBuzz", "Brotli Authors", "SIL OPEN FONT LICENSE",
+                  "END OF TERMS AND CONDITIONS"):
+        assert wajib in teks, wajib
