@@ -39,13 +39,16 @@ KONTRAS = """(sasaran) => {
   for (const s of sasaran) {
     const e = document.querySelector(s)
     if (!e || e.disabled || !e.innerText?.trim()) continue
-    let latar = [], n = e
+    // Huruf bergaris tepi tebal dikelilingi garisnya, bukan latar di belakangnya.
+    const gaya = getComputedStyle(e)
+    let latar = parseFloat(gaya.webkitTextStrokeWidth) >= 3 ? warna(gaya.webkitTextStrokeColor) : []
+    let n = e
     while (n && !latar.length) {
       const g = getComputedStyle(n)
       latar = [...warna(g.backgroundImage), ...warna(g.backgroundColor)]
       n = n.parentElement
     }
-    const teks = warna(getComputedStyle(e).color)[0]
+    const teks = warna(gaya.color)[0]
     const r = teks && latar.length ? Math.min(...latar.map((l) => rasio(teks, l))) : 0
     if (r < 4.5) buruk.push(`${s} "${e.innerText.trim().slice(0, 40)}" ${r.toFixed(2)}`)
   }
