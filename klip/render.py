@@ -21,7 +21,7 @@ from pathlib import Path
 from klip.caption import FONTS_DIR, OUT_H, OUT_W
 from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter, square_pixel_filter
 from klip.timemap import InputGroup, TimeMap
-from klip.vision_core import LayoutPlan
+from klip.vision_core import LayoutPlan, facecam_panel_crop, relative_box
 
 LAYOUTS = ("otomatis", "tengah", "blur", "hitam", "bagi_dua")
 
@@ -263,7 +263,6 @@ def _fill_panel_filter(
     panel_h: int,
     crop_box_px: tuple[int, int, int, int],
     face_center_rel: tuple[float, float] | None = None,
-    face_box_rel: tuple[float, float, float, float] | None = None,
 ) -> str:
     """Isi penuh panel tanpa meregangkan rasio aspek (potong sesuai rasio panel lalu skala).
 
@@ -275,10 +274,6 @@ def _fill_panel_filter(
     fcx, fcy = face_center_rel if face_center_rel is not None else (0.5, 0.42)
     fcx = max(0.05, min(0.95, float(fcx)))
     fcy = max(0.05, min(0.95, float(fcy)))
-    if face_box_rel is not None:
-        fh_rel = max(0.05, float(face_box_rel[3] - face_box_rel[1]))
-        # Bias sedikit ke atas agar ujung kepala tidak terpotong pada rasio panel lebar.
-        fcy = max(0.05, min(0.95, fcy - 0.10 * fh_rel))
     ox_expr = f"max(0\\,min(iw-{panel_w}\\,iw*{fcx:.4f}-{panel_w}/2))"
     oy_expr = f"max(0\\,min(ih-{panel_h}\\,ih*{fcy:.4f}-{panel_h}/2))"
     return (
@@ -324,32 +319,6 @@ def _blur_filter_inline(src_lbl: str, dst_lbl: str) -> str:
         f"flags=bicubic,setsar=1[{uid}_fg];"
         f"[{uid}_bg][{uid}_fg]overlay=(W-w)/2:(H-h)/2,setsar=1[{dst_lbl}]"
     )
-
-
-def _scene_face_rel_in_box(
-    layout_plan: LayoutPlan,
-    sc,
-    crop_box_px: tuple[int, int, int, int],
-    disp_w: int,
-    disp_h: int,
-) -> tuple[tuple[float, float] | None, tuple[float, float, float, float] | None]:
-    """Cari pusat dan kotak wajah relatif terhadap crop facecam (untuk crop bebas gepeng)."""
-    cx, cy, cw, ch = crop_box_px
-    if cw < 8 or ch < 8:
-        return None, None
-    tids = set(getattr(sc, "active_track_ids", None) or [])
-    cands = [t for t in layout_plan.tracks if (not tids or t.track_id in tids)]
-    if not cands:
-        return None, None
-    bb = cands[0].median_bbox()
-    bx0, by0, bx1, by1 = bb[0] * disp_w, bb[1] * disp_h, bb[2] * disp_w, bb[3] * disp_h
-    rx0 = max(0.0, min(1.0, (bx0 - cx) / cw))
-    ry0 = max(0.0, min(1.0, (by0 - cy) / ch))
-    rx1 = max(0.0, min(1.0, (bx1 - cx) / cw))
-    ry1 = max(0.0, min(1.0, (by1 - cy) / ch))
-    if rx1 <= rx0 + 0.02 or ry1 <= ry0 + 0.02:
-        return None, None
-    return (0.5 * (rx0 + rx1), 0.5 * (ry0 + ry1)), (rx0, ry0, rx1, ry1)
 
 
 def _compute_slices(
@@ -495,13 +464,14 @@ def _append_scene_slice_filter(
         parts.append(f"[{lb_trim}]split=2[{lb_out}_t][{lb_out}_b]")
         if sc_ct == "gaming":
             if c_mode == "penuh":
-                fc_c, fc_b = _scene_face_rel_in_box(
-                    layout_plan, sc, (fx, fy, fw, fh), disp_w, disp_h
-                )
+                face = getattr(sc, "face_box", None)
+                if face is not None:
+                    inner = (fx / disp_w, fy / disp_h, (fx + fw) / disp_w, (fy + fh) / disp_h)
+                    face = relative_box(face, inner)
+                cx, cy, cw, ch = facecam_panel_crop(fw, fh, OUT_W, top_h, face)
                 parts.append(
                     _fill_panel_filter(
-                        f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, (fx, fy, fw, fh),
-                        face_center_rel=fc_c, face_box_rel=fc_b,
+                        f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, (fx + cx, fy + cy, cw, ch)
                     )
                 )
                 bot_crop = _full_panel_crop_avoiding_facecam(
@@ -832,8 +802,15 @@ def _render_in_chunks(
                 raise
 
         list_p = td_p / "concat_list.txt"
+        # Tulis panjang tiap bagian secara pasti. Tanpa ini FFmpeg menebaknya dari ekor berkas,
+        # dan tebakan yang kurang satu frame saja menggeser gambar terhadap suara sampai akhir.
         list_p.write_text(
-            "".join(f"file '{p.resolve().as_posix()}'\n" for p in ts_paths), encoding="utf-8"
+            "".join(
+                f"file '{p.resolve().as_posix()}'\n"
+                f"duration {float((ch[-1]['f1'] - ch[0]['f0']) / time_map.fps):.9f}\n"
+                for p, ch in zip(ts_paths, chunks)
+            ),
+            encoding="utf-8",
         )
         cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "warning",
                "-f", "concat", "-safe", "0", "-i", str(list_p)]

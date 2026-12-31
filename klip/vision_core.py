@@ -8,7 +8,7 @@ Tidak pernah membaca berkas anotasi atau JSON penilaian eksternal.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -274,6 +274,7 @@ def detect_cuts_from_scdet_mafd(
     mafd_per_frame: list[float],
     fps: float,
     min_scene_s: float = 0.8,
+    min_hard_scene_s: float = 0.3,
     hard_thresh: float = 11.0,
     fade_thresh: float = 1.2,
     fade_min_frames: int = 5,
@@ -292,6 +293,8 @@ def detect_cuts_from_scdet_mafd(
         return []
     arr = np.asarray(mafd_per_frame, dtype=np.float32)
     min_gap = max(2, int(round(min_scene_s * fps)))
+    # Potongan keras boleh lebih rapat; 0,3 dtk cukup untuk menyatukan kilat lampu kamera.
+    min_hard_gap = max(2, int(round(min_hard_scene_s * fps)))
     global_med = float(np.median(arr[1:])) if n > 1 else 0.0
     baseline = max(0.5, global_med)
 
@@ -314,7 +317,7 @@ def detect_cuts_from_scdet_mafd(
             and val >= max(left_v, right_v) * 1.45
         )
         if is_spike:
-            if not cuts or (i - cuts[-1]) >= min_gap:
+            if not cuts or (i - cuts[-1]) >= min_hard_gap:
                 cuts.append(i)
             elif val > float(arr[cuts[-1]]):
                 cuts[-1] = i
@@ -354,6 +357,29 @@ def detect_cuts_from_scdet_mafd(
             continue
         i += 1
     return sorted(cuts)
+
+
+def face_blocks(has_face: list[bool]) -> list[tuple[int, int, bool]]:
+    """Bagi satu adegan menjadi blok `(awal, akhir, ada_wajah)`.
+
+    Satu sampel tanpa wajah selalu ikut blok berwajah di sebelahnya, juga di awal adegan;
+    kalau tidak, gambar berkedip ke latar blur selama sepersekian detik.
+    """
+    blocks: list[tuple[int, int, bool]] = []
+    for i, ok in enumerate(has_face):
+        if blocks and blocks[-1][2] == ok:
+            blocks[-1] = (blocks[-1][0], i + 1, ok)
+        else:
+            blocks.append((i, i + 1, ok))
+    if any(has_face):
+        blocks = [(a, b, ok or b - a < 2) for a, b, ok in blocks]
+    out: list[tuple[int, int, bool]] = []
+    for a, b, ok in blocks:
+        if out and out[-1][2] == ok:
+            out[-1] = (out[-1][0], b, ok)
+        else:
+            out.append((a, b, ok))
+    return out
 
 
 # ---------- 4. Pelacakan wajah tahan oklusi singkat ----------
@@ -830,7 +856,11 @@ def detect_facecam_border(
                 if vals_in and vals_out:
                     e_in = float(np.mean(vals_in))
                     e_out = float(np.mean(vals_out))
-                    if e_in >= 6.0 and e_out >= max(5.5, 0.55 * e_in):
+                    # Tepi atas dan bawah yang sama-sama masih terlihat di luar garis ini berarti
+                    # kotaknya belum habis, walau di sana kontrasnya jauh lebih lemah (dinding
+                    # terang di belakang orang, lalu panel kayu gelap di sampingnya).
+                    both_continue = len(vals_out) == 2 and min(vals_out) >= 7.0
+                    if e_in >= 6.0 and (both_continue or e_out >= max(5.5, 0.55 * e_in)):
                         perp_terminates = False
 
                 # Deteksi bingkai warna solid tertutup (mis. facecam berbingkai yang menempel
@@ -1291,6 +1321,7 @@ class ScenePlan:
     pip_ratio: float = 0.35
     pip_content_mode: str = "utuh"
     facecam_inset_px: int = 0
+    face_box: tuple[float, float, float, float] | None = None  # rentang wajah di frame sumber
     caption_y: int | None = None
     text_bands: list[tuple[float, float]] = field(default_factory=list)
 
@@ -1362,6 +1393,7 @@ class LayoutPlan:
                     "pip_ratio": s.pip_ratio,
                     "pip_content_mode": s.pip_content_mode,
                     "facecam_inset_px": s.facecam_inset_px,
+                    "face_box": [round(v, 4) for v in s.face_box] if s.face_box else None,
                     "caption_y": s.caption_y,
                     "text_bands": [list(b) for b in s.text_bands],
                 }
@@ -1500,6 +1532,184 @@ def choose_safe_caption_y(
     return best_y
 
 
+# Lebar minimum terhadap subjek terbesar agar wajah kedua dianggap orang/avatar sungguhan,
+# bukan boneka, poster, atau sampul buku yang kebetulan mirip wajah.
+PROMINENT_WIDTH_RATIO = 0.45
+
+
+def prominent_tracks(tracks: list[FaceTrack]) -> list[FaceTrack]:
+    """Buang lintasan yang jauh lebih kecil dari subjek terbesar."""
+    if not tracks:
+        return []
+    widths = [t.size_median()[0] for t in tracks]
+    limit = PROMINENT_WIDTH_RATIO * max(widths)
+    return [t for t, w in zip(tracks, widths) if w >= limit]
+
+
+def face_range(track: FaceTrack) -> tuple[float, float, float, float]:
+    """Kotak yang memuat wajah hampir sepanjang adegan (persentil 5-95 tiap sisi)."""
+    obs = [o for o in track.observations if not o.interpolated] or track.observations
+    arr = np.asarray([o.bbox for o in obs], dtype=np.float32)
+    lo = np.percentile(arr[:, :2], 5, axis=0)
+    hi = np.percentile(arr[:, 2:], 95, axis=0)
+    return (float(lo[0]), float(lo[1]), float(hi[0]), float(hi[1]))
+
+
+@dataclass(frozen=True)
+class OverlayCandidate:
+    """Facecam atau avatar yang ditemukan di satu adegan."""
+
+    kind: str  # "gaming" | "vtuber"
+    box: tuple[float, float, float, float]  # kotak panel (facecam / area avatar)
+    face: tuple[float, float, float, float]
+    duration_s: float
+    conf: float
+    inset_px: int = 0
+
+
+def _center_dist(
+    a: tuple[float, float, float, float], b: tuple[float, float, float, float]
+) -> float:
+    return math.hypot(0.5 * (a[0] + a[2] - b[0] - b[2]), 0.5 * (a[1] + a[3] - b[1] - b[3]))
+
+
+def relative_box(
+    inner: tuple[float, float, float, float], outer: tuple[float, float, float, float]
+) -> tuple[float, float, float, float]:
+    """Nyatakan `inner` relatif terhadap `outer` (0..1), dijepit ke dalamnya."""
+    w, h = max(1e-6, outer[2] - outer[0]), max(1e-6, outer[3] - outer[1])
+
+    def _c(v: float) -> float:
+        return max(0.0, min(1.0, v))
+
+    return (
+        _c((inner[0] - outer[0]) / w), _c((inner[1] - outer[1]) / h),
+        _c((inner[2] - outer[0]) / w), _c((inner[3] - outer[1]) / h),
+    )
+
+
+def same_overlay(a: OverlayCandidate, b: OverlayCandidate) -> bool:
+    return (
+        a.kind == b.kind
+        and box_iou(a.box, b.box) >= 0.45
+        and _center_dist(a.face, b.face) <= 0.06
+    )
+
+
+def stabilize_overlays(cands: list[OverlayCandidate | None]) -> list[OverlayCandidate | None]:
+    """Samakan kotak overlay yang sama di semua adegan.
+
+    Pergantian isi layar memecah video menjadi banyak adegan, padahal facecam/avatarnya diam.
+    Kotak per adegan dipilih dari adegan yang paling lama dan paling yakin supaya panelnya
+    tidak berganti ukuran, dan rentang wajahnya digabung supaya wajah muat di semua adegan.
+    """
+    order = sorted(
+        (i for i, c in enumerate(cands) if c is not None),
+        key=lambda i: -cands[i].duration_s,  # type: ignore[union-attr]
+    )
+    groups: list[list[int]] = []
+    for i in order:
+        for g in groups:
+            if same_overlay(cands[g[0]], cands[i]):  # type: ignore[arg-type]
+                g.append(i)
+                break
+        else:
+            groups.append([i])
+
+    out: list[OverlayCandidate | None] = list(cands)
+    for g in groups:
+        mem = [cands[i] for i in g]
+        weight = [max(0.05, m.duration_s) * max(0.05, m.conf) for m in mem]  # type: ignore[union-attr]
+        rep = max(
+            mem,
+            key=lambda m: sum(w * box_iou(m.box, n.box) for w, n in zip(weight, mem)),  # type: ignore[union-attr]
+        )
+        assert rep is not None
+        rw, rh = rep.box[2] - rep.box[0], rep.box[3] - rep.box[1]
+        faces = []
+        for i, m in zip(g, mem):
+            assert m is not None
+            mw, mh = m.box[2] - m.box[0], m.box[3] - m.box[1]
+            # Ukuran sama tetapi letaknya bergeser = facecam memang dipindah, bukan salah ukur.
+            moved = (
+                m.kind == "gaming"
+                and abs(mw / rw - 1.0) <= 0.08
+                and abs(mh / rh - 1.0) <= 0.08
+                and _center_dist(m.box, rep.box) > 0.015
+            )
+            if not moved:
+                out[i] = replace(m, box=rep.box, inset_px=rep.inset_px)
+                faces.append(m.face)
+        if faces:
+            arr = np.asarray(faces, dtype=np.float32)
+            union = (
+                float(max(rep.box[0], arr[:, 0].min())), float(max(rep.box[1], arr[:, 1].min())),
+                float(min(rep.box[2], arr[:, 2].max())), float(min(rep.box[3], arr[:, 3].max())),
+            )
+            for i in g:
+                if out[i] is not None and out[i].box == rep.box:  # type: ignore[union-attr]
+                    out[i] = replace(out[i], face=union)  # type: ignore[type-var]
+    return out
+
+
+# ---------- Panel facecam dan posisi caption untuk susunan dua panel ----------
+
+PIP_RATIO_MIN, PIP_RATIO_DEFAULT, PIP_RATIO_MAX = 0.30, 0.35, 0.50
+# Ruang untuk rambut di atas kotak wajah dan dagu di bawahnya.
+FACE_MARGIN_TOP, FACE_MARGIN_BOTTOM = 0.14, 0.06
+
+
+def choose_facecam_pip_ratio(
+    cam_w: int, cam_h: int, face: tuple[float, float, float, float],
+    out_w: int = 1080, out_h: int = 1920,
+) -> float:
+    """Tinggi panel atas yang cukup untuk menampilkan wajah utuh (wajah relatif ke facecam)."""
+    y0 = max(0.0, face[1] - FACE_MARGIN_TOP * (face[3] - face[1]))
+    y1 = min(1.0, face[3] + FACE_MARGIN_BOTTOM * (face[3] - face[1]))
+    need = (y1 - y0) * cam_h / max(1, cam_w) * out_w / out_h
+    ratio = math.ceil(max(PIP_RATIO_DEFAULT, need) * 1000 - 1e-6) / 1000
+    return max(PIP_RATIO_MIN, min(PIP_RATIO_MAX, ratio))
+
+
+def facecam_panel_crop(
+    cam_w: int, cam_h: int, panel_w: int, panel_h: int,
+    face: tuple[float, float, float, float] | None,
+) -> tuple[int, int, int, int]:
+    """Potongan `(x, y, w, h)` terbesar berperbandingan panel yang memuat wajah."""
+    ar = panel_w / panel_h
+    cw, ch = (cam_h * ar, float(cam_h)) if cam_w / cam_h > ar else (float(cam_w), cam_w / ar)
+    if face is None:
+        cx, cy = 0.5 * cam_w, 0.42 * cam_h
+    else:
+        fh = face[3] - face[1]
+        cx = 0.5 * (face[0] + face[2]) * cam_w
+        cy = 0.5 * (face[1] + face[3] + (FACE_MARGIN_BOTTOM - FACE_MARGIN_TOP) * fh) * cam_h
+    x = max(0.0, min(cam_w - cw, cx - cw / 2))
+    y = max(0.0, min(cam_h - ch, cy - ch / 2))
+    w_px, h_px = min(cam_w, max(2, round(cw))), min(cam_h, max(2, round(ch)))
+    return min(cam_w - w_px, round(x)), min(cam_h - h_px, round(y)), w_px, h_px
+
+
+def pip_caption_y(content_type: str, pip_ratio: float, disp_w: int, disp_h: int) -> int:
+    """Posisi caption untuk susunan dua panel, bebas dari wajah di kedua panel."""
+    seam = int(round(1920 * pip_ratio))
+    fit_h = int(round(1080 * disp_h / max(1, disp_w)))  # tinggi isi layar yang tampil utuh
+    y = seam
+    if content_type == "gaming":
+        # Tepat di bawah sambungan: dua baris caption tidak menutup mulut di panel facecam.
+        y = seam + 100
+    elif content_type == "vtuber":
+        # Celah blur antara isi layar (atas) dan avatar (bawah).
+        fg_bottom = (seam + min(seam, fit_h)) // 2
+        y = (fg_bottom + seam) // 2 if seam - fg_bottom >= 140 else seam - 140
+    elif content_type == "screenshare":
+        # Celah blur antara wajah (atas) dan dokumen (bawah).
+        bottom_h = 1920 - seam
+        gap = (bottom_h - min(bottom_h, fit_h)) // 2
+        y = seam + gap // 2 if gap >= 150 else seam
+    return max(290, min(1440, y))
+
+
 def find_persistent_overlay_tracks(
     tracks: list[FaceTrack],
     n_sample_frames: int,
@@ -1566,6 +1776,8 @@ def find_persistent_overlay_tracks(
             )
             candidates.append((presence - 4.0 * pos_std, rep))
 
+    keep = {id(t) for t in prominent_tracks([c[1] for c in candidates])}
+    candidates = [c for c in candidates if id(c[1]) in keep]
     candidates.sort(key=lambda x: x[0], reverse=True)
     return [c[1] for c in candidates]
 

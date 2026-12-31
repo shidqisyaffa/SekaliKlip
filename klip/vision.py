@@ -18,6 +18,7 @@ import tempfile
 import threading
 import time
 from bisect import bisect_right
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -44,13 +45,17 @@ from klip.vision_core import (
     FaceObs,
     FaceTrack,
     LayoutPlan,
+    OverlayCandidate,
     ScenePlan,
     box_iou,
+    choose_facecam_pip_ratio,
     choose_safe_caption_y,
     compute_mfcc_13,
     detect_burned_text_bands,
     detect_cuts_from_scdet_mafd,
     detect_facecam_border,
+    face_blocks,
+    face_range,
     find_persistent_overlay_track,
     find_persistent_overlay_tracks,
     is_avatar_evidence,
@@ -58,7 +63,12 @@ from klip.vision_core import (
     measure_solid_border_px,
     merge_cross_detector_boxes,
     nms,
+    pip_caption_y,
+    prominent_tracks,
+    relative_box,
+    same_overlay,
     smooth_camera_keyframes,
+    stabilize_overlays,
     track_faces,
 )
 
@@ -822,28 +832,6 @@ def _select_scene_speakers_viterbi_wespeaker(
     return tid_path, ws_note, None
 
 
-def _screenshare_caption_y(pip_ratio: float, disp_w: int, disp_h: int) -> int:
-    """Tempatkan caption di celah blur antara panel wajah atas dan dokumen di bawah."""
-    top_h = int(round(1920 * pip_ratio))
-    bot_h = 1920 - top_h
-    doc_h = min(bot_h, int(round(1080 * disp_h / max(1, disp_w))))
-    doc_y0 = top_h + (bot_h - doc_h) // 2
-    gap = doc_y0 - top_h
-    if gap >= 150:
-        # Tengah celah blur atas dokumen (aman dari wajah atas maupun isi dokumen).
-        return max(290, min(1440, (top_h + doc_y0) // 2))
-    return max(290, min(1440, top_h))
-
-
-def _vtuber_caption_y(pip_ratio: float, disp_w: int, disp_h: int) -> int:
-    """Tempatkan caption di celah blur antara isi layar atas dan panel avatar bawah."""
-    top_h = int(round(1920 * pip_ratio))
-    top_fg_h = min(top_h, int(round(1080 * disp_h / max(1, disp_w))))
-    top_fg_bot = (top_h + top_fg_h) // 2
-    gap_y = (top_fg_bot + top_h) // 2 if (top_h - top_fg_bot) >= 140 else max(290, top_h - 140)
-    return max(290, min(1440, gap_y))
-
-
 def _detect_screenshare_split(
     fg_tracks: list[FaceTrack],
     s0: int,
@@ -932,6 +920,173 @@ def _find_scene_meta(
     return best_m
 
 
+@dataclass
+class _SceneContext:
+    """Bukti visual satu adegan, dikumpulkan sebelum susunannya diputuskan."""
+
+    s0: int
+    s1: int
+    start_s: float
+    end_s: float
+    text_bands: list[tuple[float, float]]
+    mid_frame: np.ndarray | None
+    tracks: list[FaceTrack]
+    fg_humans: list[FaceTrack]
+    subjects: list[FaceTrack]  # avatar dan manusia yang cukup besar untuk jadi subjek
+    mixed: bool  # beberapa avatar, atau avatar bersama manusia
+    overlay: OverlayCandidate | None = None
+    overlay_track_id: int = -1
+
+
+def _avatar_panel_box(
+    face: tuple[float, float, float, float],
+) -> tuple[float, float, float, float]:
+    """Perluas kotak wajah avatar menjadi area kepala dan badan atas."""
+    bw, bh = face[2] - face[0], face[3] - face[1]
+    cx, cy = 0.5 * (face[0] + face[2]), 0.5 * (face[1] + face[3])
+    return (
+        round(max(0.0, cx - bw * 1.20), 4),
+        round(max(0.0, cy - bh * 1.32), 4),
+        round(min(1.0, cx + bw * 1.20), 4),
+        round(min(1.0, cy + bh * 1.45), 4),
+    )
+
+
+def _n_real(t: FaceTrack) -> int:
+    return sum(1 for o in t.observations if not o.interpolated)
+
+
+def _collect_scene_context(
+    tracks: list[FaceTrack],
+    s0: int,
+    s1: int,
+    start_s: float,
+    end_s: float,
+    sc_meta: dict,
+    text_bands: list[tuple[float, float]],
+    fallback_mid: np.ndarray | None,
+    sample_fps: float,
+) -> _SceneContext:
+    s_len = max(1, s1 - s0)
+    sc_tracks = [ct for t in tracks if (ct := _clip_track_to_scene(t, s0, s1)) is not None]
+    avatars = [
+        t for t in sc_tracks
+        if t.is_avatar_like and len(t.observations) >= max(2, round(0.35 * s_len))
+    ]
+    humans_raw = [
+        t for t in sc_tracks
+        if not t.is_avatar_like and t.size_median()[0] >= 0.045 and t.mean_yunet >= 0.55
+    ]
+    fg_all = [t for t in humans_raw if t.size_median()[0] >= 0.055 and t.mean_yunet >= 0.65]
+    # Filter wajah kecil latar (poster) hanya terhadap lintasan PERSISTEN (>= 18% adegan)
+    # agar fragmen transisi 1-2 frame (mis. akhir adegan solo) tidak menghapus facecam.
+    persistent = [t for t in fg_all if _n_real(t) >= max(2, round(0.18 * s_len))]
+    fg_humans = fg_all
+    if persistent:
+        limit = max(0.055, 0.55 * max(t.size_median()[0] for t in persistent))
+        fg_humans = [t for t in persistent if t.size_median()[0] >= limit]
+
+    subjects = prominent_tracks(avatars + fg_humans)
+    n_av = sum(1 for t in subjects if t.is_avatar_like)
+    ctx = _SceneContext(
+        s0=s0, s1=s1, start_s=start_s, end_s=end_s,
+        text_bands=list(sc_meta.get("text_bands", text_bands)),
+        mid_frame=sc_meta.get("mid_frame_small", fallback_mid),
+        tracks=sc_tracks, fg_humans=fg_humans, subjects=subjects,
+        mixed=n_av >= 2 or 0 < n_av < len(subjects),
+    )
+    if ctx.mixed:
+        return ctx
+
+    ov = find_persistent_overlay_track(sc_tracks, s_len, sample_fps)
+    if ov is None:
+        return ctx
+    dur = max(0.0, end_s - start_s)
+    if ov.is_avatar_like:
+        if n_av == len(subjects):
+            ctx.overlay = OverlayCandidate(
+                "vtuber", _avatar_panel_box(ov.median_bbox()), face_range(ov), dur, 1.0
+            )
+            ctx.overlay_track_id = ov.track_id
+        return ctx
+
+    # Facecam: tolak bila ada manusia lain (termasuk bermasker / sering menunduk) di kotak berbeda.
+    others = [
+        t for t in humans_raw
+        if t.track_id != ov.track_id
+        and box_iou(t.median_bbox(), ov.median_bbox()) < 0.15
+        and _n_real(t) >= max(2, round(0.10 * s_len))
+    ]
+    cand = sc_meta.get("facecam_cand")
+    if others or cand is None or len(find_persistent_overlay_tracks(sc_tracks, s_len, sample_fps)) > 1:  # noqa: E501
+        return ctx
+    fbox, fconf, inset = cand
+    if fconf >= 0.25 and fbox[2] - fbox[0] <= 0.55 and fbox[3] - fbox[1] <= 0.62:
+        ctx.overlay = OverlayCandidate("gaming", fbox, face_range(ov), dur, float(fconf), inset)
+        ctx.overlay_track_id = ov.track_id
+    return ctx
+
+
+def _overlay_still_there(
+    ref: OverlayCandidate, ref_ctx: _SceneContext, ctx: _SceneContext, both_sides: bool
+) -> bool:
+    """Apakah overlay dari adegan tetangga masih ada walau di adegan ini tidak dikenali?"""
+    fw, fh = ref.face[2] - ref.face[0], ref.face[3] - ref.face[1]
+    area = (
+        ref.face[0] - 0.3 * fw, ref.face[1] - 0.3 * fh,
+        ref.face[2] + 0.3 * fw, ref.face[3] + 0.3 * fh,
+    )
+
+    def _inside(t: FaceTrack) -> bool:
+        b = t.median_bbox()
+        cx, cy = 0.5 * (b[0] + b[2]), 0.5 * (b[1] + b[3])
+        return (
+            area[0] <= cx <= area[2] and area[1] <= cy <= area[3]
+            and 0.4 * fw <= b[2] - b[0] <= 1.4 * fw
+        )
+
+    if any(not _inside(t) for t in ctx.subjects):
+        return False
+    seen = sum(_n_real(t) for t in ctx.tracks if _inside(t))
+    if seen >= max(2, round(0.2 * (ctx.s1 - ctx.s0))):
+        return True
+    # Orangnya menunduk atau menoleh lama: latar di dalam facecam masih gambar yang sama.
+    if not (both_sides and ref.kind == "gaming"):
+        return False
+    if ref_ctx.mid_frame is None or ctx.mid_frame is None:
+        return False
+    h, w = ctx.mid_frame.shape[:2]
+    x0, y0, x1, y1 = (int(round(v * q)) for v, q in zip(ref.box, (w, h, w, h)))
+    a = ref_ctx.mid_frame[y0:y1, x0:x1].astype(np.float32).mean(axis=2).ravel()
+    b = ctx.mid_frame[y0:y1, x0:x1].astype(np.float32).mean(axis=2).ravel()
+    if a.size < 64 or a.std() < 2.0 or b.std() < 2.0:
+        return False
+    return float(np.corrcoef(a, b)[0, 1]) >= 0.65
+
+
+def _settle_overlays(ctxs: list[_SceneContext]) -> None:
+    """Samakan kotak overlay antar adegan, lalu isi adegan yang overlay-nya luput dikenali."""
+    fixed = stabilize_overlays([c.overlay for c in ctxs])
+    known = [i for i, o in enumerate(fixed) if o is not None]
+    for c, o in zip(ctxs, fixed):
+        c.overlay = o
+    for i, c in enumerate(ctxs):
+        if c.overlay is not None or c.mixed:
+            continue
+        prev = max((k for k in known if k < i), default=None)
+        nxt = min((k for k in known if k > i), default=None)
+        both = prev is not None and nxt is not None and same_overlay(fixed[prev], fixed[nxt])  # type: ignore[arg-type]
+        for k in (prev, nxt):
+            if k is None:
+                continue
+            ref = fixed[k]
+            assert ref is not None
+            if _overlay_still_there(ref, ctxs[k], c, both):
+                c.overlay = replace(ref, duration_s=max(0.0, c.end_s - c.start_s))
+                c.overlay_track_id = ctxs[k].overlay_track_id
+                break
+
+
 def _plan_from_analysis(
     info: MediaInfo,
     reservoir_frames: list[tuple[int, np.ndarray]],
@@ -1007,7 +1162,6 @@ def _plan_from_analysis(
     any_burned_text = has_burned_in_text
     next_sid = 0
     type_dur: dict[str, float] = {}
-    first_pip_meta: dict | None = None
 
     def _emit_blur_sub(
         sub_s0: int, sub_s1: int, t0: float, t1: float, reason_txt: str,
@@ -1034,173 +1188,79 @@ def _plan_from_analysis(
         type_dur[ctype] = type_dur.get(ctype, 0.0) + max(0.0, t1 - t0)
         _ = (sub_s0, sub_s1)
 
+    ctxs: list[_SceneContext] = []
     for raw_sid, ((s0, s1), (st_s, en_s)) in enumerate(zip(scene_ranges, scene_times)):
+        sc_meta = _find_scene_meta(sc_meta_map, raw_sid, s0, s1)
+        any_burned_text = any_burned_text or bool(sc_meta.get("has_burned_in_text", False))
+        ctxs.append(
+            _collect_scene_context(
+                tracks, s0, s1, st_s, en_s, sc_meta, text_bands, fallback_mid, sample_fps
+            )
+        )
+    _settle_overlays(ctxs)
+
+    for ctx in ctxs:
+        s0, s1, st_s, en_s = ctx.s0, ctx.s1, ctx.start_s, ctx.end_s
         s_len = max(1, s1 - s0)
         s_dur = max(0.0, en_s - st_s)
-        sc_meta = _find_scene_meta(sc_meta_map, raw_sid, s0, s1)
-        tb_sc = list(sc_meta.get("text_bands", text_bands))
-        if sc_meta.get("has_burned_in_text", False):
-            any_burned_text = True
-        mid_fr = sc_meta.get("mid_frame_small", fallback_mid)
-
-        # Klip lintasan khusus di rentang adegan ini saja.
-        sc_tracks = [
-            ct for t in tracks if (ct := _clip_track_to_scene(t, s0, s1)) is not None
-        ]
-        avatars_in_sc = [
-            t for t in sc_tracks
-            if t.is_avatar_like and len(t.observations) >= max(2, round(0.35 * s_len))
-        ]
-        humans_raw = [
-            t for t in sc_tracks
-            if (not t.is_avatar_like)
-            and t.size_median()[0] >= 0.045 and t.mean_yunet >= 0.55
-        ]
-        fg_humans_all = [
-            t for t in humans_raw
-            if t.size_median()[0] >= 0.055 and t.mean_yunet >= 0.65
-        ]
-        # Filter wajah kecil latar (poster) hanya terhadap lintasan PERSISTEN (>= 18% adegan)
-        # agar fragmen transisi 1-2 frame (mis. akhir adegan solo) tidak menghapus facecam!
-        persistent_fg = [
-            t for t in fg_humans_all
-            if len([o for o in t.observations if not o.interpolated]) >= max(2, round(0.18 * s_len))
-        ]
-        if persistent_fg:
-            max_w_p = max(t.size_median()[0] for t in persistent_fg)
-            fg_humans = [
-                t for t in persistent_fg
-                if t.size_median()[0] >= max(0.055, 0.55 * max_w_p)
-            ]
-        else:
-            fg_humans = fg_humans_all
+        tb_sc, mid_fr = ctx.text_bands, ctx.mid_frame
+        sc_tracks, fg_humans = ctx.tracks, ctx.fg_humans
 
         # 1. Campuran manusia + avatar atau >= 2 avatar di adegan ini -> tampilkan semua!
-        if len(avatars_in_sc) >= 2 or (avatars_in_sc and fg_humans):
+        if ctx.mixed:
             _emit_blur_sub(
                 s0, s1, st_s, en_s,
                 "Campuran avatar/manusia atau beberapa avatar: tampilkan semua.",
-                [t.track_id for t in avatars_in_sc + fg_humans],
+                [t.track_id for t in ctx.subjects],
                 tb_sc, ctype="vtuber",
             )
             talking_frames += s_len
             continue
 
-        # 2. Satu avatar diam tanpa manusia di adegan ini -> VTuber pip_split per adegan.
-        ov_sc_all = find_persistent_overlay_tracks(sc_tracks, s_len, sample_fps)
-        ov_sc = find_persistent_overlay_track(sc_tracks, s_len, sample_fps)
-        if ov_sc is not None and ov_sc.is_avatar_like and not fg_humans:
-            mb = ov_sc.median_bbox()
-            bw, bh = mb[2] - mb[0], mb[3] - mb[1]
-            cx, cy = 0.5 * (mb[0] + mb[2]), 0.5 * (mb[1] + mb[3])
-            av_box = (
-                round(max(0.0, cx - bw * 1.20), 4),
-                round(max(0.0, cy - bh * 1.32), 4),
-                round(min(1.0, cx + bw * 1.20), 4),
-                round(min(1.0, cy + bh * 1.45), 4),
-            )
+        # 2. Facecam atau avatar diam: dua panel, kotaknya sama selama overlay-nya sama.
+        ov = ctx.overlay
+        if ov is not None:
+            gaming = ov.kind == "gaming"
             pip_r = 0.65
-            cap_y = _vtuber_caption_y(pip_r, disp_w, disp_h)
+            if gaming:
+                pip_r = choose_facecam_pip_ratio(
+                    round((ov.box[2] - ov.box[0]) * disp_w) - 2 * ov.inset_px,
+                    round((ov.box[3] - ov.box[1]) * disp_h) - 2 * ov.inset_px,
+                    relative_box(ov.face, ov.box),
+                )
             sid = next_sid
             next_sid += 1
             scenes_plan.append(
                 ScenePlan(
-                    sid, st_s, en_s, "pip_split", 1.0, 1.0, [ov_sc.track_id],
-                    "VTuber: isi layar utuh di atas, avatar utuh di bawah.",
-                    content_type="vtuber", facecam_box=av_box,
-                    pip_ratio=pip_r, pip_content_mode="utuh", caption_y=cap_y, text_bands=tb_sc,
+                    sid, st_s, en_s, "pip_split", 1.0, 1.0, [ctx.overlay_track_id],
+                    "Gaming/reaksi: facecam di atas, permainan penuh di bawah." if gaming
+                    else "VTuber: isi layar utuh di atas, avatar utuh di bawah.",
+                    content_type=ov.kind, facecam_box=ov.box, face_box=ov.face,
+                    pip_ratio=pip_r, pip_content_mode="penuh" if gaming else "utuh",
+                    facecam_inset_px=ov.inset_px,
+                    caption_y=pip_caption_y(ov.kind, pip_r, disp_w, disp_h), text_bands=tb_sc,
                 )
             )
-            cam_path.append({
-                "t_s": round(st_s, 3), "cx": round(cx, 5), "cy": round(cy, 5),
-                "crop_w": round(av_box[2] - av_box[0], 4),
-                "crop_h": round(av_box[3] - av_box[1], 4),
-                "scene_id": sid, "mode": "pip_split",
-            })
-            cam_path.append({
-                "t_s": round(en_s, 3), "cx": round(cx, 5), "cy": round(cy, 5),
-                "crop_w": round(av_box[2] - av_box[0], 4),
-                "crop_h": round(av_box[3] - av_box[1], 4),
-                "scene_id": sid, "mode": "pip_split",
-            })
+            for t_pt in (st_s, en_s):
+                cam_path.append({
+                    "t_s": round(t_pt, 3),
+                    "cx": round(0.5 * (ov.box[0] + ov.box[2]), 5),
+                    "cy": round(0.5 * (ov.box[1] + ov.box[3]), 5),
+                    "crop_w": round(ov.box[2] - ov.box[0], 4),
+                    "crop_h": round(ov.box[3] - ov.box[1], 4),
+                    "scene_id": sid, "mode": "pip_split",
+                })
             for fi in range(s0, s1):
-                active_per_frame[fi] = ov_sc.track_id
+                active_per_frame[fi] = ctx.overlay_track_id
             talking_frames += s_len
-            type_dur["vtuber"] = type_dur.get("vtuber", 0.0) + s_dur
-            if first_pip_meta is None:
-                first_pip_meta = {
-                    "facecam_box": av_box, "screen_box": None, "pip_ratio": pip_r,
-                    "pip_content_mode": "utuh", "facecam_inset_px": 0, "caption_y": cap_y,
-                }
-            reasons.append(f"Adegan {sid}: avatar VTuber diam terdeteksi.")
+            type_dur[ov.kind] = type_dur.get(ov.kind, 0.0) + s_dur
+            reasons.append(
+                f"Adegan {sid}: facecam diam terdeteksi (keyakinan {ov.conf:.2f})." if gaming
+                else f"Adegan {sid}: avatar VTuber diam terdeteksi."
+            )
             continue
 
-        # 3. Satu wajah facecam gaming diam di adegan ini (BUKAN 2 kotak bermasker!).
-        if ov_sc is not None and not ov_sc.is_avatar_like:
-            ov_mb = ov_sc.median_bbox()
-            # Tolak bila ada manusia lain (termasuk bermasker / sering menunduk) di kotak berbeda.
-            other_humans = [
-                t for t in humans_raw
-                if t.track_id != ov_sc.track_id
-                and box_iou(t.median_bbox(), ov_mb) < 0.15
-                and len([o for o in t.observations if not o.interpolated]) >= max(2, round(0.10 * s_len))  # noqa: E501
-            ]
-            cand_fc = sc_meta.get("facecam_cand")
-            fbox = None
-            fconf = 0.0
-            inset_px = 0
-            if cand_fc is not None:
-                fbox, fconf, inset_px = cand_fc
-            if (
-                not other_humans
-                and len(ov_sc_all) <= 1
-                and fbox is not None
-                and fconf >= 0.25
-                and (fbox[2] - fbox[0]) <= 0.55
-                and (fbox[3] - fbox[1]) <= 0.62
-            ):
-                pip_r = 0.35
-                cap_y = choose_safe_caption_y([], "pip_split", pip_ratio=pip_r)
-                sid = next_sid
-                next_sid += 1
-                scenes_plan.append(
-                    ScenePlan(
-                        sid, st_s, en_s, "pip_split", 1.0, 1.0, [ov_sc.track_id],
-                        "Gaming/reaksi: facecam di atas, permainan penuh di bawah.",
-                        content_type="gaming", facecam_box=fbox,
-                        pip_ratio=pip_r, pip_content_mode="penuh",
-                        facecam_inset_px=inset_px, caption_y=cap_y, text_bands=tb_sc,
-                    )
-                )
-                fcx = 0.5 * (fbox[0] + fbox[2])
-                fcy = 0.5 * (fbox[1] + fbox[3])
-                cam_path.append({
-                    "t_s": round(st_s, 3), "cx": round(fcx, 5), "cy": round(fcy, 5),
-                    "crop_w": round(fbox[2] - fbox[0], 4), "crop_h": round(fbox[3] - fbox[1], 4),
-                    "scene_id": sid, "mode": "pip_split",
-                })
-                cam_path.append({
-                    "t_s": round(en_s, 3), "cx": round(fcx, 5), "cy": round(fcy, 5),
-                    "crop_w": round(fbox[2] - fbox[0], 4), "crop_h": round(fbox[3] - fbox[1], 4),
-                    "scene_id": sid, "mode": "pip_split",
-                })
-                for fi in range(s0, s1):
-                    active_per_frame[fi] = ov_sc.track_id
-                talking_frames += s_len
-                type_dur["gaming"] = type_dur.get("gaming", 0.0) + s_dur
-                if first_pip_meta is None:
-                    first_pip_meta = {
-                        "facecam_box": fbox, "screen_box": None, "pip_ratio": pip_r,
-                        "pip_content_mode": "penuh", "facecam_inset_px": inset_px,
-                        "caption_y": cap_y,
-                    }
-                reasons.append(
-                    f"Adegan {sid}: facecam PiP diam terdeteksi (keyakinan {fconf:.2f}, "
-                    f"inset={inset_px} px)."
-                )
-                continue
-
-        # 4. Cakupan wajah manusia di adegan ini.
+        # 3. Cakupan wajah manusia di adegan ini.
         hum_present = sum(
             1 for fi in range(s0, s1)
             if any(t.first_frame <= fi <= t.last_frame for t in fg_humans)
@@ -1214,7 +1274,7 @@ def _plan_from_analysis(
             )
             continue
 
-        # 5. Berbagi layar dengan wajah kecil di tepi (mis. dokumen Wikisource).
+        # 4. Berbagi layar dengan wajah kecil di tepi (mis. dokumen Wikisource).
         ss_humans = [
             t for t in sc_tracks
             if (not t.is_avatar_like)
@@ -1224,7 +1284,7 @@ def _plan_from_analysis(
         if ss_pair is not None:
             fbox_ss, sbox_ss = ss_pair
             pip_r = 0.36
-            cap_y = _screenshare_caption_y(pip_r, disp_w, disp_h)
+            cap_y = pip_caption_y("screenshare", pip_r, disp_w, disp_h)
             sid = next_sid
             next_sid += 1
             scenes_plan.append(
@@ -1246,14 +1306,9 @@ def _plan_from_analysis(
             })
             talking_frames += hum_present
             type_dur["orang_bicara"] = type_dur.get("orang_bicara", 0.0) + s_dur
-            if first_pip_meta is None:
-                first_pip_meta = {
-                    "facecam_box": fbox_ss, "screen_box": sbox_ss, "pip_ratio": pip_r,
-                    "pip_content_mode": "utuh", "facecam_inset_px": 0, "caption_y": cap_y,
-                }
             continue
 
-        # 6. Adegan wajah standar (>= 0,065 agar foto arsip kecil tetap blur).
+        # 5. Adegan wajah standar (>= 0,065 agar foto arsip kecil tetap blur).
         main_humans = [t for t in fg_humans if t.size_median()[0] >= 0.065]
         if not main_humans:
             _emit_blur_sub(
@@ -1306,31 +1361,7 @@ def _plan_from_analysis(
             and (track_by_id[sc_seq[off]].bbox_at(s0 + off) is not None)  # type: ignore[index]
             for off in range(s_len)
         ]
-        # Jembatani kedip tunggal (1 frame) di dalam rentang wajah.
-        for off in range(1, s_len - 1):
-            if not has_face_f[off] and has_face_f[off - 1] and has_face_f[off + 1]:
-                has_face_f[off] = True
-
-        # Pecah adegan menjadi blok berwajah (`crop`) dan blok kosong >= 2 frame (`blur`).
-        sub_blocks: list[tuple[int, int, bool]] = []
-        b0 = 0
-        for off in range(1, s_len):
-            if has_face_f[off] != has_face_f[b0]:
-                sub_blocks.append((b0, off, has_face_f[b0]))
-                b0 = off
-        sub_blocks.append((b0, s_len, has_face_f[b0]))
-        # Gabungkan blok kosong sangat pendek (1 frame di ujung) ke blok tetangga bila ada.
-        merged_blocks: list[tuple[int, int, bool]] = []
-        for b_a, b_b, ok_f in sub_blocks:
-            if (not ok_f) and (b_b - b_a) < 2 and merged_blocks:
-                pa, _pb, pok = merged_blocks[-1]
-                merged_blocks[-1] = (pa, b_b, pok)
-            else:
-                if merged_blocks and merged_blocks[-1][2] == ok_f:
-                    pa, _pb, _ = merged_blocks[-1]
-                    merged_blocks[-1] = (pa, b_b, ok_f)
-                else:
-                    merged_blocks.append((b_a, b_b, ok_f))
+        merged_blocks = face_blocks(has_face_f)
 
         concurrent_two = False
         if len(main_humans) >= 2:
@@ -1938,6 +1969,10 @@ def deserialize_plan_full(data: dict) -> tuple[LayoutPlan, dict]:
             pip_ratio=float(s.get("pip_ratio", data.get("pip_ratio", 0.35))),
             pip_content_mode=str(s.get("pip_content_mode", data.get("pip_content_mode", "utuh"))),
             facecam_inset_px=int(s.get("facecam_inset_px", data.get("facecam_inset_px", 0))),
+            face_box=(
+                tuple(float(x) for x in s["face_box"])  # type: ignore[arg-type]
+                if s.get("face_box") else None
+            ),
             caption_y=int(s["caption_y"]) if s.get("caption_y") is not None else None,
             text_bands=[tuple(float(v) for v in b) for b in (s.get("text_bands") or [])],  # type: ignore[misc]
         )

@@ -24,6 +24,7 @@ from klip.render import LAYOUTS, render_clip
 from klip.timemap import TimeMap
 from klip.vad import build_keep_intervals
 from klip.vision import analyze_video, deserialize_plan_full
+from klip.vision_core import pip_caption_y
 
 
 def _parse_kotak_facecam(raw: str | None, disp_w: int, disp_h: int) -> tuple[float, float, float, float] | None:  # noqa: E501
@@ -76,12 +77,13 @@ def _apply_layout_overrides(
     if rasio_bagi is not None:
         new_r = round(max(0.20, min(0.80, float(rasio_bagi))), 3)
         layout_plan.pip_ratio = new_r
-        if layout_plan.content_type in ("gaming", "vtuber"):
-            layout_plan.recommended_caption_y = max(290, min(1440, int(round(1920 * new_r))))
         for sc in layout_plan.scenes:
             if sc.mode == "pip_split":
                 sc.pip_ratio = new_r
-                sc.caption_y = max(290, min(1440, int(round(1920 * new_r))))
+                sc.caption_y = pip_caption_y(
+                    sc.content_type or layout_plan.content_type, new_r,
+                    info.display_width, info.display_height,
+                )
     if mode_isi_pip is not None:
         layout_plan.pip_content_mode = mode_isi_pip
         for sc in layout_plan.scenes:

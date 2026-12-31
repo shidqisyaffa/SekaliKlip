@@ -122,8 +122,9 @@ def test_banyak_adegan_dengan_jeda_dibuang_memakai_kotaknya_sendiri(tmp_path: Pa
 @pytest.mark.parametrize("fps", ["25", "30000/1001", "60000/1001"])
 @pytest.mark.parametrize("potongan", [[(0.0, 8.0)], [(0.31, 2.93), (3.5, 5.21), (5.8, 7.9)]])
 def test_sambungan_antar_potongan_tidak_mengulang_atau_melompati_frame(
-    tmp_path: Path, fps: str, potongan: list[tuple[float, float]]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fps: str, potongan: list[tuple[float, float]]
 ) -> None:
+    monkeypatch.setattr(render_mod, "CHUNK_MAX_SLICES", 1)  # sambungan sebanyak mungkin
     # Nomor frame sumber ditulis sebagai 10 batang hitam/putih di dalam area crop. MKV menyimpan
     # waktu dalam milidetik bulat, jadi waktu frame-nya tidak persis kelipatan 1/fps.
     bit = "mod(floor(N/pow(2\\,floor((X-220)/20)))\\,2)"
@@ -204,3 +205,29 @@ def test_render_bertahap_sama_dengan_sekali_jalan(
     assert beda.max() < 2.5, f"frame paling beda {int(beda.argmax())}: {beda.max():.2f}"
     n = min(len(sa), len(sb))
     assert abs(len(sa) - len(sb)) <= 8 and np.abs(sa[:n] - sb[:n]).max() < 0.02
+
+
+@pytest.mark.parametrize("fps", ["25", "30000/1001"])
+def test_waktu_frame_rata_di_sambungan_video_ramai(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fps: str
+) -> None:
+    # Frame berderau besar membuat FFmpeg salah menebak panjang berkas bagian (gambar sempat
+    # mendahului suara 0,5 detik). Waktu tampil tiap frame harus tetap rata.
+    monkeypatch.setattr(render_mod, "CHUNK_MAX_SLICES", 1)
+    f = Fraction(fps)
+    src = _buat_sumber(
+        tmp_path / "s.mp4", f"testsrc2=s={W}x{H}:r={fps},noise=alls=90:allf=t", 9.0, fps
+    )
+    info = probe_media(src)
+    batas = [round(float(k * 23 / f), 3) for k in range(10)]
+    scenes = [ScenePlan(i, batas[i], batas[i + 1], "crop", CROP_W, 1.0, [1], "") for i in range(9)]
+    cam = [_titik(batas[i + k], 0.5, i) for i in range(9) for k in (0, 1)]
+    tm = TimeMap.from_intervals([(0.0, batas[-1])], fps=fps, source_duration_s=info.duration_s)
+    out = tmp_path / "o.mp4"
+    render_clip(info, tm, out, layout="otomatis", force_cpu=True, layout_plan=_rencana(scenes, cam))
+    pts = np.sort([float(x) for x in subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "packet=pts_time",
+         "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True,
+    ).stdout.replace(",", " ").split()])
+    assert len(pts) == 9 * 23
+    assert np.abs(pts - pts[0] - np.arange(len(pts)) / float(f)).max() < 0.001
