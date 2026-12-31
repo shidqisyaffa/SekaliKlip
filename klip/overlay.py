@@ -158,14 +158,17 @@ def render_debug_overlay(
         for tb0, tb1 in getattr(plan, "text_bands", []) or []:
             dr.rectangle([0, tb0 * oh, ow - 1, tb1 * oh], outline=(255, 80, 80), width=1)
 
-        # 1. Kotak facecam / area avatar (magenta tebal).
-        if plan.facecam_box is not None:
-            bx0, by0, bx1, by1 = plan.facecam_box
+        # 1. Kotak facecam / area avatar per adegan (magenta tebal).
+        sc_fc = getattr(scene, "facecam_box", None) if scene is not None else None
+        eff_fc = sc_fc if sc_fc is not None else plan.facecam_box
+        sc_ct = getattr(scene, "content_type", "") if scene is not None else ""
+        if eff_fc is not None and (scene is None or scene.mode == "pip_split"):
+            bx0, by0, bx1, by1 = eff_fc
             dr.rectangle(
                 [bx0 * ow, by0 * oh, bx1 * ow, by1 * oh],
                 outline=(255, 0, 220), width=4,
             )
-            label = "AVATAR" if plan.content_type == "vtuber" else "FACECAM"
+            label = "AVATAR" if (sc_ct or plan.content_type) == "vtuber" else "FACECAM"
             dr.rectangle(
                 [bx0 * ow, max(0, by0 * oh - 22), bx0 * ow + 92, by0 * oh],
                 fill=(255, 0, 220),

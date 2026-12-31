@@ -780,11 +780,13 @@ def build_ass(
     ycbcr_matrix: str = "TV.709",
     position: str = "bawah",
     center_y_override: int | None = None,
+    caption_y_schedule: list[tuple[float, float, int]] | None = None,
 ) -> tuple[str, list[CaptionGroup]]:
     """Bangun konten berkas ASS lengkap (siap dipakai JASSUB maupun filter `ass` FFmpeg).
 
     `position`: `'atas'`, `'tengah'`, atau `'bawah'`.
     `center_y_override`: koordinat Y khusus (dikunci ke zona aman `[290, 1440]`).
+    `caption_y_schedule`: daftar `(t0, t1, y_px)` agar posisi caption mengikuti tiap adegan.
     `ycbcr_matrix="TV.709"` selaras dengan standar output MP4 BT.709.
     """
     if preset_name not in PRESETS:
@@ -798,6 +800,17 @@ def build_ass(
         center_y = max(CAPTION_POSITIONS["atas"], min(CAPTION_POSITIONS["bawah"], int(center_y_override)))  # noqa: E501
     else:
         center_y = CAPTION_POSITIONS[position]
+
+    def _y_at(t_s: float) -> int:
+        if not caption_y_schedule:
+            return center_y
+        for s0, s1, y_val in caption_y_schedule:
+            if s0 <= t_s < s1:
+                return max(CAPTION_POSITIONS["atas"], min(CAPTION_POSITIONS["bawah"], int(y_val)))
+        return max(
+            CAPTION_POSITIONS["atas"],
+            min(CAPTION_POSITIONS["bawah"], int(caption_y_schedule[-1][2])),
+        )
 
     use_cjk = any(has_cjk(w.text) for w in words_dst)
     font_name = _JP_FONT_NAME if use_cjk else preset.font_name
@@ -843,6 +856,28 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 grp_end = next_start
         windows.append((grp.start_s, grp_end))
 
+    def _split_span_by_schedule(t0: float, t1: float) -> list[tuple[float, float, int]]:
+        """Pecah rentang tampil `[t0, t1)` tepat di batas adegan agar `y` tidak bocor."""
+        if not caption_y_schedule:
+            return [(t0, t1, center_y)]
+        cuts = sorted({
+            pt
+            for s0, s1, _ in caption_y_schedule
+            for pt in (s0, s1)
+            if t0 + 0.01 < pt < t1 - 0.01
+        })
+        pts = [t0, *cuts, t1]
+        out_sp: list[tuple[float, float, int]] = []
+        for a, b in zip(pts[:-1], pts[1:]):
+            if b <= a + 0.005:
+                continue
+            y_v = _y_at(0.5 * (a + b))
+            if out_sp and out_sp[-1][2] == y_v:
+                out_sp[-1] = (out_sp[-1][0], b, y_v)
+            else:
+                out_sp.append((a, b, y_v))
+        return out_sp or [(t0, t1, _y_at(0.5 * (t0 + t1)))]
+
     for gi, grp in enumerate(groups):
         grp_start, grp_end = windows[gi]
         if grp_end <= grp_start + 0.005:
@@ -851,7 +886,6 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         # Memudar hanya di sisi yang bersebelahan dengan jeda nyata (bukan pergantian bersambung).
         touches_prev = gi > 0 and windows[gi - 1][1] >= grp_start - 0.011
         touches_next = gi + 1 < len(groups) and grp_end >= windows[gi + 1][0] - 0.011
-        pos_tag = rf"\an5\pos({CAPTION_CENTER_X},{center_y})"
 
         if preset.mode == "kalimat":
             txt_lines = []
@@ -864,13 +898,16 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     buf_ln += glue + tok_esc
                 txt_lines.append(buf_ln)
             body = r"\N".join(txt_lines)
-            fad_in = 0 if touches_prev else 90
-            fad_out = 0 if touches_next else 60
-            anim = rf"\fad({fad_in},{fad_out})" if (fad_in or fad_out) else ""
-            lines.append(
-                f"Dialogue: 1,{_fmt_ass_time(grp_start)},{_fmt_ass_time(grp_end)},"
-                f"Cap,,0,0,0,,{{{pos_tag}{anim}}}{body}\n"
-            )
+            spans = _split_span_by_schedule(grp_start, grp_end)
+            for si, (sa, sb, sy) in enumerate(spans):
+                fad_in = 0 if (touches_prev or si > 0) else 90
+                fad_out = 0 if (touches_next or si < len(spans) - 1) else 60
+                anim = rf"\fad({fad_in},{fad_out})" if (fad_in or fad_out) else ""
+                sp_tag = rf"\an5\pos({CAPTION_CENTER_X},{sy})"
+                lines.append(
+                    f"Dialogue: 1,{_fmt_ass_time(sa)},{_fmt_ass_time(sb)},"
+                    f"Cap,,0,0,0,,{{{sp_tag}{anim}}}{body}\n"
+                )
             continue
 
         # Mode per kata: satu event per kata aktif; waktu selalu monoton dan ditahan ke `grp_end`.
@@ -931,15 +968,17 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
             fg_body = r"\N".join(fg_line_strs)
             gl_body = r"\N".join(gl_line_strs)
-            # Hindari fade di awal kata pertama bila menyambung langsung dari kelompok sebelumnya.
-            anim = r"\fad(60,0)" if (wi == 0 and not touches_prev) else ""
-            ts0, ts1 = _fmt_ass_time(ws), _fmt_ass_time(we)
-            if preset.glow:
+            w_spans = _split_span_by_schedule(ws, we)
+            for si, (sa, sb, sy) in enumerate(w_spans):
+                w_pos_tag = rf"\an5\pos({CAPTION_CENTER_X},{sy})"
+                anim = r"\fad(60,0)" if (wi == 0 and si == 0 and not touches_prev) else ""
+                ts0, ts1 = _fmt_ass_time(sa), _fmt_ass_time(sb)
+                if preset.glow:
+                    lines.append(
+                        f"Dialogue: 0,{ts0},{ts1},Glow,,0,0,0,,{{{w_pos_tag}{anim}}}{gl_body}\n"
+                    )
                 lines.append(
-                    f"Dialogue: 0,{ts0},{ts1},Glow,,0,0,0,,{{{pos_tag}{anim}}}{gl_body}\n"
+                    f"Dialogue: 1,{ts0},{ts1},Cap,,0,0,0,,{{{w_pos_tag}{anim}}}{fg_body}\n"
                 )
-            lines.append(
-                f"Dialogue: 1,{ts0},{ts1},Cap,,0,0,0,,{{{pos_tag}{anim}}}{fg_body}\n"
-            )
 
     return "".join(lines), groups

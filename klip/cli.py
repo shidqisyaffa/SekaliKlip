@@ -35,11 +35,24 @@ def _parse_kotak_facecam(raw: str | None, disp_w: int, disp_h: int) -> tuple[flo
     x, y, w, h = (float(p) for p in parts)
     if w <= 4 or h <= 4:
         raise ValueError("Lebar/tinggi --kotak-facecam harus > 4 piksel.")
+    # Tolak kotak yang seluruhnya atau hampir seluruhnya berada di luar dimensi video.
+    ix0 = max(0.0, x)
+    iy0 = max(0.0, y)
+    ix1 = min(float(disp_w), x + w)
+    iy1 = min(float(disp_h), y + h)
+    iw = max(0.0, ix1 - ix0)
+    ih = max(0.0, iy1 - iy0)
+    overlap_frac = (iw * ih) / max(1.0, w * h)
+    if iw < 16.0 or ih < 16.0 or overlap_frac < 0.25:
+        raise ValueError(
+            f"--kotak-facecam ({x:.0f},{y:.0f},{w:.0f},{h:.0f}) hampir seluruhnya atau "
+            f"seluruhnya di luar gambar ({disp_w}x{disp_h}; area yang masuk {overlap_frac*100:.0f}%)."  # noqa: E501
+        )
     return (
-        round(max(0.0, min(1.0, x / disp_w)), 4),
-        round(max(0.0, min(1.0, y / disp_h)), 4),
-        round(max(0.0, min(1.0, (x + w) / disp_w)), 4),
-        round(max(0.0, min(1.0, (y + h) / disp_h)), 4),
+        round(ix0 / disp_w, 4),
+        round(iy0 / disp_h, 4),
+        round(ix1 / disp_w, 4),
+        round(iy1 / disp_h, 4),
     )
 
 
@@ -50,18 +63,63 @@ def _apply_layout_overrides(
     rasio_bagi: float | None,
     mode_isi_pip: str | None,
 ) -> None:
+    fc_ov = _parse_kotak_facecam(kotak_facecam, info.display_width, info.display_height)
     if layout_plan is None:
         return
-    fc_ov = _parse_kotak_facecam(kotak_facecam, info.display_width, info.display_height)
     if fc_ov is not None:
         layout_plan.facecam_box = fc_ov
         layout_plan.facecam_inset_px = 0  # hormati kotak pilihan pengguna tepat
+        for sc in layout_plan.scenes:
+            if sc.mode == "pip_split":
+                sc.facecam_box = fc_ov
+                sc.facecam_inset_px = 0
     if rasio_bagi is not None:
-        layout_plan.pip_ratio = round(max(0.20, min(0.80, float(rasio_bagi))), 3)
+        new_r = round(max(0.20, min(0.80, float(rasio_bagi))), 3)
+        layout_plan.pip_ratio = new_r
         if layout_plan.content_type in ("gaming", "vtuber"):
-            layout_plan.recommended_caption_y = max(290, min(1440, int(round(1920 * layout_plan.pip_ratio))))  # noqa: E501
+            layout_plan.recommended_caption_y = max(290, min(1440, int(round(1920 * new_r))))
+        for sc in layout_plan.scenes:
+            if sc.mode == "pip_split":
+                sc.pip_ratio = new_r
+                sc.caption_y = max(290, min(1440, int(round(1920 * new_r))))
     if mode_isi_pip is not None:
         layout_plan.pip_content_mode = mode_isi_pip
+        for sc in layout_plan.scenes:
+            if sc.mode == "pip_split":
+                sc.pip_content_mode = mode_isi_pip
+
+
+def _build_caption_y_schedule(
+    layout_plan,
+    time_map: TimeMap,
+    analysis_start_s: float,
+) -> list[tuple[float, float, int]] | None:
+    """Bangun jadwal `(t0_out, t1_out, y_px)` agar caption mengikuti susunan tiap adegan."""
+    if layout_plan is None or not layout_plan.scenes:
+        return None
+    sched: list[tuple[float, float, int]] = []
+    cur_t = 0.0
+    for seg in time_map.segments:
+        seg_rel0 = seg.src_start_s - analysis_start_s
+        seg_rel1 = seg.src_end_s - analysis_start_s
+        for sc in layout_plan.scenes:
+            ov0 = max(seg_rel0, sc.start_s)
+            ov1 = min(seg_rel1, sc.end_s)
+            if ov1 <= ov0 + 1e-4:
+                continue
+            y_val = (
+                sc.caption_y
+                if getattr(sc, "caption_y", None) is not None
+                else layout_plan.recommended_caption_y
+            )
+            t0_out = cur_t + (ov0 - seg_rel0)
+            t1_out = cur_t + (ov1 - seg_rel0)
+            if sched and sched[-1][2] == int(y_val) and abs(sched[-1][1] - t0_out) < 0.01:
+                sched[-1] = (sched[-1][0], t1_out, int(y_val))
+            else:
+                sched.append((t0_out, t1_out, int(y_val)))
+        cur_t += seg.duration_s
+    return sched or None
 
 
 def _cmd_gaya(_args: argparse.Namespace) -> int:
@@ -213,14 +271,16 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         if layout_plan.offer_split_screen:
             print("      [saran] Dua pembicara sering bersahutan; coba juga --tata-letak bagi_dua.")
 
-    # 4. Bangun ASS (bila ada kata).
+    # 4. Bangun ASS (bila ada kata) dengan posisi caption mengikuti susunan tiap adegan.
     cap_y_override: int | None = None
+    cap_y_schedule: list[tuple[float, float, int]] | None = None
     if (
         args.tata_letak == "otomatis"
         and args.posisi_caption == "auto"
         and layout_plan is not None
     ):
         cap_y_override = layout_plan.recommended_caption_y
+        cap_y_schedule = _build_caption_y_schedule(layout_plan, time_map, mulai)
         eff_pos = "bawah"
     else:
         eff_pos = resolve_caption_position(args.posisi_caption, layout=args.tata_letak)
@@ -234,8 +294,13 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             ycbcr_matrix="TV.709",
             position=eff_pos,
             center_y_override=cap_y_override,
+            caption_y_schedule=cap_y_schedule,
         )
-        y_info = f"y={cap_y_override}" if cap_y_override is not None else f"posisi={eff_pos}"
+        uniq_ys = sorted({y for _, _, y in cap_y_schedule}) if cap_y_schedule else []
+        y_info = (
+            f"y={uniq_ys}" if len(uniq_ys) > 1
+            else (f"y={cap_y_override}" if cap_y_override is not None else f"posisi={eff_pos}")
+        )
         print(
             f"      ASS dibuat: {len(dst_words)} kata dalam {len(groups)} kelompok ({y_info})."
         )
@@ -300,13 +365,21 @@ def _cmd_render_proyek(args: argparse.Namespace) -> int:
     )
 
     cap_y_override: int | None = None
+    cap_y_schedule: list[tuple[float, float, int]] | None = None
+    analysis_start_s = time_map.segments[0].src_start_s if time_map.segments else 0.0
+    # Bila pengguna mengganti --tata-letak tanpa --posisi-caption eksplisit, hitung ulang
+    # posisi caption sesuai tata letak baru (mis. otomatis -> bagi_dua => tengah y=960).
+    layout_changed = args.tata_letak is not None and args.tata_letak != proj.layout
     if layout == "otomatis" and pos_arg == "auto" and layout_plan is not None:
         cap_y_override = layout_plan.recommended_caption_y
+        cap_y_schedule = _build_caption_y_schedule(layout_plan, time_map, analysis_start_s)
         eff_pos = "bawah"
+    elif args.posisi_caption is not None:
+        eff_pos = resolve_caption_position(args.posisi_caption, layout=layout)
+    elif layout_changed:
+        eff_pos = resolve_caption_position("auto", layout=layout)
     else:
-        eff_pos = resolve_caption_position(
-            pos_arg if args.posisi_caption else proj.caption_position, layout=layout
-        )
+        eff_pos = resolve_caption_position(proj.caption_position, layout=layout)
 
     ass_content: str | None = None
     if transcript and transcript.words and not args.tanpa_caption:
@@ -314,10 +387,10 @@ def _cmd_render_proyek(args: argparse.Namespace) -> int:
         ass_content, _ = build_ass(
             dst_words, preset_name=style, total_duration_s=time_map.total_duration_s,
             ycbcr_matrix="TV.709", position=eff_pos, center_y_override=cap_y_override,
+            caption_y_schedule=cap_y_schedule,
         )
 
     out_path = Path(args.output) if args.output else Path(proj.output_path or proj_path.with_suffix(".mp4"))  # noqa: E501
-    analysis_start_s = time_map.segments[0].src_start_s if time_map.segments else 0.0
     print(
         f"[{APP_NAME}] Merender ulang dari {proj_path.name} "
         f"(tanpa transkripsi & analisis ulang) -> {out_path}"

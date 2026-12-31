@@ -323,20 +323,27 @@ def detect_cuts_from_scdet_mafd(
 
         # Cek pudar silang: gunakan baseline GLOBAL (bukan median lokal +-12 frame,
         # karena dataran pudar silang sepanjang 10-20 frame ikut menaikkan median lokal!).
+        # Hentikan pemindaian bila bertemu lonjakan potong keras (`>= hard_thresh`)
+        # agar potong keras di tengah adegan gerak cepat tidak tertelan sebagai pudar silang.
         fade_hi = max(fade_thresh, global_med * 3.5)
         if val >= fade_hi and val >= 1.0:
             j = i
+            hit_hard = False
             while j < n and float(arr[j]) >= max(0.8, fade_hi * 0.65):
+                if j > i and float(arr[j]) >= hard_thresh:
+                    hit_hard = True
+                    break
                 j += 1
             run_len = j - i
             run_sum = float(np.sum(arr[i:j]))
-            run_med = float(np.median(arr[i:j]))
-            run_peak = float(np.max(arr[i:j]))
+            run_med = float(np.median(arr[i:j])) if run_len > 0 else 0.0
+            run_peak = float(np.max(arr[i:j])) if run_len > 0 else 0.0
             if (
                 run_len >= fade_min_frames
                 and run_sum >= fade_min_sum
                 and run_med >= max(1.0, global_med * 4.0)
                 and run_peak < hard_thresh * 2.2
+                and not hit_hard
             ):
                 mid = i + run_len // 2
                 if not cuts or (mid - cuts[-1]) >= min_gap:
@@ -593,9 +600,13 @@ def is_avatar_evidence(track: FaceTrack) -> bool:
     anime_s = track.mean_anime
     yunet_s = track.mean_yunet
 
+    # Wajah manusia bermasker/terhalang tanpa sinyal detektor anime tidak boleh
+    # diklasifikasikan sebagai avatar hanya karena masker terlihat rata dan bertepi tegas.
+    if anime_s < 0.40:
+        return False
     # Bila YuNet sangat yakin manusia (>= 0,85), hanya tandai sebagai avatar jika
     # permukaan pipi BENAR-BENAR cel-shaded rata DAN bergaris tinta tajam (menghindari
-    # salah deteksi wajah berkacamata/berjenggot seperti Rachmat & Milo).
+    # salah deteksi wajah berkacamata/berjenggot/bermasker seperti Rachmat & Milo).
     if yunet_s >= 0.85 and not (edge >= 0.10 and cheek_flat >= 0.65 and flat >= 0.48):
         return False
     if yunet_s >= 0.80 and edge < 0.045 and cheek_flat < 0.65 and flat < 0.55:
@@ -699,11 +710,17 @@ def detect_facecam_border(
         span1: int,
         is_vert: bool,
         outward_dir: int,
+        perp_edge_map: np.ndarray | None = None,
+        perp_rows: tuple[int, int] | None = None,
     ) -> tuple[int, float, float]:
         """Nilai setiap kandidat garis dari `coverage`, `median` gradien, & lompatan gerak.
 
-        Memindai dari arah wajah ke luar agar tidak melompati sambungan facecam asli
-        ke tombol HUD yang lebih kontras di sebelahnya.
+        Perbaikan Fase 2c (tahan garis tegak kuat di dalam facecam seperti rak buku,
+        kusen pintu, gorden, dan lemari):
+        - Tidak berhenti dini pada garis solid pertama bila kedua sisinya sama-sama diam
+          (bukan batas antara webcam statis dan gameplay bergerak) dan masih ada garis
+          solid lebih luar yang memisahkan gerak temporal atau tempat tepi tegak lurus
+          berakhir.
         """
         if hi <= lo or span1 <= span0 + 4:
             return lo, 0.0, 0.0
@@ -715,46 +732,206 @@ def detect_facecam_border(
             strip_e = e_map[lo:hi, span0:span1]  # [K, span]
             strip_m = m_map[lo:hi, span0:span1]
             axis = 1
-        # Cakupan fraksi panjang sisi yang benar-benar berupa tepi persisten.
         cov_strong = np.mean(strip_e >= 6.0, axis=axis)
         cov_soft = np.mean(strip_e >= 3.2, axis=axis)
         med_e = np.median(strip_e, axis=axis)
         med_m = np.median(strip_m, axis=axis)
-        # Skor komposit: coverage dominan (0..1 -> bobot besar), ditambah median terbatas
-        # agar 1 garis HUD setebal 20% panjang dengan gradien 200 tidak mengalahkan tepi 98%.
         score = (
             18.0 * cov_strong
             + 7.0 * cov_soft
             + np.minimum(14.0, med_e) * 0.65
             + np.minimum(10.0, med_m) * 0.35
         )
-        # Bila keluar melewati sisi yang sudah memenuhi syarat garis kontinu utuh,
-        # utamakan garis paling dalam yang sangat kuat (menghindari melar ke HUD sebelah).
         k_len = len(score)
         order = range(k_len - 1, -1, -1) if outward_dir < 0 else range(k_len)
         best_i = int(np.argmax(score))
         best_sc = float(score[best_i])
 
-        # Cari garis solid pertama (cakupan tepi kuat >= 0,88 sepanjang sisi penuh)
-        # dari arah wajah ke luar agar tidak melar ke HUD maupun berhenti di garis dalam cam.
-        first_solid: int | None = None
-        for idx in order:
-            if (
-                float(cov_strong[idx]) >= 0.88
-                and float(med_e[idx]) >= 8.0
-                and float(score[idx]) >= 22.0
-            ):
-                first_solid = idx
-                break
-        if first_solid is not None:
-            nb_lo = max(0, first_solid - 6)
-            nb_hi = min(k_len, first_solid + 7)
-            loc_best = nb_lo + int(np.argmax(score[nb_lo:nb_hi]))
-            if float(cov_strong[loc_best]) >= 0.80:
-                return lo + loc_best, float(score[loc_best]), float(cov_strong[loc_best])
-        return lo + best_i, best_sc, float(cov_strong[best_i])
+        # Kumpulkan semua kandidat garis solid penuh (dari dalam ke luar).
+        solid_cands: list[int] = [
+            idx for idx in order
+            if float(cov_strong[idx]) >= 0.85
+            and float(med_e[idx]) >= 8.0
+            and float(score[idx]) >= 21.5
+        ]
+        if not solid_cands:
+            return lo + best_i, best_sc, float(cov_strong[best_i])
+
+        def _is_real_outer_boundary(idx: int) -> tuple[bool, bool]:
+            """Kembalikan `(has_motion_jump, perp_terminates)` di sekitar posisi kandidat."""
+            pos = lo + idx
+            # Bandingkan gerak temporal sisi dalam vs luar (webcam diam, gameplay bergerak).
+            if is_vert:
+                in_a, in_b = (
+                    (pos + 3, min(w, pos + 16))
+                    if outward_dir < 0
+                    else (max(0, pos - 15), max(0, pos - 2))
+                )
+                out_a, out_b = (
+                    (max(0, pos - 15), max(0, pos - 2))
+                    if outward_dir < 0
+                    else (pos + 3, min(w, pos + 16))
+                )
+                in_blk = luma_std[span0:span1, in_a:in_b] if in_b > in_a else None
+                out_blk = luma_std[span0:span1, out_a:out_b] if out_b > out_a else None
+            else:
+                in_a, in_b = (
+                    (pos + 3, min(h, pos + 16))
+                    if outward_dir < 0
+                    else (max(0, pos - 15), max(0, pos - 2))
+                )
+                out_a, out_b = (
+                    (max(0, pos - 15), max(0, pos - 2))
+                    if outward_dir < 0
+                    else (pos + 3, min(h, pos + 16))
+                )
+                in_blk = luma_std[in_a:in_b, span0:span1] if in_b > in_a else None
+                out_blk = luma_std[out_a:out_b, span0:span1] if out_b > out_a else None
+
+            if in_blk is not None and out_blk is not None and in_blk.size > 0 and out_blk.size > 0:
+                in_s = float(np.median(in_blk))
+                out_s = float(np.median(out_blk))
+                out_p75 = float(np.percentile(out_blk, 75))
+                has_motion = (
+                    out_s >= max(4.2, in_s * 1.45 + 1.8)
+                    or out_p75 >= max(7.0, in_s * 1.85 + 2.5)
+                )
+            else:
+                # Sisi menempel tepi layar -> anggap sah sebagai batas luar.
+                has_motion = True
+
+            # Cek apakah garis tegak lurus (tepi atas & bawah) terus berlanjut melewati `pos`
+            # (ciri garis interior seperti rak buku/kusen/gorden/lemari) atau berhenti di `pos`.
+            perp_terminates = True
+            is_closed_border = False
+            if perp_edge_map is not None and perp_rows is not None and is_vert:
+                pr0, pr1 = perp_rows
+                vals_in: list[float] = []
+                vals_out: list[float] = []
+                for py in (pr0, pr1):
+                    py_a, py_b = max(0, py - 3), min(perp_edge_map.shape[0], py + 4)
+                    if py_b <= py_a:
+                        continue
+                    p_in_a, p_in_b = (
+                        (pos + 5, min(perp_edge_map.shape[1], pos + 16))
+                        if outward_dir < 0
+                        else (max(0, pos - 15), max(0, pos - 4))
+                    )
+                    p_out_a, p_out_b = (
+                        (max(0, pos - 15), max(0, pos - 4))
+                        if outward_dir < 0
+                        else (pos + 5, min(perp_edge_map.shape[1], pos + 16))
+                    )
+                    if p_in_b > p_in_a and p_out_b > p_out_a:
+                        sub_in = np.median(perp_edge_map[py_a:py_b, p_in_a:p_in_b], axis=1)
+                        sub_out = np.median(perp_edge_map[py_a:py_b, p_out_a:p_out_b], axis=1)
+                        vals_in.append(float(np.max(sub_in)))
+                        vals_out.append(float(np.max(sub_out)))
+                if vals_in and vals_out:
+                    e_in = float(np.mean(vals_in))
+                    e_out = float(np.mean(vals_out))
+                    if e_in >= 6.0 and e_out >= max(5.5, 0.55 * e_in):
+                        perp_terminates = False
+
+                # Deteksi bingkai warna solid tertutup (mis. facecam berbingkai yang menempel
+                # ke HUD statis di sampingnya seperti `tl_hud_beside`), tidak aktif untuk cam
+                # tanpa bingkai atau garis lemari/rak buku di dalam bingkai putih.
+                bi_a, bi_b = (
+                    (min(w - 2, pos + 4), min(w, pos + 28))
+                    if outward_dir < 0
+                    else (max(0, pos - 28), max(1, pos - 4))
+                )
+                bo_a, bo_b = (
+                    (max(0, pos - 16), max(1, pos - 4))
+                    if outward_dir < 0
+                    else (min(w - 2, pos + 4), min(w, pos + 16))
+                )
+                if bi_b - bi_a >= 8 and bo_b - bo_a >= 6:
+                    def _frame_row_cands(
+                        r_ctr: int, wall_y: int
+                    ) -> list[tuple[np.ndarray, float, int, float]]:
+                        wall_med = np.median(med_rgb[wall_y, bi_a:bi_b, :], axis=0)
+                        cands_r: list[tuple[np.ndarray, float, int, float]] = []
+                        for ry in range(max(0, r_ctr - 2), min(h, r_ctr + 3)):
+                            rw = med_rgb[ry, bi_a:bi_b, :]
+                            rs = float(np.mean(np.std(rw, axis=0)))
+                            if rs > 18.0:
+                                continue
+                            rm = np.median(rw, axis=0)
+                            om = np.median(med_rgb[ry, bo_a:bo_b, :], axis=0)
+                            wd = float(np.linalg.norm(rm - wall_med))
+                            od = float(np.linalg.norm(rm - om))
+                            if wd >= 45.0 and od >= 65.0:
+                                cands_r.append((rm, rs, ry, min(wd, od)))
+                        return cands_r
+
+                    top_cands = _frame_row_cands(pr0, min(h - 1, pr0 + 9))
+                    bot_cands = _frame_row_cands(pr1, max(0, pr1 - 9))
+                    best_pair = None
+                    for tc in top_cands:
+                        for bc in bot_cands:
+                            tb_dist = float(np.linalg.norm(tc[0] - bc[0]))
+                            if tb_dist <= 65.0:
+                                sc_p = min(tc[3], bc[3]) - 0.2 * tb_dist
+                                if best_pair is None or sc_p > best_pair[0]:
+                                    best_pair = (sc_p, tc[0], bc[0])
+                    if best_pair is not None:
+                        _, t_med, b_med = best_pair
+                        for col_x in range(max(0, pos - 1), min(w, pos + 2)):
+                            col = med_rgb[span0:span1, col_x, :]
+                            if col.shape[0] < 8:
+                                continue
+                            col_std = float(np.mean(np.std(col, axis=0)))
+                            col_med = np.median(col, axis=0)
+                            if (
+                                col_std <= 32.0
+                                and float(np.linalg.norm(col_med - t_med)) <= 115.0
+                                and float(np.linalg.norm(col_med - b_med)) <= 115.0
+                            ):
+                                is_closed_border = True
+                                break
+            return has_motion, perp_terminates, is_closed_border
+
+        # Pilih kandidat paling dalam yang benar-benar batas luar:
+        # - HORIZONTAL: berhenti di garis solid pertama agar tidak melar ke HUD atas/bawah.
+        # - VERTIKAL: utamakan bingkai tertutup / tepi berhentinya gerak, sehingga garis
+        #   interior (rak buku, kusen, gorden, lemari) selalu dilewati.
+        chosen: int | None = None
+        if not is_vert:
+            chosen = solid_cands[0]
+        else:
+            evals = [(idx, *_is_real_outer_boundary(idx)) for idx in solid_cands]
+            closed = [idx for idx, _, _, cb in evals if cb]
+            if closed:
+                chosen = closed[0]
+            else:
+                both = [idx for idx, hm, pe, _ in evals if hm and pe]
+                end_only = [idx for idx, _, pe, _ in evals if pe]
+                mot_only = [idx for idx, hm, _, _ in evals if hm]
+                # Prioritaskan `perp_end=True` (tepi atas & bawah benar-benar berakhir di
+                # sudut kotak) di atas gerak lokal saja agar garis kusen di samping bahu
+                # bergerak tidak pernah dikira tepi luar facecam.
+                chosen = (
+                    both[0]
+                    if both
+                    else (
+                        end_only[0]
+                        if end_only
+                        else (mot_only[0] if mot_only else solid_cands[0])
+                    )
+                )
+
+        nb_lo = max(0, chosen - 6)
+        nb_hi = min(k_len, chosen + 7)
+        loc_best = nb_lo + int(np.argmax(score[nb_lo:nb_hi]))
+        if float(cov_strong[loc_best]) >= 0.80:
+            return lo + loc_best, float(score[loc_best]), float(cov_strong[loc_best])
+        return lo + chosen, float(score[chosen]), float(cov_strong[chosen])
 
     # Estimasi awal wajah + bahu lalu perhalus 3 iterasi.
+    # Iterasi 0: cari x0/x1 lebih dulu (menghindari meleset pada `br_noborder`), lalu y0/y1.
+    # Iterasi 1-2: gunakan baris y0/y1 yang sudah akurat sebagai `perp_rows` saat menyaring
+    # garis tegak interior (rak buku, kusen, gorden, lemari) di kiri/kanan.
     y0 = max(top_lo, fy0 - int(round(fh * 0.55)))
     y1 = min(bot_hi, fy1 + int(round(fh * 1.0)))
     x0 = max(left_lo, fx0 - int(round(fw * 1.0)))
@@ -762,10 +939,16 @@ def detect_facecam_border(
 
     scores = (0.0, 0.0, 0.0, 0.0)
     covs = (0.0, 0.0, 0.0, 0.0)
-    for _ in range(3):
+    for it in range(3):
         ys0, ys1 = max(0, y0 + 2), min(h, max(y0 + 10, y1 - 2))
-        nx0, sx0, cx0 = _side_scores(ex_pix, diff_std_x, left_lo, left_hi, ys0, ys1, True, -1)
-        nx1, sx1, cx1 = _side_scores(ex_pix, diff_std_x, right_lo, right_hi, ys0, ys1, True, +1)
+        perp_arg = ey_pix if it > 0 else None
+        perp_rows = (max(0, y0 - 1), min(h - 2, y1)) if it > 0 else None
+        nx0, sx0, cx0 = _side_scores(
+            ex_pix, diff_std_x, left_lo, left_hi, ys0, ys1, True, -1, perp_arg, perp_rows
+        )
+        nx1, sx1, cx1 = _side_scores(
+            ex_pix, diff_std_x, right_lo, right_hi, ys0, ys1, True, +1, perp_arg, perp_rows
+        )
         if sx0 >= 9.0:
             x0 = nx0 + 1
         elif fx0 <= int(0.08 * w):
@@ -859,6 +1042,79 @@ def detect_facecam_border(
         round(min(1.0, y1 / h), 4),
     )
     return bbox, round(conf, 3)
+
+
+def measure_solid_border_px(
+    frames_rgb: np.ndarray,
+    box_norm: tuple[float, float, float, float],
+    disp_w: int,
+    disp_h: int,
+    max_scan_small_px: int = 8,
+) -> int:
+    """Ukur ketebalan bingkai warna solid facecam (piksel video asli) agar terbuang bersih.
+
+    Mengembalikan jumlah piksel inset aman per sisi (termasuk margin kecil untuk chroma bleed
+    4:2:0) dengan batas wajar agar kepala tidak ikut terpotong.
+    """
+    n_f, h, w, _ = frames_rgb.shape
+    if n_f < 1 or h < 32 or w < 32:
+        return 0
+    bx0 = max(0, int(round(box_norm[0] * w)))
+    by0 = max(0, int(round(box_norm[1] * h)))
+    bx1 = min(w, int(round(box_norm[2] * w)))
+    by1 = min(h, int(round(box_norm[3] * h)))
+    bw, bh = bx1 - bx0, by1 - by0
+    if bw < 24 or bh < 24:
+        return 0
+
+    idxs = np.linspace(0, n_f - 1, min(12, n_f), dtype=np.int32)
+    med = np.median(frames_rgb[idxs].astype(np.float32), axis=0)
+    max_k = min(max_scan_small_px, bw // 10, bh // 10)
+    if max_k < 2:
+        return 0
+
+    def _side_thickness(strip: np.ndarray) -> int:
+        # `strip` berdimensi [max_k + 4, span, 3], indeks 0 paling luar.
+        ref = np.median(strip[max_k : max_k + 3], axis=(0, 1))
+        thick = 0
+        # Cek warna seragam pada setiap baris/kolom dari luar ke dalam.
+        for d in range(max_k):
+            line = strip[d]  # [span, 3]
+            line_med = np.median(line, axis=0)
+            line_std = float(np.mean(np.std(line, axis=0)))
+            diff_ref = float(np.linalg.norm(line_med - ref))
+            # Bingkai warna solid: seragam sepanjang sisi & jelas berbeda dari isi webcam.
+            is_solid = (line_std <= 26.0 and diff_ref >= 30.0)
+            if not is_solid:
+                if d == 0:
+                    # Toleransi 1 px pertama jika tercampur anti-alias/kompresi di luar bingkai.
+                    continue
+                break
+            thick = d + 1
+        return thick
+
+    sides = [
+        med[by0 + 2 : by1 - 2, bx0 : bx0 + max_k + 4, :].transpose(1, 0, 2),          # kiri
+        med[by0 + 2 : by1 - 2, bx1 - 1 : bx1 - max_k - 5 : -1, :].transpose(1, 0, 2),  # kanan
+        med[by0 : by0 + max_k + 4, bx0 + 2 : bx1 - 2, :],                              # atas
+        med[by1 - 1 : by1 - max_k - 5 : -1, bx0 + 2 : bx1 - 2, :],                     # bawah
+    ]
+    # Gunakan sisi valid (indeks negatif bisa kosong di tepi layar).
+    thicks = [
+        _side_thickness(st) for st in sides
+        if st.shape[0] >= max_k + 3 and st.shape[1] >= 8
+    ]
+    bpx_small = max(thicks) if thicks else 0
+    scale = max(disp_w / max(1, w), disp_h / max(1, h))
+    box_min_orig = min((box_norm[2] - box_norm[0]) * disp_w, (box_norm[3] - box_norm[1]) * disp_h)
+    max_safe = max(6, int(round(box_min_orig * 0.045)))
+    if bpx_small <= 0:
+        # Tidak ada bingkai warna solid; cukup inset kecil 2 px genap (hindari garis tipis).
+        return min(max_safe, max(2, int(round(scale)) & ~1))
+    # Tambahkan margin 4 px (untuk chroma bleed 4:2:0 + pembulatan piksel genap crop/scale).
+    inset = int(math.ceil(bpx_small * scale)) + 4
+    inset = (inset + 1) & ~1
+    return min(max_safe, inset)
 
 
 # ---------- 7. Pemilihan pembicara aktif + hysteresis & kamera mulus ----------
@@ -1029,6 +1285,14 @@ class ScenePlan:
     crop_h_norm: float
     active_track_ids: list[int]
     reason: str
+    content_type: str = ""
+    facecam_box: tuple[float, float, float, float] | None = None
+    screen_box: tuple[float, float, float, float] | None = None
+    pip_ratio: float = 0.35
+    pip_content_mode: str = "utuh"
+    facecam_inset_px: int = 0
+    caption_y: int | None = None
+    text_bands: list[tuple[float, float]] = field(default_factory=list)
 
 
 @dataclass
@@ -1092,6 +1356,14 @@ class LayoutPlan:
                     "crop_h_norm": round(s.crop_h_norm, 4),
                     "active_track_ids": s.active_track_ids,
                     "reason": s.reason,
+                    "content_type": s.content_type,
+                    "facecam_box": list(s.facecam_box) if s.facecam_box else None,
+                    "screen_box": list(s.screen_box) if s.screen_box else None,
+                    "pip_ratio": s.pip_ratio,
+                    "pip_content_mode": s.pip_content_mode,
+                    "facecam_inset_px": s.facecam_inset_px,
+                    "caption_y": s.caption_y,
+                    "text_bands": [list(b) for b in s.text_bands],
                 }
                 for s in self.scenes
             ],
