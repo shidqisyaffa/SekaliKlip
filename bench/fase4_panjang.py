@@ -136,7 +136,7 @@ def main() -> int:
         h.mouse.move(300, 400)
         catat("gulir_editor", sambil(lambda: [h.mouse.wheel(0, 500) or time.sleep(0.03)
                                               for _ in range(50)]))
-        h.click("text=Putar")
+        h.click("role=button[name='Putar']")
         while h.evaluate("window.__klip.pemutar.frame") < 6:
             time.sleep(0.02)
         posisi = "() => [window.__klip.pemutar.frame, performance.now() / 1000]"
@@ -144,7 +144,7 @@ def main() -> int:
         catat("putar", sambil(lambda: time.sleep(2.5)))
         f1, t1 = h.evaluate(posisi)
         catat("frame_diputar_per_detik", round((f1 - f0) / (t1 - t0), 1))
-        h.click("text=Jeda")
+        h.click("role=button[name='Jeda']")
         jumlah = h.evaluate("window.__klip.pemutar.p.frame")
         h.locator("[role=listbox]").focus()
         h.keyboard.press("ArrowRight")

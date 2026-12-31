@@ -70,12 +70,15 @@ def _explain(stderr: str) -> str:
     low = stderr.lower()
     if "sign in to confirm" in low or "not a bot" in low:
         return "YouTube meminta masuk akun untuk video ini. Unduh videonya sendiri lalu impor."
-    if "private video" in low or "video unavailable" in low:
+    if any(t in low for t in ("private video", "video unavailable", "video is unavailable")):
         return "Video ini privat, dihapus, atau tidak tersedia di wilayahmu."
     if "getaddrinfo" in low or "timed out" in low or "unable to connect" in low:
         return "Tidak bisa terhubung ke YouTube. Periksa koneksi internet."
     lines = [ln for ln in stderr.splitlines() if ln.startswith("ERROR")]
-    return f"Unduhan gagal: {(lines or [stderr.strip()[-200:]])[-1][:300]}"
+    if lines:
+        return "YouTube menolak: " + re.sub(r"^ERROR:\s*(\[[^\]]+\]\s*)?([\w-]{11}:\s*)?", "",
+                                            lines[-1])[:300]
+    return f"Unduhan gagal: {stderr.strip()[-200:]}"
 
 
 def download(

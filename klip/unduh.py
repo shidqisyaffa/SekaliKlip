@@ -80,8 +80,9 @@ _WAV2VEC2 = _hf(
      "c5040535ffd0d67f26d24fbebbc3b9c887450085e7014c9294e25494d7b3954b"))
 _WAJAH = (
     Berkas("yunet/face_detection_yunet_2023mar.onnx",
-           "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/"
-           "face_detection_yunet/face_detection_yunet_2023mar.onnx", 232589,
+           "https://media.githubusercontent.com/media/opencv/opencv_zoo/"
+           "f12e12798e8314f7c074a6656816c048dcc95b7a/models/face_detection_yunet/"
+           "face_detection_yunet_2023mar.onnx", 232589,
            "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"),
     *_hf("deepghs/anime_face_detection", "784dc4c0bb692351ddcdbe6131a050b17d3025d5",
          "anime_face_v1.4_n",

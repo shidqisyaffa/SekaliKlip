@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import threading
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -154,5 +155,10 @@ def test_daftar_model_lengkap_dan_terkunci():
     for k in unduh.KELOMPOK:
         for b in k.berkas:
             assert b.url.startswith("https://") and len(b.sha256) == 64 and b.ukuran > 0
-            assert "/main/" not in b.url or "opencv" in b.url
             assert ".." not in b.tujuan and not b.tujuan.startswith("/")
+
+
+def test_semua_alamat_terkunci_ke_satu_revisi():
+    for k in unduh.KELOMPOK:
+        for b in k.berkas:
+            assert re.search(r"/[0-9a-f]{40}/|/releases/download/b\d+/", b.url), b.url

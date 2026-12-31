@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from klip.youtube import YoutubeError, build_command, parse_url
+from klip.youtube import YoutubeError, _explain, build_command, parse_url
 
 
 @pytest.mark.parametrize(
@@ -52,3 +52,13 @@ def test_berkas_cookie_hanya_bila_ditunjuk_pengguna(tmp_path: Path) -> None:
     assert cmd[cmd.index("--cookies") + 1] == str(ck)
     with pytest.raises(YoutubeError, match="tidak ditemukan"):
         build_command("dQw4w9WgXcQ", tmp_path, cookies_file=tmp_path / "tidak_ada.txt")
+
+
+@pytest.mark.parametrize(("galat", "harus"), [
+    ("ERROR: [youtube] AAAAAAAAAAA: This video is unavailable", "tidak tersedia di wilayahmu"),
+    ("WARNING: x\nERROR: [youtube] AAAAAAAAAAA: Join this channel to get access",
+     "YouTube menolak: Join this channel to get access"),
+])
+def test_pesan_gagal_tanpa_awalan_teknis(galat: str, harus: str) -> None:
+    pesan = _explain(galat)
+    assert harus in pesan and "ERROR" not in pesan and "AAAAAAAAAAA" not in pesan

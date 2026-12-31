@@ -198,7 +198,7 @@
       <div class="kabar salah" role="alert"><span>Ekspor gagal. {ekspor.pesan}</span></div>
     {:else if klip.hasil && !sedangEkspor}
       <div class="kabar"><span><strong>{klip.hasil}</strong> {klip.hasil_terbaru && s.revisi === klip.revisi ? 'sudah jadi.' : 'dibuat sebelum perubahan terakhir.'}</span>
-        <a class="tbl kecil" href="/api/klip/{id}/hasil" target="_blank">Putar</a>
+        <a class="tbl kecil" href="/api/klip/{id}/hasil" target="_blank">Tonton MP4</a>
         <a class="tbl kecil" href="/api/klip/{id}/hasil?unduh=true" download>Unduh</a>
         <button class="tbl kecil" onclick={bukaFolder}>Buka folder</button></div>
     {/if}
