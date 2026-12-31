@@ -17,7 +17,6 @@ from klip.render import (
     _crop_x_expr,
     _fill_panel_filter,
     _full_panel_crop_avoiding_facecam,
-    _slice_ass_for_chunk,
 )
 from klip.timemap import TimeMap
 from klip.vision_core import (
@@ -138,7 +137,7 @@ def test_crop_x_expr_uses_frame_index_n() -> None:
     assert "gte(t\\," not in expr
 
 
-def test_caption_y_schedule_and_chunk_ass_slicing() -> None:
+def test_caption_y_schedule_splits_events_at_scene_border() -> None:
     words = [
         Word("Halo", 0.5, 0.9, 0.99),
         Word("dunia", 1.0, 1.4, 0.99),
@@ -151,13 +150,6 @@ def test_caption_y_schedule_and_chunk_ass_slicing() -> None:
     )
     assert r"\pos(540,1440)" in ass_txt
     assert r"\pos(540,846)" in ass_txt
-    # Iris chunk 3..8 s harus menggeser waktu "layar" (4.5 s) ke ~1.5 s.
-    sub = _slice_ass_for_chunk(ass_txt, 3.0, 8.0)
-    assert sub is not None
-    assert "0:00:01.50" in sub
-    assert r"\pos(540,846)" in sub
-    assert "Halo" not in sub
-
     # Event yang melintasi batas adegan (2.8..3.4 s) harus dipecah tepat di 3.0 s
     # agar posisi caption adegan lama (290) tidak bocor ke adegan layar berbagi (846).
     cross_words = [Word("Transisi", 2.8, 3.4, 0.99)]

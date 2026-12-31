@@ -247,6 +247,27 @@ class TimeMap:
             raise ValueError("Semua interval terlalu pendek terhadap durasi sumber dan FPS.")
         return cls(segments, out_fps, sample_rate=sample_rate)
 
+    def slice_frames(self, start_frame: int, end_frame: int) -> "TimeMap":
+        """Ambil frame hasil `[start_frame, end_frame)` sebagai TimeMap tersendiri."""
+        segs: list[Segment] = []
+        for seg in self.segments:
+            a = max(start_frame, seg.dst_start_frame)
+            b = min(end_frame, seg.dst_end_frame)
+            if b <= a:
+                continue
+            offset_s = float(Fraction(a - seg.dst_start_frame, 1) / self.fps)
+            segs.append(
+                Segment(
+                    index=len(segs),
+                    src_start_s=seg.src_start_s + offset_s,
+                    dst_start_frame=a - start_frame,
+                    frame_count=b - a,
+                    fps=self.fps,
+                    sample_rate=self.sample_rate,
+                )
+            )
+        return TimeMap(segs, self.fps, sample_rate=self.sample_rate)
+
     def src_to_dst(self, src_t: float) -> float | None:
         """Petakan waktu asli ke waktu hasil. Mengembalikan None bila berada di celah potongan."""
         n = len(self.segments)
