@@ -13,6 +13,7 @@ Fitur:
 from __future__ import annotations
 
 import functools
+import math
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -305,7 +306,9 @@ def measure_text_px(text: str, font: ImageFont.FreeTypeFont) -> float:
 
 
 def _fmt_ass_time(sec: float) -> str:
-    cs = max(0, round(sec * 100.0))
+    # Bulatkan ke bawah: pembulatan ke atas membuat caption terlambat satu frame, sehingga di
+    # potongan adegan posisi lama sempat menutupi wajah.
+    cs = max(0, math.floor(sec * 100.0 - 0.2))
     h = cs // 360000
     cs %= 360000
     m = cs // 6000

@@ -157,8 +157,9 @@ def test_caption_y_schedule_splits_events_at_scene_border() -> None:
         cross_words, preset_name="tegas", total_duration_s=6.0,
         caption_y_schedule=[(0.0, 3.0, 290), (3.0, 6.0, 846)],
     )
-    assert "0:00:02.80,0:00:03.00" in cross_ass and r"\pos(540,290)" in cross_ass
-    assert "0:00:03.00,0:00:03.40" in cross_ass and r"\pos(540,846)" in cross_ass
+    # Waktu ASS dibulatkan ke bawah agar posisi baru sudah tampil di frame pertama adegan.
+    assert "0:00:02.79,0:00:02.99" in cross_ass and r"\pos(540,290)" in cross_ass
+    assert "0:00:02.99,0:00:03.39" in cross_ass and r"\pos(540,846)" in cross_ass
 
 
 def test_fill_panel_filter_preserves_aspect_ratio_within_1pct(tmp_path: Path) -> None:

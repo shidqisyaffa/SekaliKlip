@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pytest
 
+from klip.caption import _fmt_ass_time
 from klip.vision_core import (
     FaceObs,
     FaceTrack,
@@ -131,3 +132,13 @@ def test_blok_wajah_tanpa_kedipan_latar(
     ada_wajah: list[int], blok: list[tuple[int, int, bool]]
 ) -> None:
     assert face_blocks([bool(v) for v in ada_wajah]) == blok
+
+
+@pytest.mark.parametrize("fps", [24.0, 25.0, 30000 / 1001, 30.0, 50.0, 60000 / 1001])
+def test_waktu_caption_tidak_terlambat_satu_frame(fps: float) -> None:
+    # libass membandingkan waktu dalam milidetik yang dipotong. Caption yang mulai tepat di
+    # frame n harus sudah tampil di frame n, dan belum tampil di frame n-1.
+    for n in range(1, 4000):
+        j, m, d = _fmt_ass_time(n / fps).split(":")
+        mulai_ms = round((int(j) * 3600 + int(m) * 60 + float(d)) * 1000)
+        assert int(1000 * (n - 1) / fps) < mulai_ms <= int(1000 * n / fps - 1e-6), (fps, n)
