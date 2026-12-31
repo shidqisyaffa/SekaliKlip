@@ -1,0 +1,134 @@
+[
+  {
+    "video": "en-dua-orang.webm",
+    "durasi_s": 300.0,
+    "bahasa": "en",
+    "kalimat": 38,
+    "jendela": 1,
+    "usulan": 3,
+    "klip": 3,
+    "jawaban_llm": 5,
+    "jawaban_ditolak": 0,
+    "peringatan": 0,
+    "semua_mulai_dan_berakhir_di_batas_kalimat": true,
+    "durasi_klip_min_maks_s": [
+      62.4,
+      89.5
+    ],
+    "tumpang_tindih_maks": 0.0,
+    "transkripsi_s": 8.8,
+    "muat_llm_s": 3.2,
+    "cari_s": 6.3,
+    "vram_puncak_mib": 3905
+  },
+  {
+    "video": "id-bincang-panjang.webm",
+    "durasi_s": 2404.0,
+    "bahasa": "id",
+    "kalimat": 356,
+    "jendela": 6,
+    "usulan": 24,
+    "klip": 13,
+    "jawaban_llm": 26,
+    "jawaban_ditolak": 0,
+    "peringatan": 0,
+    "semua_mulai_dan_berakhir_di_batas_kalimat": true,
+    "durasi_klip_min_maks_s": [
+      41.4,
+      88.8
+    ],
+    "tumpang_tindih_maks": 0.0,
+    "transkripsi_s": 64.5,
+    "muat_llm_s": 3.2,
+    "cari_s": 35.6,
+    "vram_puncak_mib": 3987
+  },
+  {
+    "video": "id-solo-horizontal.webm",
+    "durasi_s": 357.3,
+    "bahasa": "id",
+    "kalimat": 47,
+    "jendela": 1,
+    "usulan": 3,
+    "klip": 3,
+    "jawaban_llm": 5,
+    "jawaban_ditolak": 0,
+    "peringatan": 0,
+    "semua_mulai_dan_berakhir_di_batas_kalimat": true,
+    "durasi_klip_min_maks_s": [
+      23.1,
+      87.6
+    ],
+    "tumpang_tindih_maks": 0.0,
+    "transkripsi_s": 15.1,
+    "muat_llm_s": 3.1,
+    "cari_s": 5.8,
+    "vram_puncak_mib": 3902
+  },
+  {
+    "video": "id-solo-vertikal.webm",
+    "durasi_s": 84.0,
+    "bahasa": "id",
+    "kalimat": 17,
+    "jendela": 1,
+    "usulan": 2,
+    "klip": 2,
+    "jawaban_llm": 3,
+    "jawaban_ditolak": 0,
+    "peringatan": 0,
+    "semua_mulai_dan_berakhir_di_batas_kalimat": true,
+    "durasi_klip_min_maks_s": [
+      29.5,
+      43.1
+    ],
+    "tumpang_tindih_maks": 0.0,
+    "transkripsi_s": 9.2,
+    "muat_llm_s": 3.0,
+    "cari_s": 3.6,
+    "vram_puncak_mib": 3894
+  },
+  {
+    "video": "jp-vtuber-reaksi.webm",
+    "durasi_s": 300.0,
+    "bahasa": "ja",
+    "kalimat": 48,
+    "jendela": 1,
+    "usulan": 3,
+    "klip": 3,
+    "jawaban_llm": 5,
+    "jawaban_ditolak": 0,
+    "peringatan": 0,
+    "semua_mulai_dan_berakhir_di_batas_kalimat": true,
+    "durasi_klip_min_maks_s": [
+      23.8,
+      71.8
+    ],
+    "tumpang_tindih_maks": 0.006,
+    "transkripsi_s": 8.6,
+    "muat_llm_s": 3.1,
+    "cari_s": 5.9,
+    "vram_puncak_mib": 3933
+  },
+  {
+    "video": "satu-jam.mkv",
+    "durasi_s": 3600.0,
+    "bahasa": "id",
+    "kalimat": 514,
+    "jendela": 10,
+    "usulan": 38,
+    "klip": 20,
+    "jawaban_llm": 42,
+    "jawaban_ditolak": 0,
+    "peringatan": 0,
+    "semua_mulai_dan_berakhir_di_batas_kalimat": true,
+    "durasi_klip_min_maks_s": [
+      30.2,
+      88.7
+    ],
+    "tumpang_tindih_maks": 0.002,
+    "transkripsi_s": 94.2,
+    "muat_llm_s": 3.2,
+    "cari_s": 67.2,
+    "vram_puncak_mib": 4366
+  }
+]

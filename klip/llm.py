@@ -29,6 +29,8 @@ class LlmClient:
     timeout_s: float = 180.0
     parallel: int = 1
     extra_body: dict = field(default_factory=dict)
+    answers: int = 0  # semua jawaban yang diterima
+    rejected: int = 0  # jawaban yang tidak sesuai bentuk dan harus diulang
 
     def _clean(self, text: str) -> str:
         """Pesan dari server bisa memuat ulang kunci; jangan sampai ikut tampil atau tercatat."""
@@ -102,8 +104,10 @@ class LlmClient:
                 problem = check(parsed)
             except (KeyError, IndexError, TypeError, ValueError):
                 problem = "jawaban bukan JSON yang diminta"
+            self.answers += 1
             if problem is None:
                 return parsed
+            self.rejected += 1
             note = (
                 f"\n\nJawabanmu sebelumnya ditolak: {problem}. "
                 "Jawab lagi hanya dengan JSON yang benar."

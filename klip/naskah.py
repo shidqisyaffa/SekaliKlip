@@ -15,6 +15,7 @@ from klip.proyek import Transcript, Word
 PAUSE_BREAK_S = 1.2
 LONG_SENTENCE_S = 20.0
 SOFT_PAUSE_S = 0.25
+MIN_PUNCTUATED = 0.35
 LEAD_IN_S = 0.15
 LEAD_OUT_S = 0.45
 
@@ -33,6 +34,8 @@ class Sentence:
     text: str
     word_start: int
     word_end: int  # eksklusif
+    clean_start: bool = True  # didahului akhir kalimat yang nyata
+    clean_end: bool = True
 
     @property
     def duration_s(self) -> float:
@@ -73,15 +76,28 @@ def build_sentences(transcript: Transcript) -> list[Sentence]:
     """Kelompokkan semua kata ke kalimat bernomor mulai dari 1; tiap kata masuk tepat sekali."""
     words = transcript.words
     spans: list[tuple[int, int]] = []
+    ended: list[bool] = []  # apakah bagian itu berakhir di tanda baca akhir kalimat
     a = 0
     for i, w in enumerate(words):
+        stop = _ends_sentence(w.text)
         last = i == len(words) - 1
-        if last or _ends_sentence(w.text) or words[i + 1].start_s - w.end_s >= PAUSE_BREAK_S:
-            spans.extend(_split_long(words, a, i + 1))
+        if last or stop or words[i + 1].start_s - w.end_s >= PAUSE_BREAK_S:
+            parts = _split_long(words, a, i + 1)
+            spans.extend(parts)
+            ended.extend([False] * (len(parts) - 1) + [stop or last])
             a = i + 1
+    # Transkrip yang nyaris tanpa tanda baca: jeda panjang satu-satunya petunjuk yang ada.
+    if spans and sum(ended) < MIN_PUNCTUATED * len(spans):
+        ended = [
+            q == len(words) or words[q].start_s - words[q - 1].end_s >= PAUSE_BREAK_S or e
+            for (_, q), e in zip(spans, ended)
+        ]
     return [
-        Sentence(n, words[p].start_s, words[q - 1].end_s, _join(words[p:q]), p, q)
-        for n, (p, q) in enumerate(spans, start=1)
+        Sentence(
+            n + 1, words[p].start_s, words[q - 1].end_s, _join(words[p:q]), p, q,
+            clean_start=n == 0 or ended[n - 1], clean_end=ended[n],
+        )
+        for n, (p, q) in enumerate(spans)
     ]
 
 

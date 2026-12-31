@@ -15,10 +15,12 @@ import json
 import shutil
 import subprocess
 import tempfile
+import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from klip.caption import FONTS_DIR, OUT_H, OUT_W
+from klip.kemajuan import OnProgress, Rising, run_ffmpeg
 from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter, square_pixel_filter
 from klip.tata import (
     center_crop,
@@ -501,12 +503,6 @@ def _video_encode_args(fps_str: str, n_frames: int, use_nvenc: bool, cq: int) ->
     return args + ["-c:v", "libx264", "-preset", "veryfast", "-crf", str(cq)]
 
 
-def _run_ffmpeg(cmd: list[str], what: str) -> None:
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if res.returncode != 0:
-        raise RuntimeError(f"{what} gagal (exit={res.returncode}):\n{res.stderr.strip()[-2000:]}")
-
-
 def _group_slices(slices: list[dict]) -> list[list[dict]]:
     """Kelompokkan slice berurutan menjadi bagian render yang kecil (hemat RAM)."""
     chunks: list[list[dict]] = []
@@ -537,6 +533,7 @@ def _render_in_chunks(
     cq: int,
     sample_rate: int,
     seek_back_s: float,
+    on_progress: OnProgress | None = None,
 ) -> dict:
     """Render klip banyak adegan per kelompok adegan (hemat RAM & tanpa kerja sia-sia).
 
@@ -546,6 +543,16 @@ def _render_in_chunks(
     """
     fps_str = f"{time_map.fps.numerator}/{time_map.fps.denominator}"
     chunks = _group_slices(slices)
+    done = [0.0] * len(chunks)
+    lock = threading.Lock()
+
+    def _part_progress(ci: int, frames: int) -> OnProgress:
+        def _report(frac: float) -> None:
+            with lock:
+                done[ci] = frac * frames
+                if on_progress is not None:
+                    on_progress(0.97 * sum(done) / time_map.total_frames)
+        return _report
 
     with tempfile.TemporaryDirectory(prefix="klip_chunk_") as td:
         td_p = Path(td)
@@ -566,11 +573,12 @@ def _render_in_chunks(
             fc_p = td_p / f"fc_{ci:03d}.txt"
             fc_p.write_text(";".join(parts), encoding="utf-8")
             ts_p = td_p / f"part_{ci:03d}.ts"
-            _run_ffmpeg(
+            run_ffmpeg(
                 ["ffmpeg", "-y", "-hide_banner", "-loglevel", "warning", *inputs,
                  "-/filter_complex", str(fc_p), "-map", "[vout]", "-an",
                  *_video_encode_args(fps_str, f1 - f0, use_nvenc, cq), "-f", "mpegts", str(ts_p)],
                 f"Render bagian {ci + 1}/{len(chunks)}",
+                total_frames=f1 - f0, on_progress=_part_progress(ci, f1 - f0),
             )
             return ts_p
 
@@ -607,7 +615,7 @@ def _render_in_chunks(
                     "-c:a", "aac", "-b:a", "192k", "-ar", str(sample_rate), "-ac", "2"]
         else:
             cmd += ["-map", "0:v", "-c:v", "copy", "-an"]
-        _run_ffmpeg([*cmd, "-movflags", "+faststart", str(dst)], "Penggabungan bagian")
+        run_ffmpeg([*cmd, "-movflags", "+faststart", str(dst)], "Penggabungan bagian")
 
     return {"nvdec": False, "num_inputs": len(chunks)}
 
@@ -632,14 +640,17 @@ def _render_clip_once(
     seek_back_s: float,
     layout_plan: LayoutPlan | None = None,
     analysis_start_s: float = 0.0,
+    on_progress: OnProgress | None = None,
 ) -> dict:
     fade_s = max(0.0, fade_ms / 1000.0)
+    rising = Rising(on_progress)
     auto = layout == "otomatis" and layout_plan is not None
     slices = compute_slices(layout_plan, time_map, analysis_start_s) if auto else []
     if len(slices) > SINGLE_PASS_MAX_SLICES:
         extra = _render_in_chunks(
             info, time_map, layout_plan, slices, dst, ass_content, use_nvenc,
             analysis_start_s, max_inputs, max_gap_s, fade_s, cq, sample_rate, seek_back_s,
+            rising,
         )
     else:
         fps_str = f"{time_map.fps.numerator}/{time_map.fps.denominator}"
@@ -676,7 +687,9 @@ def _render_clip_once(
                 cmd += ["-c:a", "aac", "-b:a", "192k", "-ar", str(sample_rate), "-ac", "2"]
             else:
                 cmd += ["-an"]
-            _run_ffmpeg([*cmd, "-movflags", "+faststart", str(dst)], "Render FFmpeg")
+            run_ffmpeg([*cmd, "-movflags", "+faststart", str(dst)], "Render FFmpeg",
+                       total_frames=time_map.total_frames,
+                       on_progress=lambda f: rising(0.97 * f))
         extra = {"nvdec": effective_nvdec, "num_inputs": len(groups)}
 
     actual_frames = _probe_output_frame_count(dst)
@@ -686,6 +699,7 @@ def _render_clip_once(
             f"Jumlah frame hasil ({actual_frames}) tidak sama dengan rencana "
             f"({time_map.total_frames}). Berkas hasil yang rusak telah dihapus."
         )
+    rising(1.0)
 
     return {
         "output_path": str(dst.resolve()),
@@ -713,6 +727,7 @@ def render_clip(
     sample_rate: int = 48000,
     layout_plan: LayoutPlan | None = None,
     analysis_start_s: float = 0.0,
+    on_progress: OnProgress | None = None,
 ) -> dict:
     """Render seluruh segmen + tata letak + caption ASS dalam SATU perintah FFmpeg.
 
@@ -736,6 +751,7 @@ def render_clip(
             use_nvenc, effective_nvdec, max_inputs, max_gap_s,
             fade_ms, cq, sample_rate, seek_back_s=8.0,
             layout_plan=layout_plan, analysis_start_s=analysis_start_s,
+            on_progress=on_progress,
         )
     except _FrameCountMismatchError as exc:
         print(
@@ -746,6 +762,7 @@ def render_clip(
             use_nvenc, effective_nvdec, max_inputs, max_gap_s,
             fade_ms, cq, sample_rate, seek_back_s=30.0,
             layout_plan=layout_plan, analysis_start_s=analysis_start_s,
+            on_progress=on_progress,
         )
 
 

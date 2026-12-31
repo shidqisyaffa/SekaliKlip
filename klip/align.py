@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
 import sys
 import tempfile
 import time
@@ -18,6 +17,7 @@ from pathlib import Path
 
 import numpy as np
 
+from klip.kemajuan import OnProgress, emit, run_worker
 from klip.media import extract_audio_16k, force_cpu_requested, probe_media
 from klip.proyek import Transcript, Word
 
@@ -385,7 +385,8 @@ def _align_worker(
     infer_s = 0.0
     viterbi_s = 0.0
 
-    for idxs in windows:
+    for wi, idxs in enumerate(windows):
+        emit(wi / len(windows))
         win_words = [all_words[i] for i in idxs]
         ws = max(audio_offset_s, win_words[0].start_s - PAD_S)
         we = min(max_abs_s, win_words[-1].end_s + PAD_S)
@@ -458,6 +459,7 @@ def align_transcript(
     cache_dir: str | Path | None = None,
     force_cpu: bool = False,
     return_timings: bool = False,
+    on_progress: OnProgress | None = None,
 ) -> Transcript | tuple[Transcript, dict]:
     """Selaraskan waktu kata Indonesia dengan membaca HANYA rentang audio yang diperlukan."""
     odir = Path(onnx_dir) if onnx_dir is not None else DEFAULT_ONNX_DIR
@@ -501,15 +503,8 @@ def align_transcript(
         if force_cpu_requested(force_cpu):
             cmd += ["--cpu"]
         t_sub0 = time.perf_counter()
-        proc = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
-        )
+        run_worker(cmd, "Penyelarasan waktu kata", on_progress=on_progress)
         sub_s = time.perf_counter() - t_sub0
-        if proc.returncode != 0:
-            raise RuntimeError(
-                f"Subproses penyelaras gagal (exit={proc.returncode}):\n"
-                f"{proc.stderr.strip()[-1500:]}"
-            )
         payload = json.loads(out_json.read_text(encoding="utf-8"))
 
     if payload.get("warning"):

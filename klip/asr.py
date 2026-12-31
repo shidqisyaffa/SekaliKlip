@@ -10,11 +10,11 @@ import argparse
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
+from klip.kemajuan import OnProgress, emit, run_worker
 from klip.media import extract_audio_16k, force_cpu_requested
 from klip.proyek import Transcript, TranscriptSegment, Word
 
@@ -101,6 +101,7 @@ def _transcribe_worker(
         )
         segs_out = []
         for s in segs_iter:
+            emit(float(s.end) / max(0.1, duration_s))
             words_out: list[dict] = []
             for w in (s.words or []):
                 raw_word = w.word or ""
@@ -170,6 +171,7 @@ def transcribe_video(
     start_s: float | None = None,
     end_s: float | None = None,
     force_cpu: bool = False,
+    on_progress: OnProgress | None = None,
 ) -> Transcript:
     """Transkripsi audio dari `src_path` di subproses terpisah dan kembalikan `Transcript`."""
     import numpy as np
@@ -209,14 +211,7 @@ def transcribe_video(
         if force_cpu_requested(force_cpu):
             cmd += ["--cpu"]
 
-        proc = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(
-                f"Subproses transkripsi gagal (exit={proc.returncode}):\n"
-                f"{proc.stderr.strip()[-1500:]}"
-            )
+        run_worker(cmd, "Transkripsi", on_progress=on_progress)
         payload = json.loads(out_json.read_text(encoding="utf-8"))
 
     if payload.get("warning"):

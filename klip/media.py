@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
+from klip.kemajuan import OnProgress, run_ffmpeg
 from klip.timemap import parse_fps
 
 
@@ -382,6 +383,7 @@ def create_preview_proxy(
     info: MediaInfo,
     out_path: str | Path,
     force_cpu: bool = False,
+    on_progress: OnProgress | None = None,
 ) -> Path:
     """Buat salinan preview 540p SAR 1:1 dengan keyframe tiap 1 detik (bukan sumber render)."""
     dst = Path(out_path)
@@ -429,9 +431,7 @@ def create_preview_proxy(
         cmd += ["-an"]
     cmd += ["-movflags", "+faststart", str(dst)]
 
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    if res.returncode != 0:
-        raise RuntimeError(f"Gagal membuat salinan preview 540p:\n{res.stderr}")
+    run_ffmpeg(cmd, "Pembuatan salinan preview", total_s=info.duration_s, on_progress=on_progress)
     return dst
 
 

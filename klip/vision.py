@@ -24,6 +24,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from klip.kemajuan import OnProgress, Stages, emit, run_worker
 from klip.media import (
     MediaInfo,
     extract_audio_16k,
@@ -248,6 +249,7 @@ def _detect_scenes_scdet(
     start_s: float,
     end_s: float,
     use_nvdec: bool = True,
+    on_progress: OnProgress | None = None,
 ) -> tuple[list[float], int]:
     """Jalankan `scdet` FFmpeg pada fps penuh (320x180) untuk batas adegan tepat +-1 frame.
 
@@ -284,6 +286,8 @@ def _detect_scenes_scdet(
             m = _SCDET_MAFD_RE.search(line)
             if m:
                 mafd.append(float(m.group(1)))
+                if on_progress is not None and len(mafd) % 100 == 0:
+                    on_progress(len(mafd) / max(1.0, (end_s - start_s) * src_fps))
         rc = proc.wait()
         if rc == 0 and mafd:
             cut_frames = detect_cuts_from_scdet_mafd(mafd, fps=src_fps)
@@ -435,6 +439,7 @@ def _run_lrasd_streaming(
     sample_fps: float,
     force_cpu: bool,
     use_nvdec: bool,
+    on_progress: OnProgress | None = None,
 ) -> tuple[str, float, float]:
     """Jalankan LR-ASD secara streaming (RAM konstan) hanya di rentang >= 2 wajah manusia."""
     if not info.has_audio or not LRASD_ONNX.exists():
@@ -483,7 +488,12 @@ def _run_lrasd_streaming(
             sub_ranges.append((cur, nxt))
             cur = nxt
 
+    total_asd_s = max(0.1, sum(r1 - r0 for r0, r1 in sub_ranges))
+    done_asd_s = 0.0
     for r0, r1 in sub_ranges:
+        if on_progress is not None:
+            on_progress(done_asd_s / total_asd_s)
+        done_asd_s += r1 - r0
         abs_r0 = start_s + r0
         abs_r1 = min(end_s, start_s + r1)
         if abs_r1 - abs_r0 < 0.4:
@@ -602,6 +612,8 @@ def _run_lrasd_streaming(
                     m["buf"] = m["buf"][step_t:]
                     m["buf_g0"] += step_t
             gi += 1
+            if on_progress is not None and gi % 100 == 0:
+                on_progress((done_asd_s - (r1 - r0) + gi / asd_fps) / total_asd_s)
 
         proc.stdout.close()
         if proc.stderr is not None:
@@ -1570,8 +1582,13 @@ def analyze_video_in_process(
     end_s: float | None = None,
     sample_fps: float = 5.0,
     force_cpu: bool = False,
+    on_progress: OnProgress | None = None,
 ) -> tuple[LayoutPlan, dict]:
     """Jalankan analisis visual streaming lengkap (RAM konstan berapa pun durasi)."""
+    stages = Stages(
+        {"adegan": 0.2, "wajah": 0.4, "pembicara": 0.35, "susunan": 0.05},
+        lambda _name, frac: on_progress(frac) if on_progress is not None else None,
+    )
     t_total0 = time.perf_counter()
     info = probe_media(src_path)
     s0 = max(0.0, float(start_s))
@@ -1600,7 +1617,9 @@ def analyze_video_in_process(
     try:
         # 1. Deteksi batas adegan presisi frame penuh lewat FFmpeg scdet (RAM ~KB).
         t_sc0 = time.perf_counter()
-        cut_times_s, _n_full = _detect_scenes_scdet(info, s0, e0, use_nvdec=use_nvdec)
+        cut_times_s, _n_full = _detect_scenes_scdet(
+            info, s0, e0, use_nvdec=use_nvdec, on_progress=stages("adegan")
+        )
         scene_s = time.perf_counter() - t_sc0
 
         # 2. Streaming frame kecil per potongan + deteksi wajah + reservoir 36 frame.
@@ -1615,6 +1634,7 @@ def analyze_video_in_process(
         a_in = anime_sess.get_inputs()[0].name
 
         expected_n = max(1, int(round(dur_s * sample_fps)))
+        face_progress = stages("wajah")
         res_stride = max(1, expected_n // RESERVOIR_MAX)
         fb_bytes = SMALL_W * SMALL_H * 3
 
@@ -1759,6 +1779,7 @@ def analyze_video_in_process(
                         reservoir.append((fi, fr.copy()))
                     fi += 1
                 face_s += time.perf_counter() - t_f0
+                face_progress(fi / expected_n)
             if cur_sc_buf:
                 _finalize_scene_buf(cur_sc_idx, cur_sc_s0, fi, cur_sc_buf)
                 cur_sc_buf.clear()
@@ -1825,13 +1846,14 @@ def analyze_video_in_process(
         if need_asd:
             asd_back, asd_dec_s, asd_inf_s = _run_lrasd_streaming(
                 info, tracks, s0, e0, n_samples=n_f, sample_fps=sample_fps,
-                force_cpu=force_cpu, use_nvdec=use_nvdec,
+                force_cpu=force_cpu, use_nvdec=use_nvdec, on_progress=stages("pembicara"),
             )
         else:
             asd_back, asd_dec_s, asd_inf_s = "dilewati", 0.0, 0.0
 
         # 5. Rencana kamera global per adegan (Viterbi + WeSpeaker + 1-frame cuts).
         t_pl1 = time.perf_counter()
+        stages("susunan")
         orig_plan, ws_note = _plan_from_analysis_with_offset(
             info, reservoir, n_f, scene_ranges, scene_times, tracks,
             sample_fps, dur_s, s0, force_cpu, text_bands, has_burned_in_text,
@@ -2027,6 +2049,7 @@ def analyze_video(
     end_s: float | None = None,
     sample_fps: float = 5.0,
     force_cpu: bool = False,
+    on_progress: OnProgress | None = None,
 ) -> tuple[LayoutPlan, dict]:
     """Jalankan analisis visual otomatis di subproses tersendiri agar VRAM & RAM bersih."""
     with tempfile.TemporaryDirectory(prefix="klip_vis_") as td:
@@ -2043,14 +2066,7 @@ def analyze_video(
             cmd += ["--end", f"{end_s:.6f}"]
         if force_cpu_requested(force_cpu):
             cmd += ["--cpu"]
-        proc = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", errors="replace"
-        )
-        if proc.returncode != 0:
-            raise RuntimeError(
-                f"Analisis visual gagal (exit={proc.returncode}):\n"
-                f"{proc.stderr.strip()[-2000:]}"
-            )
+        run_worker(cmd, "Analisis gambar", on_progress=on_progress)
         payload = json.loads(out_json.read_text(encoding="utf-8"))
     return deserialize_plan_full(payload)
 
@@ -2075,6 +2091,7 @@ def main() -> int:
             end_s=args.end,
             sample_fps=args.sample_fps,
             force_cpu=args.cpu,
+            on_progress=emit,
         )
         args.out.write_text(
             json.dumps(_serialize_plan_full(plan, timings), ensure_ascii=False),

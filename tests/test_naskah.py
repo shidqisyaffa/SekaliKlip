@@ -91,3 +91,20 @@ def test_kalimat_menutup_semua_kata_tepat_sekali(isi: list[tuple[str, float, flo
     assert [s.no for s in k] == list(range(1, len(k) + 1))
     for s in k:
         assert s.start_s == kata[s.word_start][1] and s.end_s == kata[s.word_end - 1][2]
+
+
+def test_kekuatan_batas_membedakan_titik_jeda_dan_belahan() -> None:
+    k = build_sentences(
+        _tr(*_rapat("Ini kalimat. lalu dia"), *_rapat("datang lagi.", mulai=4.0))
+    )
+    assert [s.text for s in k] == ["Ini kalimat.", "lalu dia", "datang lagi."]
+    assert [s.clean_start for s in k] == [True, True, False]
+    assert [s.clean_end for s in k] == [True, False, True]
+
+
+def test_transkrip_hampir_tanpa_tanda_baca_memakai_jeda_sebagai_batas() -> None:
+    kata = []
+    for i in range(12):
+        kata += _rapat("kata biasa saja", mulai=i * 4.0)
+    k = build_sentences(_tr(*kata))
+    assert len(k) == 12 and all(s.clean_start and s.clean_end for s in k)

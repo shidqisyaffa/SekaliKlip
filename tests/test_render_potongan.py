@@ -14,7 +14,7 @@ import pytest
 
 from klip import render as render_mod
 from klip.caption import build_ass
-from klip.media import probe_media
+from klip.media import create_preview_proxy, probe_media
 from klip.proyek import Word
 from klip.render import render_clip
 from klip.timemap import TimeMap
@@ -231,3 +231,29 @@ def test_waktu_frame_rata_di_sambungan_video_ramai(
     ).stdout.replace(",", " ").split()])
     assert len(pts) == 9 * 23
     assert np.abs(pts - pts[0] - np.arange(len(pts)) / float(f)).max() < 0.001
+
+
+@pytest.mark.parametrize("batas", [0, 99])
+def test_render_melaporkan_kemajuan_sampai_selesai(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, batas: int
+) -> None:
+    src = _buat_sumber(tmp_path / "s.mp4", f"testsrc2=s={W}x{H}:r=30", 8.0, "30", audio=True)
+    info = probe_media(src)
+    tm = TimeMap.from_intervals([(0.0, 8.0)], fps=info.output_fps,
+                                source_duration_s=info.duration_s)
+    scenes = [ScenePlan(i, i * 2.0, (i + 1) * 2.0, "blur", CROP_W, 1.0, [], "") for i in range(4)]
+    monkeypatch.setattr(render_mod, "SINGLE_PASS_MAX_SLICES", batas)
+    seen: list[float] = []
+    render_clip(info, tm, tmp_path / "o.mp4", layout="otomatis", force_cpu=True,
+                layout_plan=_rencana(scenes, []), on_progress=seen.append)
+    assert seen == sorted(seen) and seen[-1] == 1.0
+    assert len(seen) >= 3, seen
+
+
+def test_salinan_preview_melaporkan_kemajuan(tmp_path: Path) -> None:
+    src = _buat_sumber(tmp_path / "s.mp4", "testsrc2=s=1280x720:r=30", 20.0, "30", audio=True)
+    seen: list[float] = []
+    create_preview_proxy(probe_media(src), tmp_path / "p.mp4", force_cpu=True,
+                         on_progress=seen.append)
+    assert seen == sorted(seen) and seen[-1] == 1.0
+    assert len(seen) >= 2, seen
