@@ -9,15 +9,15 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from klip.alur import parse_facecam_box
 from klip.caption import build_ass
-from klip.cli import _parse_kotak_facecam
 from klip.media import probe_media
 from klip.proyek import Project, Word
 from klip.render import (
     _crop_x_expr,
     _fill_panel_filter,
-    _full_panel_crop_avoiding_facecam,
 )
+from klip.tata import full_panel_crop
 from klip.timemap import TimeMap
 from klip.vision_core import (
     FaceTrack,
@@ -105,7 +105,7 @@ def test_facecam_border_ignores_interior_vertical_lines(
 
 def test_full_panel_crop_minimal_shift_keeps_center() -> None:
     # Kasus buatan-gaming-facecam.mp4: 1920x1080, facecam x=36..516, panel bawah 1080x1248.
-    cx, cy, cw, ch = _full_panel_crop_avoiding_facecam(
+    cx, cy, cw, ch = full_panel_crop(
         1920, 1080, 1080, 1248, (36 / 1920, 774 / 1080, 516 / 1920, 1044 / 1080)
     )
     # Tidak mentok ke kanan (986); cukup geser minimal ke ~516 agar mobil tengah tetap terlihat!
@@ -114,14 +114,14 @@ def test_full_panel_crop_minimal_shift_keeps_center() -> None:
     assert cy == 0 and ch == 1080
 
     # Facecam kanan atas selebar 21% -> crop tengah SUDAH bebas, tidak perlu digeser!
-    cx2, _, cw2, _ = _full_panel_crop_avoiding_facecam(
+    cx2, _, cw2, _ = full_panel_crop(
         1280, 720, 1080, 1248, (0.79, 0.02, 0.99, 0.28)
     )
     mid_exp = (1280 - cw2) // 2
     assert abs(cx2 - mid_exp) <= 2
 
     # Facecam di tengah menutupi pusat -> tetap di tengah, tidak menyingkirkan pusat layar.
-    cx3, _, cw3, _ = _full_panel_crop_avoiding_facecam(
+    cx3, _, cw3, _ = full_panel_crop(
         1280, 720, 1080, 1248, (0.39, 0.72, 0.59, 0.95)
     )
     assert abs(cx3 - (1280 - cw3) // 2) <= 2
@@ -191,14 +191,14 @@ def test_fill_panel_filter_preserves_aspect_ratio_within_1pct(tmp_path: Path) ->
             assert err_pct <= 1.0, f"{name} @ {rasio}: lingkaran gepeng {err_pct:.2f}%"
 
 
-def test_parse_kotak_facecam_rejects_out_of_frame() -> None:
+def testparse_facecam_box_rejects_out_of_frame() -> None:
     # Kotak di luar gambar sepenuhnya atau hampir seluruhnya harus ditolak.
     with pytest.raises(ValueError, match="di luar gambar"):
-        _parse_kotak_facecam("2000,2000,300,200", 1280, 720)
+        parse_facecam_box("2000,2000,300,200", 1280, 720)
     with pytest.raises(ValueError, match="di luar gambar"):
-        _parse_kotak_facecam("1250,100,400,200", 1280, 720)
+        parse_facecam_box("1250,100,400,200", 1280, 720)
     # Kotak sah di dalam gambar diterima.
-    res = _parse_kotak_facecam("20,40,300,200", 1280, 720)
+    res = parse_facecam_box("20,40,300,200", 1280, 720)
     assert res is not None and res[2] > res[0]
 
 

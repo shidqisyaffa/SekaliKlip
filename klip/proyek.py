@@ -74,11 +74,12 @@ class Project:
     time_map: dict | None
     transcript: dict | None
     caption_style: str = "tegas"
-    caption_position: str = "bawah"
+    caption_position: str = "auto"
     layout: str = "otomatis"
     remove_silence: bool = False
     output_path: str | None = None
     layout_plan: dict | None = None
+    analysis_start_s: float | None = None  # titik nol waktu di `layout_plan`
     app_name: str = APP_NAME
     app_version: str = __version__
 

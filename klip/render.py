@@ -20,8 +20,16 @@ from pathlib import Path
 
 from klip.caption import FONTS_DIR, OUT_H, OUT_W
 from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter, square_pixel_filter
+from klip.tata import (
+    center_crop,
+    compute_slices,
+    follow_crop_size,
+    pip_panels,
+    slice_camera_points,
+    split_two_crops,
+)
 from klip.timemap import InputGroup, TimeMap
-from klip.vision_core import LayoutPlan, facecam_panel_crop, relative_box
+from klip.vision_core import LayoutPlan
 
 LAYOUTS = ("otomatis", "tengah", "blur", "hitam", "bagi_dua")
 
@@ -30,6 +38,11 @@ LAYOUTS = ("otomatis", "tengah", "blur", "hitam", "bagi_dua")
 SINGLE_PASS_MAX_SLICES = 8
 CHUNK_MAX_SLICES = 4
 CHUNK_MAX_FRAMES = 9000
+
+# Kabur dihitung di RGB agar warnanya sama dengan pratinjau di browser (di YUV 4:2:0 bidang
+# warna ikut kabur dua kali lebih lebar).
+RGB_BLUR_12 = "format=gbrp,gblur=sigma=12:steps=3,format=yuv420p"
+RGB_BLUR_10 = "format=gbrp,gblur=sigma=10:steps=3,format=yuv420p"
 
 
 def _ff_escape(path: Path) -> str:
@@ -51,16 +64,7 @@ def _layout_filter(layout: str, src_w: int, src_h: int, is_vertical: bool) -> st
         )
 
     if layout == "tengah":
-        # Crop tengah tepat ke rasio 9:16 (dimensi genap).
-        target_ar = OUT_W / OUT_H
-        if (src_w / src_h) > target_ar:
-            cw = max(2, int(round(src_h * target_ar)) & ~1)
-            ch = max(2, src_h & ~1)
-        else:
-            cw = max(2, src_w & ~1)
-            ch = max(2, int(round(src_w / target_ar)) & ~1)
-        cx = max(0, (src_w - cw) // 2)
-        cy = max(0, (src_h - ch) // 2)
+        cx, cy, cw, ch = center_crop(src_w, src_h)
         return f"crop={cw}:{ch}:{cx}:{cy},scale={OUT_W}:{OUT_H}:flags=bicubic"
 
     if layout == "hitam":
@@ -74,26 +78,14 @@ def _layout_filter(layout: str, src_w: int, src_h: int, is_vertical: bool) -> st
         return (
             f"split=2[bg_in][fg_in];"
             f"[bg_in]scale=136:240:force_original_aspect_ratio=increase:flags=bilinear,"
-            f"crop=136:240,gblur=sigma=12,scale={OUT_W}:{OUT_H}:flags=bilinear[bg_out];"
+            f"crop=136:240,{RGB_BLUR_12},scale={OUT_W}:{OUT_H}:flags=bilinear[bg_out];"
             f"[fg_in]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease:flags=bicubic[fg_out];"
             f"[bg_out][fg_out]overlay=(W-w)/2:(H-h)/2"
         )
 
     # bagi_dua: kiri di atas (1080x960), kanan di bawah (1080x960).
     half_h = OUT_H // 2
-    half_w = max(2, (src_w // 2) & ~1)
-    # Jaga rasio panel 1080:960 (=9:8) dari masing-masing separuh layar.
-    panel_ar = OUT_W / half_h
-    if (half_w / src_h) > panel_ar:
-        pw = max(2, int(round(src_h * panel_ar)) & ~1)
-        ph = max(2, src_h & ~1)
-    else:
-        pw = half_w
-        ph = max(2, int(round(half_w / panel_ar)) & ~1)
-    lx = max(0, (half_w - pw) // 2)
-    rx = max(half_w, half_w + (half_w - pw) // 2)
-    rx = min(rx, max(0, src_w - pw))
-    py = max(0, (src_h - ph) // 2)
+    (lx, py, pw, ph), (rx, _, _, _) = split_two_crops(src_w, src_h)
     return (
         f"split=2[s_top][s_bot];"
         f"[s_top]crop={pw}:{ph}:{lx}:{py},scale={OUT_W}:{half_h}:flags=bicubic[p_top];"
@@ -189,73 +181,6 @@ def _crop_x_expr(
     return f"max(0\\,min({max_x}\\,{'+'.join(terms)}))"
 
 
-def _full_panel_crop_avoiding_facecam(
-    disp_w: int,
-    disp_h: int,
-    panel_w: int,
-    panel_h: int,
-    facecam_box: tuple[float, float, float, float] | None,
-) -> tuple[int, int, int, int]:
-    """Hitung crop isi layar penuh (gaming) dengan geseran minimal dari tengah.
-
-    Perbaikan Fase 2c: mulai dari tengah, geser sesedikit mungkin sampai bebas dari
-    kotak facecam. Bila menggeser penuh justru membuat titik tengah layar keluar dari
-    crop, pertahankan crop di tengah agar pemain/aksi utama tetap terlihat.
-    """
-    target_ar = panel_w / max(1, panel_h)
-    src_ar = disp_w / max(1, disp_h)
-    if src_ar > target_ar:
-        ch = disp_h & ~1
-        cw = max(2, min(disp_w, int(round(ch * target_ar)) & ~1))
-        max_x = max(0, disp_w - cw)
-        cx_mid = max_x // 2
-        cx = cx_mid
-        mid_x = disp_w / 2.0
-        if facecam_box is not None:
-            fc_x0 = max(0, int(round(facecam_box[0] * disp_w)))
-            fc_x1 = min(disp_w, int(round(facecam_box[2] * disp_w)))
-            overlaps = (fc_x1 > cx_mid) and (fc_x0 < cx_mid + cw)
-            if overlaps:
-                cands: list[int] = []
-                # Opsi geser ke kanan tepat melewati tepi kanan facecam.
-                if 0 <= fc_x1 <= max_x and fc_x1 <= mid_x <= fc_x1 + cw:
-                    cands.append(fc_x1)
-                # Opsi geser ke kiri tepat melewati tepi kiri facecam.
-                cand_l = fc_x0 - cw
-                if 0 <= cand_l <= max_x and cand_l <= mid_x <= cand_l + cw:
-                    cands.append(cand_l)
-                if cands:
-                    cx = min(cands, key=lambda c: abs(c - cx_mid))
-                else:
-                    # Menjauh penuh mengeluarkan titik tengah layar -> tetap di tengah.
-                    cx = cx_mid
-        cy = 0
-    else:
-        cw = disp_w & ~1
-        ch = max(2, min(disp_h, int(round(cw / target_ar)) & ~1))
-        max_y = max(0, disp_h - ch)
-        cy_mid = max_y // 2
-        cy = cy_mid
-        mid_y = disp_h / 2.0
-        if facecam_box is not None:
-            fc_y0 = max(0, int(round(facecam_box[1] * disp_h)))
-            fc_y1 = min(disp_h, int(round(facecam_box[3] * disp_h)))
-            overlaps = (fc_y1 > cy_mid) and (fc_y0 < cy_mid + ch)
-            if overlaps:
-                cands = []
-                if 0 <= fc_y1 <= max_y and fc_y1 <= mid_y <= fc_y1 + ch:
-                    cands.append(fc_y1)
-                cand_u = fc_y0 - ch
-                if 0 <= cand_u <= max_y and cand_u <= mid_y <= cand_u + ch:
-                    cands.append(cand_u)
-                if cands:
-                    cy = min(cands, key=lambda c: abs(c - cy_mid))
-                else:
-                    cy = cy_mid
-        cx = 0
-    return (cx & ~1, cy & ~1, cw & ~1, ch & ~1)
-
-
 def _fill_panel_filter(
     in_lbl: str,
     out_lbl: str,
@@ -301,7 +226,7 @@ def _fit_panel_filter(
     return (
         f"[{in_lbl}]{prefix}split=2[{uid}_bi][{uid}_fi];"
         f"[{uid}_bi]scale={bg_w}:{bg_h}:force_original_aspect_ratio=increase:flags=bilinear,"
-        f"crop={bg_w}:{bg_h},gblur=sigma=10,scale={panel_w}:{panel_h}:flags=bilinear,"
+        f"crop={bg_w}:{bg_h},{RGB_BLUR_10},scale={panel_w}:{panel_h}:flags=bilinear,"
         f"setsar=1[{uid}_bg];"
         f"[{uid}_fi]scale={panel_w}:{panel_h}:force_original_aspect_ratio=decrease:"
         f"flags=bicubic,setsar=1[{uid}_fg];"
@@ -314,87 +239,11 @@ def _blur_filter_inline(src_lbl: str, dst_lbl: str) -> str:
     return (
         f"[{src_lbl}]split=2[{uid}_bi][{uid}_fi];"
         f"[{uid}_bi]scale=136:240:force_original_aspect_ratio=increase:flags=bilinear,"
-        f"crop=136:240,gblur=sigma=12,scale={OUT_W}:{OUT_H}:flags=bilinear,setsar=1[{uid}_bg];"
+        f"crop=136:240,{RGB_BLUR_12},scale={OUT_W}:{OUT_H}:flags=bilinear,setsar=1[{uid}_bg];"
         f"[{uid}_fi]scale={OUT_W}:{OUT_H}:force_original_aspect_ratio=decrease:"
         f"flags=bicubic,setsar=1[{uid}_fg];"
         f"[{uid}_bg][{uid}_fg]overlay=(W-w)/2:(H-h)/2,setsar=1[{dst_lbl}]"
     )
-
-
-def _compute_slices(
-    layout_plan: LayoutPlan, time_map: TimeMap, analysis_start_s: float
-) -> list[dict]:
-    """Petakan adegan ke rentang frame hasil.
-
-    Satu slice boleh berisi beberapa potongan sumber (`pieces`) bila jeda di tengah adegan
-    dibuang. Tiap potongan menyimpan waktu sumbernya sendiri agar kamera tidak ikut tergeser.
-    """
-    fps_f = float(time_map.fps)
-    scenes = layout_plan.scenes
-    slices: list[dict] = []
-
-    def _add(sc, f0: int, f1: int, src_rel: float) -> None:
-        if f1 <= f0:
-            return
-        if not (
-            slices
-            and slices[-1]["scene"].scene_id == sc.scene_id
-            and slices[-1]["f1"] == f0
-        ):
-            slices.append({"f0": f0, "f1": f1, "scene": sc, "pieces": []})
-        slices[-1]["f1"] = f1
-        slices[-1]["pieces"].append((f0, f1, src_rel))
-
-    for seg in time_map.segments:
-        rel0 = seg.src_start_s - analysis_start_s
-        # Batas adegan dalam frame hasil; celah pembulatan ditutup oleh adegan sesudahnya.
-        cur = seg.dst_start_frame
-        for sc in scenes:
-            if sc.end_s <= rel0 + 1e-4 or cur >= seg.dst_end_frame:
-                continue
-            end_f = seg.dst_start_frame + int(round((sc.end_s - rel0) * fps_f))
-            end_f = min(seg.dst_end_frame, max(cur, end_f))
-            _add(sc, cur, end_f, rel0 + (cur - seg.dst_start_frame) / fps_f)
-            cur = end_f
-        if cur < seg.dst_end_frame and scenes:
-            _add(scenes[-1], cur, seg.dst_end_frame, rel0 + (cur - seg.dst_start_frame) / fps_f)
-    return slices
-
-
-def _slice_camera_points(
-    cam: list[dict], sl: dict, fps_f: float, disp_w: int, cw: int, max_x: int
-) -> list[tuple[float, float, bool]]:
-    """Titik `(detik lokal slice, x piksel, lompat)` dari jalur kamera, per potongan sumber."""
-
-    def _px(cx: float) -> float:
-        return max(0.0, min(float(max_x), cx * disp_w - cw / 2.0))
-
-    def _cx_at(t: float) -> float:
-        prev = cam[0]
-        for p in cam:
-            if float(p["t_s"]) > t + 1e-6:
-                t0, t1 = float(prev["t_s"]), float(p["t_s"])
-                if p.get("cut", False) or t1 <= t0 or t <= t0:
-                    return float(prev["cx"])
-                return float(prev["cx"]) + (float(p["cx"]) - float(prev["cx"])) * (t - t0) / (
-                    t1 - t0
-                )
-            prev = p
-        return float(prev["cx"])
-
-    pts: list[tuple[float, float, bool]] = []
-    if not cam:
-        return [(0.0, _px(0.5), False)]
-    for k, (f0, f1, src0) in enumerate(sl["pieces"]):
-        t_loc0 = (f0 - sl["f0"]) / fps_f
-        src1 = src0 + (f1 - f0) / fps_f
-        pts.append((t_loc0, _px(_cx_at(src0)), k > 0))
-        for p in cam:
-            t = float(p["t_s"])
-            if src0 + 1e-6 < t < src1 - 1e-6:
-                pts.append((t_loc0 + t - src0, _px(float(p["cx"])), bool(p.get("cut", False))))
-        pts.append((t_loc0 + (f1 - f0 - 1) / fps_f, _px(_cx_at(src1 - 1.0 / fps_f)), False))
-    return pts
 
 
 def _append_scene_slice_filter(
@@ -420,100 +269,32 @@ def _append_scene_slice_filter(
         return
     if sc.mode == "split_two":
         half_h = OUT_H // 2
-        half_w = max(2, (disp_w // 2) & ~1)
-        panel_ar = OUT_W / half_h
-        if (half_w / disp_h) > panel_ar:
-            pw = max(2, int(round(disp_h * panel_ar)) & ~1)
-            ph = max(2, disp_h & ~1)
-        else:
-            pw = half_w
-            ph = max(2, int(round(half_w / panel_ar)) & ~1)
-        lx = max(0, (half_w - pw) // 2)
-        rx = min(max(half_w, half_w + (half_w - pw) // 2), max(0, disp_w - pw))
-        py = max(0, (disp_h - ph) // 2)
+        (lx, py, pw, ph), (rx, _, _, _) = split_two_crops(disp_w, disp_h)
         parts.append(
             f"[{lb_trim}]split=2[{lb_out}_st][{lb_out}_sb];"
-            f"[{lb_out}_st]crop={pw}:{ph}:{lx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,setsar=1[{lb_out}_pt];"  # noqa: E501
-            f"[{lb_out}_sb]crop={pw}:{ph}:{rx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,setsar=1[{lb_out}_pb];"  # noqa: E501
+            f"[{lb_out}_st]crop={pw}:{ph}:{lx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,"
+            f"setsar=1[{lb_out}_pt];"
+            f"[{lb_out}_sb]crop={pw}:{ph}:{rx}:{py},scale={OUT_W}:{half_h}:flags=bicubic,"
+            f"setsar=1[{lb_out}_pb];"
             f"[{lb_out}_pt][{lb_out}_pb]vstack=inputs=2,setsar=1[{lb_out}]"
         )
         return
 
-    sc_fbox = getattr(sc, "facecam_box", None) or layout_plan.facecam_box
-    if sc.mode == "pip_split" and sc_fbox is not None:
-        bx0, by0, bx1, by1 = sc_fbox
-        fx = max(0, min(disp_w - 4, int(round(bx0 * disp_w)) & ~1))
-        fy = max(0, min(disp_h - 4, int(round(by0 * disp_h)) & ~1))
-        fw = max(4, min(disp_w - fx, int(round((bx1 - bx0) * disp_w)) & ~1))
-        fh = max(4, min(disp_h - fy, int(round((by1 - by0) * disp_h)) & ~1))
-        sc_ct = getattr(sc, "content_type", "") or layout_plan.content_type
-        pip_r = max(0.20, min(0.80, float(getattr(sc, "pip_ratio", layout_plan.pip_ratio))))
-        c_mode = str(
-            getattr(sc, "pip_content_mode", "")
-            or getattr(layout_plan, "pip_content_mode", "penuh" if sc_ct == "gaming" else "utuh")
-        )
-        inset = max(0, int(getattr(sc, "facecam_inset_px", layout_plan.facecam_inset_px)))
-        if sc_ct == "gaming" and inset > 0 and fw > 2 * inset + 16 and fh > 2 * inset + 16:
-            fx = (fx + inset) & ~1
-            fy = (fy + inset) & ~1
-            fw = max(4, (fw - 2 * inset) & ~1)
-            fh = max(4, (fh - 2 * inset) & ~1)
-
-        top_h = max(64, min(OUT_H - 64, int(round(OUT_H * pip_r)) & ~1))
-        bot_h = OUT_H - top_h
+    if sc.mode == "pip_split" and (sc.facecam_box or layout_plan.facecam_box) is not None:
+        top_h, top, bottom = pip_panels(sc, layout_plan, disp_w, disp_h)
         parts.append(f"[{lb_trim}]split=2[{lb_out}_t][{lb_out}_b]")
-        if sc_ct == "gaming":
-            if c_mode == "penuh":
-                face = getattr(sc, "face_box", None)
-                if face is not None:
-                    inner = (fx / disp_w, fy / disp_h, (fx + fw) / disp_w, (fy + fh) / disp_h)
-                    face = relative_box(face, inner)
-                cx, cy, cw, ch = facecam_panel_crop(fw, fh, OUT_W, top_h, face)
-                parts.append(
-                    _fill_panel_filter(
-                        f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, (fx + cx, fy + cy, cw, ch)
-                    )
-                )
-                bot_crop = _full_panel_crop_avoiding_facecam(
-                    disp_w, disp_h, OUT_W, bot_h, sc_fbox
-                )
-                parts.append(
-                    _fill_panel_filter(f"{lb_out}_b", f"{lb_out}_pb", OUT_W, bot_h, bot_crop)
-                )
-            else:
-                parts.append(
-                    _fit_panel_filter(f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, (fx, fy, fw, fh))
-                )
-                parts.append(_fit_panel_filter(f"{lb_out}_b", f"{lb_out}_pb", OUT_W, bot_h, None))
-        elif sc_ct == "vtuber":
-            if c_mode == "penuh":
-                top_crop = _full_panel_crop_avoiding_facecam(
-                    disp_w, disp_h, OUT_W, top_h, sc_fbox
-                )
-                parts.append(
-                    _fill_panel_filter(f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, top_crop)
-                )
-            else:
-                parts.append(_fit_panel_filter(f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, None))
-            parts.append(
-                _fit_panel_filter(f"{lb_out}_b", f"{lb_out}_pb", OUT_W, bot_h, (fx, fy, fw, fh))
-            )
-        else:
-            # Berbagi layar (screenshare): wajah di atas, layar/dokumen utuh di bawah.
-            parts.append(
-                _fit_panel_filter(f"{lb_out}_t", f"{lb_out}_pt", OUT_W, top_h, (fx, fy, fw, fh))
-            )
-            parts.append(_fit_panel_filter(f"{lb_out}_b", f"{lb_out}_pb", OUT_W, bot_h, None))
+        for panel, lb, h in ((top, "t", top_h), (bottom, "b", OUT_H - top_h)):
+            make = _fill_panel_filter if panel.fill else _fit_panel_filter
+            parts.append(make(f"{lb_out}_{lb}", f"{lb_out}_p{lb}", OUT_W, h, panel.crop))
         parts.append(f"[{lb_out}_pt][{lb_out}_pb]vstack=inputs=2,setsar=1[{lb_out}]")
         return
 
     # Mode default: `crop` mengikuti pembicara dengan lompatan 1 frame berbasis `n`.
-    cw = max(2, min(disp_w, int(round(sc.crop_w_norm * disp_w)) & ~1))
-    ch = max(2, min(disp_h, int(round(sc.crop_h_norm * disp_h)) & ~1))
+    cw, ch = follow_crop_size(sc, disp_w, disp_h)
     max_x = max(0, disp_w - cw)
     cy_px = max(0, (disp_h - ch) // 2)
     cam = [p for p in layout_plan.camera_path if int(p["scene_id"]) == sc.scene_id]
-    pts = _slice_camera_points(cam, sl, fps_f, disp_w, cw, max_x)
+    pts = slice_camera_points(cam, sl, fps_f, disp_w, cw, max_x)
     x_expr = _crop_x_expr(pts, max_x, fps=fps_f)
     parts.append(
         f"[{lb_trim}]crop={cw}:{ch}:x='{x_expr}':y={cy_px},"
@@ -534,7 +315,7 @@ def _build_auto_layout_filters(
     slices = (
         slices_override
         if slices_override is not None
-        else _compute_slices(layout_plan, time_map, analysis_start_s)
+        else compute_slices(layout_plan, time_map, analysis_start_s)
     )
     if not slices:
         return [_blur_filter_inline("vc", "vl")]
@@ -854,7 +635,7 @@ def _render_clip_once(
 ) -> dict:
     fade_s = max(0.0, fade_ms / 1000.0)
     auto = layout == "otomatis" and layout_plan is not None
-    slices = _compute_slices(layout_plan, time_map, analysis_start_s) if auto else []
+    slices = compute_slices(layout_plan, time_map, analysis_start_s) if auto else []
     if len(slices) > SINGLE_PASS_MAX_SLICES:
         extra = _render_in_chunks(
             info, time_map, layout_plan, slices, dst, ass_content, use_nvenc,

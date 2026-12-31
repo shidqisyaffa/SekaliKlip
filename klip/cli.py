@@ -1,22 +1,25 @@
-"""Antarmuka baris perintah `klip` untuk Fase 1 SekaliKlip."""
+"""Antarmuka baris perintah `klip`."""
 
 from __future__ import annotations
 
 import argparse
+import json
+import os
 import sys
 import time
 from pathlib import Path
 
 from klip import APP_NAME, __version__
 from klip.align import align_transcript
+from klip.alur import apply_layout_overrides, compose_captions, get_transcript, write_atomic
 from klip.asr import transcribe_video
 from klip.caption import (
     CAPTION_POSITIONS,
     PRESETS,
-    build_ass,
-    map_words_to_output,
-    resolve_caption_position,
 )
+from klip.cari import Candidate, SearchOptions, find_clips
+from klip.llm import LlmClient, LlmError
+from klip.llm_lokal import LocalLlm
 from klip.media import UnsupportedMediaError, create_preview_proxy, extract_audio_16k, probe_media
 from klip.overlay import render_debug_overlay
 from klip.proyek import Project, Transcript
@@ -24,104 +27,6 @@ from klip.render import LAYOUTS, render_clip
 from klip.timemap import TimeMap
 from klip.vad import build_keep_intervals
 from klip.vision import analyze_video, deserialize_plan_full
-from klip.vision_core import pip_caption_y
-
-
-def _parse_kotak_facecam(raw: str | None, disp_w: int, disp_h: int) -> tuple[float, float, float, float] | None:  # noqa: E501
-    if not raw:
-        return None
-    parts = [p.strip() for p in raw.split(",")]
-    if len(parts) != 4:
-        raise ValueError("Format --kotak-facecam harus 'x,y,w,h' (piksel video asli).")
-    x, y, w, h = (float(p) for p in parts)
-    if w <= 4 or h <= 4:
-        raise ValueError("Lebar/tinggi --kotak-facecam harus > 4 piksel.")
-    # Tolak kotak yang seluruhnya atau hampir seluruhnya berada di luar dimensi video.
-    ix0 = max(0.0, x)
-    iy0 = max(0.0, y)
-    ix1 = min(float(disp_w), x + w)
-    iy1 = min(float(disp_h), y + h)
-    iw = max(0.0, ix1 - ix0)
-    ih = max(0.0, iy1 - iy0)
-    overlap_frac = (iw * ih) / max(1.0, w * h)
-    if iw < 16.0 or ih < 16.0 or overlap_frac < 0.25:
-        raise ValueError(
-            f"--kotak-facecam ({x:.0f},{y:.0f},{w:.0f},{h:.0f}) hampir seluruhnya atau "
-            f"seluruhnya di luar gambar ({disp_w}x{disp_h}; area yang masuk {overlap_frac*100:.0f}%)."  # noqa: E501
-        )
-    return (
-        round(ix0 / disp_w, 4),
-        round(iy0 / disp_h, 4),
-        round(ix1 / disp_w, 4),
-        round(iy1 / disp_h, 4),
-    )
-
-
-def _apply_layout_overrides(
-    layout_plan,
-    info,
-    kotak_facecam: str | None,
-    rasio_bagi: float | None,
-    mode_isi_pip: str | None,
-) -> None:
-    fc_ov = _parse_kotak_facecam(kotak_facecam, info.display_width, info.display_height)
-    if layout_plan is None:
-        return
-    if fc_ov is not None:
-        layout_plan.facecam_box = fc_ov
-        layout_plan.facecam_inset_px = 0  # hormati kotak pilihan pengguna tepat
-        for sc in layout_plan.scenes:
-            if sc.mode == "pip_split":
-                sc.facecam_box = fc_ov
-                sc.facecam_inset_px = 0
-    if rasio_bagi is not None:
-        new_r = round(max(0.20, min(0.80, float(rasio_bagi))), 3)
-        layout_plan.pip_ratio = new_r
-        for sc in layout_plan.scenes:
-            if sc.mode == "pip_split":
-                sc.pip_ratio = new_r
-                sc.caption_y = pip_caption_y(
-                    sc.content_type or layout_plan.content_type, new_r,
-                    info.display_width, info.display_height,
-                )
-    if mode_isi_pip is not None:
-        layout_plan.pip_content_mode = mode_isi_pip
-        for sc in layout_plan.scenes:
-            if sc.mode == "pip_split":
-                sc.pip_content_mode = mode_isi_pip
-
-
-def _build_caption_y_schedule(
-    layout_plan,
-    time_map: TimeMap,
-    analysis_start_s: float,
-) -> list[tuple[float, float, int]] | None:
-    """Bangun jadwal `(t0_out, t1_out, y_px)` agar caption mengikuti susunan tiap adegan."""
-    if layout_plan is None or not layout_plan.scenes:
-        return None
-    sched: list[tuple[float, float, int]] = []
-    cur_t = 0.0
-    for seg in time_map.segments:
-        seg_rel0 = seg.src_start_s - analysis_start_s
-        seg_rel1 = seg.src_end_s - analysis_start_s
-        for sc in layout_plan.scenes:
-            ov0 = max(seg_rel0, sc.start_s)
-            ov1 = min(seg_rel1, sc.end_s)
-            if ov1 <= ov0 + 1e-4:
-                continue
-            y_val = (
-                sc.caption_y
-                if getattr(sc, "caption_y", None) is not None
-                else layout_plan.recommended_caption_y
-            )
-            t0_out = cur_t + (ov0 - seg_rel0)
-            t1_out = cur_t + (ov1 - seg_rel0)
-            if sched and sched[-1][2] == int(y_val) and abs(sched[-1][1] - t0_out) < 0.01:
-                sched[-1] = (sched[-1][0], t1_out, int(y_val))
-            else:
-                sched.append((t0_out, t1_out, int(y_val)))
-        cur_t += seg.duration_s
-    return sched or None
 
 
 def _cmd_gaya(_args: argparse.Namespace) -> int:
@@ -255,7 +160,7 @@ def _cmd_buat(args: argparse.Namespace) -> int:
         layout_plan, vis_timings = analyze_video(
             src, start_s=mulai, end_s=selesai, force_cpu=args.cpu
         )
-        _apply_layout_overrides(
+        apply_layout_overrides(
             layout_plan, info, args.kotak_facecam, args.rasio_bagi, args.mode_isi_pip
         )
         print(
@@ -274,38 +179,13 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             print("      [saran] Dua pembicara sering bersahutan; coba juga --tata-letak bagi_dua.")
 
     # 4. Bangun ASS (bila ada kata) dengan posisi caption mengikuti susunan tiap adegan.
-    cap_y_override: int | None = None
-    cap_y_schedule: list[tuple[float, float, int]] | None = None
-    if (
-        args.tata_letak == "otomatis"
-        and args.posisi_caption == "auto"
-        and layout_plan is not None
-    ):
-        cap_y_override = layout_plan.recommended_caption_y
-        cap_y_schedule = _build_caption_y_schedule(layout_plan, time_map, mulai)
-        eff_pos = "bawah"
-    else:
-        eff_pos = resolve_caption_position(args.posisi_caption, layout=args.tata_letak)
     ass_content: str | None = None
     if transcript and transcript.words and not args.tanpa_caption:
-        dst_words = map_words_to_output(transcript.words, time_map)
-        ass_content, groups = build_ass(
-            dst_words,
-            preset_name=args.gaya,
-            total_duration_s=time_map.total_duration_s,
-            ycbcr_matrix="TV.709",
-            position=eff_pos,
-            center_y_override=cap_y_override,
-            caption_y_schedule=cap_y_schedule,
+        ass_content, groups, y_info = compose_captions(
+            transcript.words, time_map, args.gaya, args.posisi_caption, args.tata_letak,
+            layout_plan, mulai,
         )
-        uniq_ys = sorted({y for _, _, y in cap_y_schedule}) if cap_y_schedule else []
-        y_info = (
-            f"y={uniq_ys}" if len(uniq_ys) > 1
-            else (f"y={cap_y_override}" if cap_y_override is not None else f"posisi={eff_pos}")
-        )
-        print(
-            f"      ASS dibuat: {len(dst_words)} kata dalam {len(groups)} kelompok ({y_info})."
-        )
+        print(f"      ASS dibuat: {len(groups)} kelompok kata ({y_info}).")
 
     # 5. Render sekali jalan.
     print("  5/5 Render sekali jalan lewat FFmpeg ...")
@@ -333,11 +213,12 @@ def _cmd_buat(args: argparse.Namespace) -> int:
             time_map=time_map.to_dict(),
             transcript=transcript.to_dict() if transcript else None,
             caption_style=args.gaya,
-            caption_position=eff_pos,
+            caption_position=args.posisi_caption,
             layout=args.tata_letak,
             remove_silence=bool(args.buang_jeda),
             output_path=res["output_path"],
             layout_plan=layout_plan.to_summary_dict() if layout_plan else None,
+            analysis_start_s=mulai,
         )
         proj.save(Path(args.simpan_proyek))
         print(f"  Proyek tersimpan -> {args.simpan_proyek}")
@@ -358,38 +239,25 @@ def _cmd_render_proyek(args: argparse.Namespace) -> int:
     transcript = Transcript.from_dict(proj.transcript) if proj.transcript else None
     layout = args.tata_letak or proj.layout
     style = args.gaya or proj.caption_style
-    pos_arg = args.posisi_caption or "auto"
     layout_plan = None
     if proj.layout_plan is not None:
         layout_plan, _ = deserialize_plan_full(proj.layout_plan)
-    _apply_layout_overrides(
+    apply_layout_overrides(
         layout_plan, info, args.kotak_facecam, args.rasio_bagi, args.mode_isi_pip
     )
 
-    cap_y_override: int | None = None
-    cap_y_schedule: list[tuple[float, float, int]] | None = None
-    analysis_start_s = time_map.segments[0].src_start_s if time_map.segments else 0.0
-    # Bila pengguna mengganti --tata-letak tanpa --posisi-caption eksplisit, hitung ulang
-    # posisi caption sesuai tata letak baru (mis. otomatis -> bagi_dua => tengah y=960).
-    layout_changed = args.tata_letak is not None and args.tata_letak != proj.layout
-    if layout == "otomatis" and pos_arg == "auto" and layout_plan is not None:
-        cap_y_override = layout_plan.recommended_caption_y
-        cap_y_schedule = _build_caption_y_schedule(layout_plan, time_map, analysis_start_s)
-        eff_pos = "bawah"
-    elif args.posisi_caption is not None:
-        eff_pos = resolve_caption_position(args.posisi_caption, layout=layout)
-    elif layout_changed:
-        eff_pos = resolve_caption_position("auto", layout=layout)
-    else:
-        eff_pos = resolve_caption_position(proj.caption_position, layout=layout)
+    # Proyek lama tidak mencatat titik nol analisis; di sana awal klip dianggap titik nolnya.
+    analysis_start_s = proj.analysis_start_s
+    if analysis_start_s is None:
+        analysis_start_s = time_map.segments[0].src_start_s if time_map.segments else 0.0
+    # Tata letak baru memakai posisi bawaannya sendiri, kecuali pengguna memilih posisi.
+    same_layout = args.tata_letak in (None, proj.layout)
+    position = args.posisi_caption or (proj.caption_position if same_layout else "auto")
 
     ass_content: str | None = None
     if transcript and transcript.words and not args.tanpa_caption:
-        dst_words = map_words_to_output(transcript.words, time_map)
-        ass_content, _ = build_ass(
-            dst_words, preset_name=style, total_duration_s=time_map.total_duration_s,
-            ycbcr_matrix="TV.709", position=eff_pos, center_y_override=cap_y_override,
-            caption_y_schedule=cap_y_schedule,
+        ass_content, _, _ = compose_captions(
+            transcript.words, time_map, style, position, layout, layout_plan, analysis_start_s
         )
 
     out_path = Path(args.output) if args.output else Path(proj.output_path or proj_path.with_suffix(".mp4"))  # noqa: E501
@@ -406,6 +274,76 @@ def _cmd_render_proyek(args: argparse.Namespace) -> int:
         f"  Selesai dalam {time.perf_counter() - t_all:.2f} s -> {res['output_path']} "
         f"({res['encoder']}, {res['total_frames']} frame)"
     )
+    return 0
+
+
+def _waktu(t: float) -> str:
+    return f"{int(t) // 60:02d}:{int(t) % 60:02d}"
+
+
+def _cetak_klip(clips: list[Candidate]) -> None:
+    for i, c in enumerate(clips, start=1):
+        print(
+            f"\n{i:>2}. [{c.score:>3.0f}] {_waktu(c.start_s)}-{_waktu(c.end_s)} "
+            f"({c.end_s - c.start_s:.0f} dtk)  {c.title}\n      {c.reason}"
+        )
+
+
+def _cmd_cari(args: argparse.Namespace) -> int:
+    src = Path(args.video)
+    info = probe_media(src)
+    if not info.has_audio:
+        raise UnsupportedMediaError("Video ini tidak punya suara, jadi tidak ada yang bisa dicari.")
+    if not 5 <= args.min < args.maks <= 180:
+        raise ValueError("Panjang klip harus 5-180 detik, dan --min lebih kecil dari --maks.")
+    t0 = time.perf_counter()
+    print(f"[{APP_NAME}] Mencari klip di {src.name} ({_waktu(info.duration_s)})")
+    transcript = get_transcript(
+        src, language=args.bahasa, force_cpu=args.cpu,
+        on_start=lambda: print("  1/2 Transkripsi video penuh ..."),
+    )
+    print(f"  Transkrip: {len(transcript.words)} kata, {time.perf_counter() - t0:.1f} dtk")
+    if not transcript.words:
+        print("  Tidak ada ucapan di video ini.")
+        return 0
+
+    opts = SearchOptions(args.min, args.maks, args.jumlah, args.kriteria)
+    t1 = time.perf_counter()
+
+    def jalankan(llm: LlmClient):
+        return find_clips(
+            transcript, llm, opts, duration_s=info.duration_s,
+            progress=lambda f, m: print(f"  2/2 {f * 100:3.0f}%  {m}", flush=True),
+        )
+
+    if args.llm_url:
+        print(f"  Teks transkrip dikirim ke {args.llm_url} (model {args.llm_model}).")
+        hasil = jalankan(
+            LlmClient(args.llm_url, args.llm_model or "", os.environ.get("KLIP_LLM_KEY"),
+                      parallel=4)
+        )
+    else:
+        with LocalLlm(force_cpu=args.cpu) as llm:
+            hasil = jalankan(llm)
+    for w in hasil.warnings:
+        print(f"  [peringatan] {w}")
+    print(
+        f"  Selesai: {len(hasil.clips)} klip dari {hasil.proposals} usulan di {hasil.windows} "
+        f"bagian, {time.perf_counter() - t1:.1f} dtk"
+    )
+    if not hasil.clips:
+        print("  Tidak ada bagian yang cukup kuat. Coba kriteria lain atau panjang yang berbeda.")
+    _cetak_klip(hasil.clips)
+    if args.output:
+        write_atomic(
+            Path(args.output),
+            json.dumps(
+                {"video": info.path, "klip": [c.to_dict() for c in hasil.clips],
+                 "peringatan": hasil.warnings},
+                ensure_ascii=False, indent=2,
+            ),
+        )
+        print(f"\n  Daftar klip tersimpan -> {args.output}")
     return 0
 
 
@@ -525,6 +463,23 @@ def build_parser() -> argparse.ArgumentParser:
     p_rp.add_argument("--cpu", action="store_true")
     p_rp.set_defaults(func=_cmd_render_proyek)
 
+    p_cari = sub.add_parser("cari", help="Cari bagian video panjang yang layak jadi klip.")
+    p_cari.add_argument("video", help="Path berkas video sumber.")
+    p_cari.add_argument("-o", "--output", help="Simpan daftar klip ke berkas JSON.")
+    p_cari.add_argument("--jumlah", type=int, default=None, help="Jumlah klip paling banyak.")
+    p_cari.add_argument("--min", type=float, default=20.0, help="Panjang klip minimum (detik).")
+    p_cari.add_argument("--maks", type=float, default=90.0, help="Panjang klip maksimum (detik).")
+    p_cari.add_argument("--kriteria", default="", help="Yang dicari, mis. 'bagian yang lucu'.")
+    p_cari.add_argument("--bahasa", choices=["id", "en", "ja"], default=None)
+    p_cari.add_argument(
+        "--llm-url", default=None,
+        help="Pakai layanan bergaya OpenAI (kunci dari variabel KLIP_LLM_KEY). "
+        "Teks transkrip akan dikirim ke sana. Bawaan: model lokal.",
+    )
+    p_cari.add_argument("--llm-model", default=None, help="Nama model di layanan itu.")
+    p_cari.add_argument("--cpu", action="store_true", help="Paksa mode CPU (tanpa GPU).")
+    p_cari.set_defaults(func=_cmd_cari)
+
     p_dbg = sub.add_parser(
         "debug-susunan",
         help="Gambar kotak wajah, pembicara, facecam, batas adegan, dan bidang crop.",
@@ -555,6 +510,9 @@ def main(argv: list[str] | None = None) -> int:
     except FileNotFoundError as exc:
         print(f"[tidak ditemukan] {exc}", file=sys.stderr)
         return 2
+    except LlmError as exc:
+        print(f"[model bahasa] {exc}", file=sys.stderr)
+        return 3
     except Exception as exc:
         print(f"[gagal] {exc}", file=sys.stderr)
         return 1

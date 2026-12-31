@@ -11,13 +11,14 @@ import pytest
 
 from klip.media import probe_media
 from klip.proyek import Project
-from klip.render import _crop_x_expr, _full_panel_crop_avoiding_facecam
+from klip.render import _crop_x_expr
 from klip.speaker import (
     cluster_speaker_embeddings,
     compute_wespeaker_fbank_80,
     snap_switches_to_energy_valley,
     viterbi_select_speakers,
 )
+from klip.tata import full_panel_crop
 from klip.timemap import TimeMap
 from klip.vision_core import (
     FaceTrack,
@@ -212,7 +213,7 @@ def test_crop_x_expr_instant_1frame_cut_step() -> None:
     assert "slope" not in expr and "+(" not in expr
 
     # Smart crop gaming menjauhi facecam kiri bawah.
-    cx, _cy, cw, _ch = _full_panel_crop_avoiding_facecam(1280, 720, 1080, 1248, (0.02, 0.72, 0.27, 0.97))  # noqa: E501
+    cx, _cy, cw, _ch = full_panel_crop(1280, 720, 1080, 1248, (0.02, 0.72, 0.27, 0.97))  # noqa: E501
     assert cx > 0 and cx + cw <= 1280
 
 
