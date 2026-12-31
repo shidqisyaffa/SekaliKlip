@@ -14,9 +14,13 @@ concurrency:
 
 jobs:
   python:
-    name: Python (tanpa GPU dan model)
+    name: Python tanpa GPU dan model (${{ matrix.bagian }} dari 4)
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        bagian: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: astral-sh/setup-uv@v10.4.2
@@ -26,7 +30,9 @@ jobs:
         run: choco install ffmpeg -y --no-progress
       - run: uv sync --locked
       - run: uv run --no-sync ruff check .
-      - run: uv run --no-sync pytest -q --durations=10
+      - name: Tes
+        shell: bash
+        run: ls tests/test_*.py | awk "NR % 4 == ${{ matrix.bagian }} - 1" | xargs uv run --no-sync pytest -q --durations=5 -o faulthandler_timeout=240
 
   web:
     name: Halaman web
