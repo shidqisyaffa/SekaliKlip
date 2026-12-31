@@ -135,7 +135,7 @@ Halaman yang sudah dibangun ikut disimpan di `klip/web/`, jadi Node hanya diperl
 
 Kode SekaliKlip berlisensi [MIT](LICENSE). Komponen lain punya lisensinya sendiri:
 
-- [JASSUB](https://github.com/ThaUnknown/jassub) (LGPL-2.1 atau lebih baru), Svelte (MIT), dan font Archivo (OFL) ikut di halaman web. Teks lengkapnya di [klip/web/LISENSI.txt](klip/web/LISENSI.txt).
+- [JASSUB](https://github.com/ThaUnknown/jassub) (LGPL-2.1 atau lebih baru), Svelte (MIT), dan font Archivo (OFL) ikut di halaman web. Teks lengkapnya, termasuk untuk libass, FriBidi, FreeType, dan HarfBuzz di dalam JASSUB, ada di [klip/web/LISENSI.txt](klip/web/LISENSI.txt).
 - Font caption Montserrat, Poppins, Anton, dan Noto Sans JP berlisensi OFL, ada di [assets/licenses/](assets/licenses/).
 - Model diunduh terpisah dari sumber aslinya, berlisensi MIT atau Apache-2.0. Rinciannya di [models/README.md](models/README.md).
 - FFmpeg dan yt-dlp dipasang terpisah dan tidak ikut di repo ini. Pustaka cuBLAS dari NVIDIA diunduh `uv` dengan lisensi NVIDIA.
