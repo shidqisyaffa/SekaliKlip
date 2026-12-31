@@ -59,7 +59,7 @@ def test_transkrip_disimpan_dan_dipakai_lagi(tmp_path: Path, monkeypatch) -> Non
     video.write_bytes(b"isi video")
     panggilan: list[str | None] = []
 
-    def palsu(path, language=None, force_cpu=False):
+    def palsu(path, language=None, force_cpu=False, on_progress=None):
         panggilan.append(language)
         return _transkrip()
 

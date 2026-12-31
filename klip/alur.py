@@ -11,6 +11,7 @@ from pathlib import Path
 from klip.align import align_transcript
 from klip.asr import DEFAULT_WHISPER_DIR, transcribe_video
 from klip.caption import CaptionGroup, build_ass, map_words_to_output, resolve_caption_position
+from klip.kemajuan import OnProgress, Stages
 from klip.proyek import Transcript, Word
 from klip.timemap import TimeMap
 from klip.vision_core import LayoutPlan, pip_caption_y
@@ -152,11 +153,17 @@ def compose_captions(
 
 
 def _transcribe_and_align(
-    path: Path, language: str | None = None, force_cpu: bool = False
+    path: Path,
+    language: str | None = None,
+    force_cpu: bool = False,
+    on_progress: OnProgress | None = None,
 ) -> Transcript:
-    tr = transcribe_video(path, language=language, force_cpu=force_cpu)
+    stages = Stages({"teks": 0.8, "waktu": 0.2}, lambda _n, f: on_progress and on_progress(f))
+    tr = transcribe_video(
+        path, language=language, force_cpu=force_cpu, on_progress=stages("teks")
+    )
     if tr.language == "id" and tr.words:
-        tr = align_transcript(path, tr, force_cpu=force_cpu)
+        tr = align_transcript(path, tr, force_cpu=force_cpu, on_progress=stages("waktu"))
     return tr
 
 
@@ -177,6 +184,7 @@ def get_transcript(
     force_cpu: bool = False,
     cache_dir: Path = TRANSCRIPT_CACHE,
     on_start: Callable[[], None] | None = None,
+    on_progress: OnProgress | None = None,
 ) -> Transcript:
     """Transkrip satu video penuh, disimpan agar pencarian dan klip berikutnya langsung jalan."""
     path = Path(video).resolve()
@@ -190,6 +198,8 @@ def get_transcript(
         pass
     if on_start is not None:
         on_start()
-    tr = _transcribe_and_align(path, language=language, force_cpu=force_cpu)
+    tr = _transcribe_and_align(
+        path, language=language, force_cpu=force_cpu, on_progress=on_progress
+    )
     write_atomic(cached, json.dumps(tr.to_dict(), ensure_ascii=False))
     return tr

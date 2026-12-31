@@ -6,7 +6,7 @@ import json
 import os
 import subprocess
 import tempfile
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from fractions import Fraction
 from pathlib import Path
 
@@ -83,6 +83,11 @@ class MediaInfo:
         d["is_vertical"] = self.is_vertical
         d["output_fps"] = f"{self.output_fps.numerator}/{self.output_fps.denominator}"
         return d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> MediaInfo:
+        known = {f.name for f in fields(cls)}
+        return cls(**{k: v for k, v in data.items() if k in known})
 
 
 def _parse_rotation(video_stream: dict) -> int:

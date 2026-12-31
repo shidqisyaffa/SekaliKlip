@@ -13,9 +13,8 @@ dependencies = [
     "pillow>=11.0",
     "soundfile>=0.13",
     "budoux>=0.6",
-    "pytest>=8.3",
-    "hypothesis>=6.100",
-    "ruff>=0.9",
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
 ]
 
 [project.scripts]
@@ -25,6 +24,9 @@ klip = "klip.cli:main"
 bench-browser = [
     "playwright>=1.50",
 ]
+youtube = [
+    "yt-dlp[default]>=2026.1",
+]
 
 [tool.uv]
 package = true
@@ -32,6 +34,14 @@ package = true
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2",
+    "hypothesis>=6.100",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["klip"]

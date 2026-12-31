@@ -1,0 +1,1 @@
+"""Aplikasi web lokal SekaliKlip."""

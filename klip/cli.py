@@ -11,7 +11,13 @@ from pathlib import Path
 
 from klip import APP_NAME, __version__
 from klip.align import align_transcript
-from klip.alur import apply_layout_overrides, compose_captions, get_transcript, write_atomic
+from klip.alur import (
+    ROOT,
+    apply_layout_overrides,
+    compose_captions,
+    get_transcript,
+    write_atomic,
+)
 from klip.asr import transcribe_video
 from klip.caption import (
     CAPTION_POSITIONS,
@@ -377,12 +383,25 @@ def _cmd_debug_susunan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_buka(args: argparse.Namespace) -> int:
+    from klip.server.jalankan import buka  # server hanya dimuat bila memang dipakai
+
+    return buka(args.port, Path(args.data), browser=not args.tanpa_browser)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="klip",
         description=f"{APP_NAME} — pembuat klip vertikal 9:16 dengan caption otomatis.",
     )
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p_buka = sub.add_parser("buka", help="Buka aplikasi web di browser.")
+    p_buka.add_argument("--port", type=int, default=8765, help="Nomor port (bawaan 8765).")
+    p_buka.add_argument("--data", default=str(ROOT / "data" / "aplikasi"),
+                        help="Folder penyimpanan proyek dan hasil.")
+    p_buka.add_argument("--tanpa-browser", action="store_true", help="Jangan buka browser.")
+    p_buka.set_defaults(func=_cmd_buka)
 
     p_gaya = sub.add_parser("gaya", help="Tampilkan daftar preset caption dan tata letak.")
     p_gaya.set_defaults(func=_cmd_gaya)

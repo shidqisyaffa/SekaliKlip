@@ -150,6 +150,20 @@ def new_doc(
     return ClipDoc(start_s, end_s, a0, a1, transcript.language, words)
 
 
+def extend_doc(
+    old: ClipDoc, transcript: Transcript, start_s: float, end_s: float,
+    analysis: tuple[float, float],
+) -> ClipDoc:
+    """Dokumen untuk rentang analisis baru dengan suntingan lama yang masih berlaku."""
+    doc = new_doc(transcript, start_s, end_s, analysis)
+    edited = {(w["s"], w["e"]): w for w in old.words}
+    doc.words = [dict(edited.get((w["s"], w["e"]), w)) for w in doc.words]
+    for name in ("cuts", "drop_silence", "captions", "style", "position", "layout",
+                 "facecam_box", "pip_ratio", "pip_content_mode"):
+        setattr(doc, name, getattr(old, name))
+    return doc
+
+
 def _removed_word_spans(words: list[dict], lo: float, hi: float) -> list[list[float]]:
     """Rentang video untuk tiap deret kata yang dihapus, tanpa menyentuh kata yang tersisa."""
     out: list[list[float]] = []

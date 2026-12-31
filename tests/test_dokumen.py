@@ -10,7 +10,14 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from test_render_potongan import CROP_W, H, W, _buat_sumber, _rencana, _titik
 
-from klip.dokumen import ClipDoc, DocError, compile_clip, keep_intervals, new_doc
+from klip.dokumen import (
+    ClipDoc,
+    DocError,
+    compile_clip,
+    extend_doc,
+    keep_intervals,
+    new_doc,
+)
 from klip.media import probe_media
 from klip.proyek import Transcript, TranscriptSegment, Word
 from klip.vision_core import ScenePlan
@@ -188,3 +195,19 @@ def test_caption_dimatikan(info) -> None:
     d = _dok_adegan()
     d.captions = False
     assert compile_clip(d, info).preview["ass"] is None
+
+
+def test_perluasan_rentang_membawa_suntingan_lama():
+    kata = [Word(f"k{i}", i * 1.0, i * 1.0 + 0.5) for i in range(20)]
+    tr = Transcript("id", 1.0, 20.0, "uji", segments=[TranscriptSegment(0, 20, "", kata)])
+    lama = new_doc(tr, 5.0, 9.0, (3.0, 11.0))
+    lama.words[2]["buang"] = True
+    lama.words[3]["teks"] = "ralat"
+    lama.cuts, lama.style, lama.scenes = [[8.0, 8.2]], "sorot", {"0": {"mode": "blur"}}
+    baru = extend_doc(lama, tr, 2.0, 15.0, (0.0, 20.0))
+    assert (baru.start_s, baru.end_s, baru.analysis_end_s) == (2.0, 15.0, 20.0)
+    assert len(baru.words) == 20
+    assert [w["teks"] for w in baru.words if w["buang"]] == ["k5"]
+    assert baru.words[6]["teks"] == "ralat"
+    assert baru.cuts == [[8.0, 8.2]] and baru.style == "sorot"
+    assert baru.scenes == {}  # nomor adegan berubah bersama analisis baru
