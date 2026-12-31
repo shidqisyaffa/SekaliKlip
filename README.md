@@ -70,7 +70,7 @@ uv run klip buat video.mp4 --mulai 60 --selesai 95 --gaya sorot --buang-jeda
 
 ## Kecepatan
 
-Diukur di laptop RTX 3060 6 GB, Core i7-11800H, RAM 16 GB, Windows 11, FFmpeg 9.0.2.
+Diukur di laptop RTX 3060 6 GB, Core i7-11800H, RAM 16 GB, Windows 11, FFmpeg 9.0.2. Seluruh tes juga lulus di FFmpeg 9.1.
 
 | Pekerjaan | Video 100 detik | Video 40 menit |
 |---|---:|---:|
