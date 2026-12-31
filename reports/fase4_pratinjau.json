@@ -1,0 +1,1344 @@
+{
+  "titik_per_klip": 10,
+  "ambang_huruf": 130,
+  "warna_maks": 2.0,
+  "gaya": {
+    "tegas": {
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    },
+    "bersih": {
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 0,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    },
+    "poster": {
+      "titik_dengan_teks": 9,
+      "teks_tepi_maks_px": 0,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 70
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    },
+    "sorot": {
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 0,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    },
+    "hangat": {
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 0,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    },
+    "jepang": {
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 4,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    },
+    "minimal": {
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": []
+    }
+  },
+  "susunan": {
+    "solo": {
+      "fps": 30.0,
+      "segmen": 3,
+      "mode": [
+        "blur"
+      ],
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 0.71,
+      "warna_beda_maks": 0.48,
+      "titik_bergerak": 1,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 23
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 116
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 162
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 255
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 302
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 394
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 441
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 0.65,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.4,
+          "frame": 23
+        },
+        {
+          "beda_rata2": 0.65,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.44,
+          "frame": 70
+        },
+        {
+          "beda_rata2": 0.68,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.46,
+          "frame": 116
+        },
+        {
+          "beda_rata2": 0.66,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.28,
+          "frame": 162
+        },
+        {
+          "beda_rata2": 0.67,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.38,
+          "frame": 209
+        },
+        {
+          "beda_rata2": 0.68,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.48,
+          "frame": 255
+        },
+        {
+          "beda_rata2": 0.66,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.4,
+          "frame": 302
+        },
+        {
+          "beda_rata2": 0.71,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.36,
+          "frame": 348
+        },
+        {
+          "beda_rata2": 0.63,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.39,
+          "frame": 394
+        },
+        {
+          "beda_rata2": 0.69,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.26,
+          "frame": 441
+        }
+      ]
+    },
+    "vertikal": {
+      "fps": 30.0,
+      "segmen": 2,
+      "mode": [
+        "vertical"
+      ],
+      "titik_dengan_teks": 10,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 4,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 1.14,
+      "warna_beda_maks": 0.39,
+      "titik_bergerak": 10,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 20
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 60
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 100
+        },
+        {
+          "tepi": 1,
+          "geser": 0.01,
+          "frame": 139
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 179
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 219
+        },
+        {
+          "tepi": 1,
+          "geser": 0.01,
+          "frame": 259
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 298
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 338
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 378
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 1.0,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.19,
+          "frame": 20
+        },
+        {
+          "beda_rata2": 0.87,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.09,
+          "frame": 60
+        },
+        {
+          "beda_rata2": 1.1,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.3,
+          "frame": 100
+        },
+        {
+          "beda_rata2": 1.14,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.39,
+          "frame": 139
+        },
+        {
+          "beda_rata2": 1.0,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.22,
+          "frame": 179
+        },
+        {
+          "beda_rata2": 0.98,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.16,
+          "frame": 219
+        },
+        {
+          "beda_rata2": 1.05,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.16,
+          "frame": 259
+        },
+        {
+          "beda_rata2": 0.85,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.11,
+          "frame": 298
+        },
+        {
+          "beda_rata2": 0.63,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.09,
+          "frame": 338
+        },
+        {
+          "beda_rata2": 0.69,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.19,
+          "frame": 378
+        }
+      ]
+    },
+    "dua-orang": {
+      "fps": 25.0,
+      "segmen": 2,
+      "mode": [
+        "crop"
+      ],
+      "titik_dengan_teks": 9,
+      "teks_tepi_maks_px": 2,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 5,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 1.08,
+      "warna_beda_maks": 0.17,
+      "titik_bergerak": 3,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 2,
+          "geser": 0.0,
+          "frame": 20
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 59
+        },
+        {
+          "tepi": 2,
+          "geser": 0.0,
+          "frame": 99
+        },
+        {
+          "tepi": 2,
+          "geser": 0.01,
+          "frame": 139
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 178
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 218
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 257
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 297
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 376
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 1.05,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.12,
+          "frame": 20
+        },
+        {
+          "beda_rata2": 1.07,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.14,
+          "frame": 59
+        },
+        {
+          "beda_rata2": 1.07,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.12,
+          "frame": 99
+        },
+        {
+          "beda_rata2": 1.07,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.1,
+          "frame": 139
+        },
+        {
+          "beda_rata2": 1.04,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.12,
+          "frame": 178
+        },
+        {
+          "beda_rata2": 1.07,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.1,
+          "frame": 218
+        },
+        {
+          "beda_rata2": 1.05,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.16,
+          "frame": 257
+        },
+        {
+          "beda_rata2": 1.04,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.15,
+          "frame": 297
+        },
+        {
+          "beda_rata2": 1.06,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.17,
+          "frame": 337
+        },
+        {
+          "beda_rata2": 1.08,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.15,
+          "frame": 376
+        }
+      ]
+    },
+    "gaming": {
+      "fps": 60.0,
+      "segmen": 4,
+      "mode": [
+        "pip_split"
+      ],
+      "titik_dengan_teks": 8,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 1.33,
+      "warna_beda_maks": 0.47,
+      "titik_bergerak": 0,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 43
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 128
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 213
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 383
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 469
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 639
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 724
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 809
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 1.33,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.32,
+          "frame": 43
+        },
+        {
+          "beda_rata2": 1.17,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.18,
+          "frame": 128
+        },
+        {
+          "beda_rata2": 1.32,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.47,
+          "frame": 213
+        },
+        {
+          "beda_rata2": 1.29,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.2,
+          "frame": 298
+        },
+        {
+          "beda_rata2": 1.29,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.12,
+          "frame": 383
+        },
+        {
+          "beda_rata2": 1.31,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.28,
+          "frame": 469
+        },
+        {
+          "beda_rata2": 1.27,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.14,
+          "frame": 554
+        },
+        {
+          "beda_rata2": 1.18,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.28,
+          "frame": 639
+        },
+        {
+          "beda_rata2": 1.33,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.1,
+          "frame": 724
+        },
+        {
+          "beda_rata2": 1.29,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.39,
+          "frame": 809
+        }
+      ]
+    },
+    "vtuber": {
+      "fps": 30.0,
+      "segmen": 2,
+      "mode": [
+        "blur",
+        "pip_split"
+      ],
+      "titik_dengan_teks": 10,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 1.5,
+      "warna_beda_maks": 0.61,
+      "titik_bergerak": 6,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 24
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 70
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 118
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 164
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 212
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 258
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 306
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 352
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 400
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 446
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 1.39,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.31,
+          "frame": 24
+        },
+        {
+          "beda_rata2": 1.33,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.51,
+          "frame": 70
+        },
+        {
+          "beda_rata2": 1.39,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.53,
+          "frame": 118
+        },
+        {
+          "beda_rata2": 1.39,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.6,
+          "frame": 164
+        },
+        {
+          "beda_rata2": 1.35,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.61,
+          "frame": 212
+        },
+        {
+          "beda_rata2": 1.36,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.4,
+          "frame": 258
+        },
+        {
+          "beda_rata2": 1.5,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.37,
+          "frame": 306
+        },
+        {
+          "beda_rata2": 1.35,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.6,
+          "frame": 352
+        },
+        {
+          "beda_rata2": 1.36,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.31,
+          "frame": 400
+        },
+        {
+          "beda_rata2": 1.35,
+          "meleset_frame": 0,
+          "bergerak": true,
+          "warna": 0.4,
+          "frame": 446
+        }
+      ]
+    },
+    "29.97": {
+      "fps": 29.97,
+      "segmen": 3,
+      "mode": [
+        "blur"
+      ],
+      "titik_dengan_teks": 10,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.0,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 1.34,
+      "warna_beda_maks": 1.06,
+      "titik_bergerak": 0,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 22
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 66
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 111
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 155
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 199
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 244
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 288
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 332
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 377
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 421
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 1.32,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.79,
+          "frame": 22
+        },
+        {
+          "beda_rata2": 1.34,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 1.04,
+          "frame": 66
+        },
+        {
+          "beda_rata2": 1.33,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 1.06,
+          "frame": 111
+        },
+        {
+          "beda_rata2": 1.31,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.97,
+          "frame": 155
+        },
+        {
+          "beda_rata2": 1.26,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.9,
+          "frame": 199
+        },
+        {
+          "beda_rata2": 1.24,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.96,
+          "frame": 244
+        },
+        {
+          "beda_rata2": 1.19,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.73,
+          "frame": 288
+        },
+        {
+          "beda_rata2": 1.29,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.8,
+          "frame": 332
+        },
+        {
+          "beda_rata2": 1.24,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.88,
+          "frame": 377
+        },
+        {
+          "beda_rata2": 1.31,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.99,
+          "frame": 421
+        }
+      ]
+    },
+    "gambar-telat": {
+      "fps": 30.0,
+      "segmen": 4,
+      "mode": [
+        "blur"
+      ],
+      "titik_dengan_teks": 9,
+      "teks_tepi_maks_px": 1,
+      "teks_geser_maks_px": 0.01,
+      "kendali_geser_3px_terbaca": {
+        "tepi": 3,
+        "geser": 3.0
+      },
+      "gambar_beda_rata2_maks": 0.75,
+      "warna_beda_maks": 0.47,
+      "titik_bergerak": 0,
+      "frame_meleset": [],
+      "rincian_teks": [
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 20
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 62
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 102
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 184
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 226
+        },
+        {
+          "tepi": 0,
+          "geser": 0.0,
+          "frame": 266
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 308
+        },
+        {
+          "tepi": 1,
+          "geser": 0.0,
+          "frame": 348
+        },
+        {
+          "tepi": 0,
+          "geser": 0.01,
+          "frame": 390
+        }
+      ],
+      "rincian_gambar": [
+        {
+          "beda_rata2": 0.68,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.44,
+          "frame": 20
+        },
+        {
+          "beda_rata2": 0.73,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.44,
+          "frame": 62
+        },
+        {
+          "beda_rata2": 0.7,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.41,
+          "frame": 102
+        },
+        {
+          "beda_rata2": 0.71,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.47,
+          "frame": 144
+        },
+        {
+          "beda_rata2": 0.61,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.33,
+          "frame": 184
+        },
+        {
+          "beda_rata2": 0.58,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.3,
+          "frame": 226
+        },
+        {
+          "beda_rata2": 0.75,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.38,
+          "frame": 266
+        },
+        {
+          "beda_rata2": 0.31,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.1,
+          "frame": 308
+        },
+        {
+          "beda_rata2": 0.67,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.38,
+          "frame": 348
+        },
+        {
+          "beda_rata2": 0.69,
+          "meleset_frame": 0,
+          "bergerak": false,
+          "warna": 0.44,
+          "frame": 390
+        }
+      ]
+    }
+  },
+  "lulus": true
+}

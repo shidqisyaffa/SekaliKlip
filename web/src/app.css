@@ -41,6 +41,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--biru); outline-offset: 2px; border-radius: 3px; }
 
 .tbl {
+  color: var(--tinta);
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 38px; padding: 0 15px; border: 1px solid #aab0a3; border-radius: var(--lengkung);
   background: linear-gradient(#fff, #f0f2ec); font-weight: 620; cursor: pointer; text-decoration: none;

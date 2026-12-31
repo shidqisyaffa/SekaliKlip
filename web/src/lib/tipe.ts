@@ -43,7 +43,7 @@ export interface Pratinjau {
 }
 export interface KlipSiap extends Klip {
   dok: Dok; jeda: [number, number][]; analisis: [number, number]; pratinjau: Pratinjau
-  lembar: { berkas: string; jumlah: number; lebar: number; tinggi: number } | null
+  lembar: { berkas: string; jumlah: number; kolom: number; lebar: number; tinggi: number } | null
 }
 export interface Llm { jenis: 'lokal' | 'awan'; alamat: string; model: string; ada_kunci: boolean }
 export interface Status {

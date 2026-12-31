@@ -5,10 +5,12 @@ import subprocess
 
 import numpy as np
 import pytest
+from PIL import Image
 
 from klip import vision
 from klip.dokumen import ClipDoc
 from klip.media import MediaInfo, probe_media
+from klip.server import pekerja
 from klip.server.antrean import Antrean
 from klip.server.gudang import Gudang
 from tests.test_gudang_antrean import _tunggu
@@ -120,3 +122,19 @@ def test_gelombang_mengikuti_keras_pelannya_suara():
     g = np.frombuffer(puncak_suara(x), dtype=np.uint8)
     assert len(g) == 125
     assert g[:50].max() == 0 and g[50:100].min() > 100 and g[100:].max() == 0
+
+
+def test_lembar_film_klip_terpanjang_masih_muat_di_jpeg(tmp_path):
+    # JPEG paling lebar 65.500 piksel; 620 gambar selebar 160 piksel tidak muat dalam satu baris.
+    video = tmp_path / "v.mp4"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+         "color=c=black:s=160x90:r=2:d=640,drawbox=c=white:t=fill:enable='gte(t,600)'", "-c:v",
+         "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", str(video)], check=True)
+    r = pekerja.buat_lembar(video, 10.0, 630.0, 160, tmp_path / "l.jpg")
+    with Image.open(tmp_path / "l.jpg") as im:
+        assert im.size == (r["kolom"] * 160, -(-620 // r["kolom"]) * 90)
+        def terang(i):
+            x, y = i % r["kolom"] * 160 + 80, i // r["kolom"] * 90 + 45
+            return im.convert("L").getpixel((x, y))
+        assert r["jumlah"] == 620 and terang(585) < 40 and terang(595) > 200

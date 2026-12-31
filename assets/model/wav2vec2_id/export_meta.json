@@ -1,0 +1,14 @@
+{
+  "model_file": "wav2vec2_id_160000.onnx",
+  "seq_len": 160000,
+  "sample_rate": 16000,
+  "logits_shape": [
+    1,
+    499,
+    28
+  ],
+  "size_bytes": 1262182483,
+  "sha256": "b0ddd6b1daf39e35087f104300b4d2ebcd2f9aba0383f311f6d0d26141ac8a1d",
+  "opset": 17,
+  "external_data_files": []
+}

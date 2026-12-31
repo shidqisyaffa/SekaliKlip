@@ -17,11 +17,20 @@ import subprocess
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 
 from klip.caption import FONTS_DIR, OUT_H, OUT_W
 from klip.kemajuan import OnProgress, Rising, run_ffmpeg
-from klip.media import MediaInfo, detect_nvenc, hdr_to_sdr_filter, square_pixel_filter
+from klip.media import (
+    TAG_OUT,
+    MediaInfo,
+    detect_nvenc,
+    grid_filter,
+    hdr_to_sdr_filter,
+    input_color_filter,
+    square_pixel_filter,
+)
 from klip.tata import (
     center_crop,
     compute_slices,
@@ -43,8 +52,16 @@ CHUNK_MAX_FRAMES = 9000
 
 # Kabur dihitung di RGB agar warnanya sama dengan pratinjau di browser (di YUV 4:2:0 bidang
 # warna ikut kabur dua kali lebih lebar).
-RGB_BLUR_12 = "format=gbrp,gblur=sigma=12:steps=3,format=yuv420p"
-RGB_BLUR_10 = "format=gbrp,gblur=sigma=10:steps=3,format=yuv420p"
+# Tepinya diperluas dulu karena `gblur` sendiri tidak persis mengulang piksel tepi ke luar.
+def _rgb_blur(sigma: int) -> str:
+    n = sigma * 2
+    return (f"format=gbrp,pad=iw+{2 * n}:ih+{2 * n}:{n}:{n},"
+            f"fillborders={n}:{n}:{n}:{n}:smear,gblur=sigma={sigma}:steps=6,"
+            f"crop=iw-{2 * n}:ih-{2 * n}:{n}:{n},format=yuv420p")
+
+
+RGB_BLUR_12 = _rgb_blur(12)
+RGB_BLUR_10 = _rgb_blur(10)
 
 
 def _ff_escape(path: Path) -> str:
@@ -371,7 +388,9 @@ def _source_filters(
     concat_labels: list[str] = []
     tm_filter = hdr_to_sdr_filter(info)
     sq_filter = square_pixel_filter(info)
-    pre_norm = f"{tm_filter},{sq_filter}," if tm_filter else f"{sq_filter},"
+    pre_norm = "".join(f"{f}," for f in (input_color_filter(info), tm_filter, sq_filter) if f)
+    fps = Fraction(fps_str)
+    fps_f = float(fps)
 
     for grp in groups:
         inp = first_input + grp.input_index
@@ -391,34 +410,28 @@ def _source_filters(
         input_args += ["-t", f"{read_dur:.6f}", "-i", info.path]
 
         k = len(grp.segments)
+        grid = grid_filter(info, round(grp.segments[0].src_start_s * fps_f), fps)
         v_labels = [f"[{inp}:v]"]
         a_labels = [f"[{inp}:a]"]
         if k > 1:
             v_labels = [f"[gv{inp}_{j}]" for j in range(k)]
             a_labels = [f"[ga{inp}_{j}]" for j in range(k)]
             if video:
-                parts.append(f"[{inp}:v]split={k}" + "".join(v_labels))
+                parts.append(f"[{inp}:v]{grid},split={k}" + "".join(v_labels))
             if audio:
                 parts.append(f"[{inp}:a]asplit={k}" + "".join(a_labels))
 
         for j, seg in enumerate(grp.segments):
             s_abs = info.media_origin_s + seg.src_start_s
-            e_abs = info.media_origin_s + seg.src_end_s
             if video:
-                # Jika stream video mulai terlambat dibanding s_abs, tahan frame pertama.
-                v_pad_s = max(0.0, info.video_start_s - s_abs)
-                late = v_pad_s > 1e-4
-                v_trim_start = info.video_start_s if late else s_abs
-                v_lead = f"tpad=start_duration={v_pad_s:.6f}:start_mode=clone," if late else ""
-                v_trim_end = max(v_trim_start + 0.05, e_abs + 0.25)
-                # Kunci durasi video tepat ke integer `seg.frame_count` frame pada FPS keluaran.
+                # Segmen diambil per nomor kisi, sama seperti pratinjau, dan panjangnya dikunci ke
+                # `seg.frame_count` meski gambar sumbernya habis lebih dulu.
+                first = round(seg.src_start_s * fps_f)
                 parts.append(
-                    f"{v_labels[j]}{pre_norm}"
-                    f"trim=start={v_trim_start:.6f}:end={v_trim_end:.6f},setpts=PTS-STARTPTS,"
-                    f"{v_lead}"
-                    f"fps={fps_str},"
-                    f"tpad=stop_mode=clone:stop=2,"
-                    f"trim=end_frame={seg.frame_count},setpts=PTS-STARTPTS[v{seg.index}]"
+                    f"{v_labels[j]}{f'{grid},' if k == 1 else ''}"
+                    f"trim=start={first / fps_f:.6f}:end={(first + seg.frame_count) / fps_f:.6f},"
+                    f"setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=2,"
+                    f"trim=end_frame={seg.frame_count},{pre_norm}setpts=PTS-STARTPTS[v{seg.index}]"
                 )
                 concat_labels.append(f"[v{seg.index}]")
             if audio:
@@ -478,7 +491,7 @@ def _finish_filter(sub: tuple[Path, Path] | None, t0_s: float = 0.0) -> str:
     """
     norm = (
         "[vl]scale=in_color_matrix=auto:out_color_matrix=bt709:out_range=tv,"
-        "setsar=1,format=yuv420p"
+        f"setsar=1,format=yuv420p,{TAG_OUT}"
     )
     if sub is None:
         return f"{norm}[vout]"

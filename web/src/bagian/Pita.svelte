@@ -71,7 +71,7 @@
     const potong = Math.min(l.lebar, (satu / 52) * l.tinggi)
     for (let px = 0; px < w; px += satu + 2) {
       const i = Math.min(l.jumlah - 1, Math.floor(((px + satu / 2) / w) * (a1 - a0)))
-      c.drawImage(lembar, i * l.lebar + (l.lebar - potong) / 2, 0, potong, l.tinggi, px, 0, satu, 52)
+      c.drawImage(lembar, (i % l.kolom) * l.lebar + (l.lebar - potong) / 2, Math.floor(i / l.kolom) * l.tinggi, potong, l.tinggi, px, 0, satu, 52)
     }
   })
 

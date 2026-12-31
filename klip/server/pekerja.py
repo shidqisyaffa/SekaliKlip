@@ -42,6 +42,7 @@ from klip.youtube import YoutubeError, download
 
 GELOMBANG_PER_S = 50
 LEMBAR_TINGGI = 90
+LEMBAR_KOLOM = 20
 _kunci_cetak = threading.Lock()
 
 
@@ -204,21 +205,27 @@ def analisis(spec: dict) -> dict:
             akhir = e
 
     st("Menyusun lembar film")
-    jumlah = max(1, int(a1 - a0 + 1e-6))
     lebar = max(2, round(LEMBAR_TINGGI * info.display_width / info.display_height / 2) * 2)
     nama = f"lembar_{spec['klip_id']}_{int(time.time())}.jpg"
-    _gambar(
-        ["-ss", f"{a0:.3f}", "-t", f"{a1 - a0:.3f}", "-i", str(folder / "proksi.mp4"),
-         "-vf", f"fps=1:start_time=0,scale={lebar}:{LEMBAR_TINGGI},tile={jumlah}x1", "-q:v", "5"],
-        kerja / nama,
-    )
+    lembar = buat_lembar(folder / "proksi.mp4", a0, a1, lebar, kerja / nama)
     for lama in folder.glob(f"lembar_{spec['klip_id']}_*.jpg"):
         lama.unlink(missing_ok=True)
     os.replace(kerja / nama, folder / nama)
     return {
         "awal": a0, "akhir": a1, "rencana": ringkas, "jeda": jeda,
-        "lembar": {"berkas": nama, "jumlah": jumlah, "lebar": lebar, "tinggi": LEMBAR_TINGGI},
+        "lembar": {"berkas": nama} | lembar,
     }
+
+
+def buat_lembar(video: Path, a0: float, a1: float, lebar: int, keluar: Path) -> dict:
+    """Satu gambar per detik, disusun berbaris-baris karena JPEG paling lebar 65.500 piksel."""
+    jumlah = max(1, int(a1 - a0 + 1e-6))
+    kolom = min(LEMBAR_KOLOM, jumlah)
+    _gambar(
+        ["-ss", f"{a0:.3f}", "-t", f"{a1 - a0:.3f}", "-i", str(video),
+         "-vf", f"fps=1:start_time=0,scale={lebar}:{LEMBAR_TINGGI},"
+                f"tile={kolom}x{-(-jumlah // kolom)}", "-q:v", "5"], keluar)
+    return {"jumlah": jumlah, "kolom": kolom, "lebar": lebar, "tinggi": LEMBAR_TINGGI}
 
 
 def _nama_berkas(judul: str) -> str:

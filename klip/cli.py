@@ -389,6 +389,27 @@ def _cmd_buka(args: argparse.Namespace) -> int:
     return buka(args.port, Path(args.data), browser=not args.tanpa_browser)
 
 
+def _cmd_unduh(args: argparse.Namespace) -> int:
+    from klip.unduh import UnduhError, unduh
+
+    try:
+        unduh(tanpa_llm=args.tanpa_llm)
+    except UnduhError as exc:
+        print(f"[unduh] {exc}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("Dihentikan. Jalankan lagi untuk melanjutkan dari sini.")
+        return 1
+    print("Semua model siap. Periksa komputer ini dengan: uv run klip cek")
+    return 0
+
+
+def _cmd_cek(_args: argparse.Namespace) -> int:
+    from klip.cek import cetak
+
+    return cetak()
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="klip",
@@ -402,6 +423,14 @@ def build_parser() -> argparse.ArgumentParser:
                         help="Folder penyimpanan proyek dan hasil.")
     p_buka.add_argument("--tanpa-browser", action="store_true", help="Jangan buka browser.")
     p_buka.set_defaults(func=_cmd_buka)
+
+    p_unduh = sub.add_parser("unduh", help="Unduh model yang dibutuhkan (bisa dilanjutkan).")
+    p_unduh.add_argument("--tanpa-llm", action="store_true",
+                         help="Lewati model bahasa lokal (2,8 GB) bila memakai API sendiri.")
+    p_unduh.set_defaults(func=_cmd_unduh)
+
+    p_cek = sub.add_parser("cek", help="Periksa FFmpeg, GPU, dan model di komputer ini.")
+    p_cek.set_defaults(func=_cmd_cek)
 
     p_gaya = sub.add_parser("gaya", help="Tampilkan daftar preset caption dan tata letak.")
     p_gaya.set_defaults(func=_cmd_gaya)

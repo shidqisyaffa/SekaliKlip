@@ -1,0 +1,75 @@
+{
+  "batas_s": 3.0,
+  "batas_sisa_vram_mb": 150,
+  "batal": {
+    "impor": {
+      "tahap": "Membuat transkrip dan pratinjau",
+      "bagian": 0.1498,
+      "proses": [
+        "ffmpeg",
+        "python"
+      ],
+      "vram_naik_mb": 1018,
+      "proses_hilang_s": 0.02,
+      "vram_kembali_s": 0.06,
+      "vram_sisa_mb": -8,
+      "status": "batal",
+      "berkas_tertinggal": [],
+      "lulus": true
+    },
+    "cari": {
+      "tahap": "Menyiapkan model bahasa",
+      "bagian": 0.0,
+      "proses": [
+        "llama-server",
+        "python"
+      ],
+      "vram_naik_mb": 2622,
+      "proses_hilang_s": 0.03,
+      "vram_kembali_s": 0.19,
+      "vram_sisa_mb": 5,
+      "status": "batal",
+      "berkas_tertinggal": [],
+      "lulus": true
+    },
+    "analisis": {
+      "tahap": "Melihat isi gambar",
+      "bagian": 0.18,
+      "proses": [
+        "ffmpeg",
+        "python"
+      ],
+      "vram_naik_mb": 377,
+      "proses_hilang_s": 0.02,
+      "vram_kembali_s": 0.06,
+      "vram_sisa_mb": -29,
+      "status": "batal",
+      "berkas_tertinggal": [],
+      "lulus": true
+    },
+    "ekspor": {
+      "tahap": "Merender video",
+      "bagian": 0.0,
+      "proses": [
+        "ffmpeg",
+        "python"
+      ],
+      "vram_naik_mb": 475,
+      "proses_hilang_s": 0.02,
+      "vram_kembali_s": 0.09,
+      "vram_sisa_mb": 0,
+      "status": "batal",
+      "berkas_tertinggal": [],
+      "lulus": true
+    }
+  },
+  "llm_dimatikan": {
+    "status": "gagal",
+    "pesan": "Model bahasa di http://127.0.0.1:60354/v1 tidak bisa dihubungi ([WinError 10054] An existing connection was forcibly closed by the remote host). Transkrip tetap tersimpan; coba lagi setelah modelnya menyala.",
+    "selesai_s": 12.5,
+    "ulang": "selesai",
+    "klip": 3,
+    "lulus": true
+  },
+  "lulus": true
+}

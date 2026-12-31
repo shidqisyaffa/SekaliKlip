@@ -375,6 +375,22 @@ def hdr_to_sdr_filter(info: MediaInfo) -> str:
     return "format=yuv420p"
 
 
+# Warna sudah dikonversi ke BT.709 saat enkode; tandanya dilengkapi supaya pemutar tidak menebak.
+TAG_OUT = "setparams=color_primaries=bt709:color_trc=bt709"
+
+
+def input_color_filter(info: MediaInfo) -> str:
+    """Lengkapi tanda warna video yang kosong, atau string kosong bila sudah ada.
+
+    Tanpa tanda, FFmpeg menganggap semua video BT.601 dan warnanya bergeser saat dikonversi. Dipakai
+    kebiasaan pemutar video: HD berarti BT.709, di bawah itu BT.601.
+    """
+    if info.color_space not in (None, "", "unknown", "reserved", "unspecified"):
+        return ""
+    hd = max(info.width, info.height) >= 1280 or min(info.width, info.height) >= 720
+    return f"setparams=colorspace={'bt709' if hd else 'smpte170m'}"
+
+
 def square_pixel_filter(info: MediaInfo) -> str:
     """Normalisasi piksel non-persegi (SAR != 1:1) ke SAR 1:1 dengan dimensi tampilan tepat."""
     if info.sar_num != info.sar_den:
@@ -382,6 +398,21 @@ def square_pixel_filter(info: MediaInfo) -> str:
         h = max(2, info.display_height & ~1)
         return f"scale={w}:{h}:flags=bicubic,setsar=1"
     return "setsar=1"
+
+
+def grid_filter(info: MediaInfo, first: int = 0, fps: Fraction | None = None) -> str:
+    """Taruh gambar di kisi frame bersama: gambar nomor `n` tampil di detik `n / fps`.
+
+    Waktu gambar di berkas asli sering tidak pas di kelipatan 1/fps. Pratinjau, render, dan deteksi
+    adegan memakai filter yang sama ini (dengan `-copyts`), jadi nomor frame-nya selalu cocok.
+    `first` adalah nomor pertama yang dibutuhkan; bila gambarnya baru mulai setelah itu, frame
+    pertama ditahan dari awal.
+    """
+    f = fps or info.output_fps
+    shift = f"setpts=round(PTS-{info.media_origin_s:.6f}/TB)," if info.media_origin_s else ""
+    late = (info.video_start_s - info.media_origin_s) * float(f)
+    hold = ":start_time=0" if late > 0 and first <= late + 1 else ""
+    return f"{shift}fps={f.numerator}/{f.denominator}{hold}"
 
 
 def create_preview_proxy(
@@ -396,18 +427,16 @@ def create_preview_proxy(
 
     # Sisi pendek 540 px (genap) agar video horizontal dan vertikal sama-sama proporsional.
     if info.is_vertical:
-        scale_f = "scale=540:-2:flags=bicubic"
+        scale_f = "scale=540:-2:flags=bicubic:out_color_matrix=bt709:out_range=tv"
     else:
-        scale_f = "scale=-2:540:flags=bicubic"
+        scale_f = "scale=-2:540:flags=bicubic:out_color_matrix=bt709:out_range=tv"
 
-    vf_parts = []
-    tm = hdr_to_sdr_filter(info)
-    if tm:
-        vf_parts.append(tm)
+    vf_parts = [grid_filter(info)]
+    vf_parts += [f for f in (input_color_filter(info), hdr_to_sdr_filter(info)) if f]
     vf_parts.append(square_pixel_filter(info))
     vf_parts.append(scale_f)
     vf_parts.append("setsar=1")
-    vf_parts.append("format=yuv420p")
+    vf_parts += ["format=yuv420p", TAG_OUT]
     vf = ",".join(vf_parts)
 
     fps_num = max(1, round(float(info.output_fps)))
@@ -415,8 +444,8 @@ def create_preview_proxy(
     if warn:
         print(f"[peringatan] {warn}")
 
-    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "warning", "-i", info.path]
-    cmd += ["-vf", vf, "-r", f"{info.output_fps.numerator}/{info.output_fps.denominator}"]
+    cmd = ["ffmpeg", "-y", "-hide_banner", "-loglevel", "warning", "-copyts"]
+    cmd += ["-i", info.path, "-vf", vf]
     if use_nvenc:
         cmd += ["-c:v", "h264_nvenc", "-preset", "p4", "-cq", "26", "-rc", "vbr"]
     else:
@@ -431,7 +460,10 @@ def create_preview_proxy(
         "-color_range", "tv",
     ]
     if info.has_audio:
-        cmd += ["-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2"]
+        cmd += [
+            "-af", f"asetpts=round(PTS-{info.media_origin_s:.6f}/TB),aresample=async=1:first_pts=0",
+            "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-ac", "2",
+        ]
     else:
         cmd += ["-an"]
     cmd += ["-movflags", "+faststart", str(dst)]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import socket
 import threading
 import webbrowser
@@ -52,7 +53,9 @@ def buka(port: int = PORT, data: Path = DATA, browser: bool = True) -> int:
         timeout_graceful_shutdown=2,
     ))
     try:
-        server.run(sockets=[soket])
+        # Loop bawaan Windows (proactor) berhenti mendengarkan bila satu sambungan di-reset sebelum
+        # diterima. Server ini tidak butuh subproses asyncio, jadi loop selector cukup.
+        asyncio.run(server.serve(sockets=[soket]), loop_factory=asyncio.SelectorEventLoop)
     except KeyboardInterrupt:
         pass
     finally:

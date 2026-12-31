@@ -180,7 +180,7 @@ def transcribe_video(
     if not mdir.exists() or not (mdir / "model.bin").exists():
         raise FileNotFoundError(
             f"Model Whisper tidak ditemukan di {mdir}. "
-            "Jalankan: .\\ekspor\\.venv\\Scripts\\python.exe bench\\unduh_model.py whisper-turbo"
+            "Jalankan: uv run klip unduh"
         )
 
     audio, _sr = extract_audio_16k(src_path, start_s=start_s, end_s=end_s)

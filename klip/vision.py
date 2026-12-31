@@ -29,6 +29,7 @@ from klip.media import (
     MediaInfo,
     extract_audio_16k,
     force_cpu_requested,
+    grid_filter,
     probe_media,
     square_pixel_filter,
 )
@@ -77,7 +78,7 @@ ROOT = Path(__file__).resolve().parent.parent
 MODELS_DIR = ROOT / "models"
 YUNET_ONNX = MODELS_DIR / "yunet" / "face_detection_yunet_2023mar.onnx"
 ANIME_ONNX = MODELS_DIR / "anime_face_v1.4_n" / "face_detect_v1.4_n" / "model.onnx"
-LRASD_ONNX = MODELS_DIR / "lrasd_onnx" / "lrasd_t50.onnx"
+LRASD_ONNX = ROOT / "assets" / "model" / "lrasd_t50.onnx"
 WESPEAKER_ONNX = MODELS_DIR / "wespeaker_resnet34" / "voxceleb_resnet34.onnx"
 CACHE_ROOT = ROOT / "data" / "trt_cache"
 
@@ -258,15 +259,17 @@ def _detect_scenes_scdet(
     """
     abs_s = info.media_origin_s + start_s
     abs_e = info.media_origin_s + end_s
-    sq = square_pixel_filter(info)
+    src_fps = float(info.output_fps)
+    # Hitung di kisi frame bersama supaya batas adegan jatuh tepat di frame yang dirender.
+    first = int(start_s * src_fps + 0.05)
     vf = (
-        f"{sq},trim=start={abs_s:.6f}:end={abs_e:.6f},setpts=PTS-STARTPTS,"
+        f"{grid_filter(info, first)},trim=start={first / src_fps:.6f}:end={end_s:.6f},"
+        f"{square_pixel_filter(info)},"
         f"scale=320:180:flags=area,scdet=threshold=100,metadata=print:file=-"
     )
     seek_rel = max(0.0, (abs_s - 8.0) - info.format_start_s)
     seek_abs_est = info.format_start_s + seek_rel
     read_dur = max(1.0, (abs_e - seek_abs_est) + 2.0)
-    src_fps = float(info.output_fps)
 
     modes = [True, False] if use_nvdec else [False]
     for try_cuda in modes:
@@ -291,8 +294,7 @@ def _detect_scenes_scdet(
         rc = proc.wait()
         if rc == 0 and mafd:
             cut_frames = detect_cuts_from_scdet_mafd(mafd, fps=src_fps)
-            # Gunakan FPS sumber eksak untuk mengonversi indeks frame -> detik relatif.
-            cut_times = [round(cf / max(1e-6, src_fps), 6) for cf in cut_frames]
+            cut_times = [round((first + cf) / src_fps - start_s, 6) for cf in cut_frames]
             return cut_times, len(mafd)
     return [], 0
 
@@ -349,8 +351,8 @@ def _open_ffmpeg_raw_stream(
     abs_e = info.media_origin_s + end_s
     sq = square_pixel_filter(info)
     vf = (
-        f"{sq},trim=start={abs_s:.6f}:end={abs_e:.6f},setpts=PTS-STARTPTS,"
-        f"scale={out_w}:{out_h}:flags=bilinear,fps={fps}"
+        f"{sq},trim=start={abs_s:.6f}:end={abs_e:.6f},setpts=round(PTS-{abs_s:.6f}/TB),"
+        f"scale={out_w}:{out_h}:flags=bilinear,fps={fps}:start_time=0"
     )
     seek_rel = max(0.0, (abs_s - 8.0) - info.format_start_s)
     seek_abs_est = info.format_start_s + seek_rel

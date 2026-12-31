@@ -38,7 +38,7 @@ from klip.server.keamanan import Penjaga
 from klip.youtube import YoutubeError, parse_url
 
 ROOT = Path(__file__).resolve().parents[2]
-WEB = ROOT / "web" / "dist"
+WEB = ROOT / "klip" / "web"
 AKHIRAN_VIDEO = {".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".ts", ".mts", ".m2ts", ".flv",
                  ".wmv", ".mpg", ".mpeg"}
 BANTALAN_S = 10.0  # rentang tambahan di kiri-kanan klip yang ikut dianalisis

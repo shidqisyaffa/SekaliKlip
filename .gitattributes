@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.onnx binary
+*.resep binary
+*.ttf binary
+*.woff2 binary
+*.wasm binary
+*.png binary
+*.jpg binary
+klip/web/** -diff linguist-generated

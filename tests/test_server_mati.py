@@ -2,6 +2,8 @@
 
 import json
 import os
+import socket
+import struct
 import subprocess
 import sys
 import time
@@ -21,11 +23,11 @@ def _minta(alamat: str, jalur: str, metode: str = "GET", isi: dict | None = None
         return json.loads(f.read() or "null")
 
 
-def _nyalakan(data: Path) -> tuple[subprocess.Popen, str]:
+def _nyalakan(data: Path, stderr=None) -> tuple[subprocess.Popen, str]:
     p = subprocess.Popen(
         [sys.executable, "-X", "utf8", "-m", "klip.cli", "buka", "--tanpa-browser",
          "--data", str(data), "--port", "0"],
-        stdout=subprocess.PIPE, text=True, encoding="utf-8",
+        stdout=subprocess.PIPE, stderr=stderr, text=True, encoding="utf-8",
         env={**os.environ, "KLIP_FORCE_CPU": "1"})
     for baris in p.stdout:
         if "http://127.0.0.1:" in baris:
@@ -99,3 +101,27 @@ def test_server_dimatikan_di_tengah_render(tmp_path):
         server.kill()
         server.wait()
         server.stdout.close()
+
+
+def test_sambungan_yang_putus_mendadak_tidak_mematikan_server(tmp_path):
+    # Loop bawaan asyncio di Windows menutup soket pendengarnya bila satu sambungan di-reset
+    # sebelum sempat diterima, dan mencetak galat untuk tiap tab yang ditutup.
+    catatan = tmp_path / "galat.txt"
+    with catatan.open("w", encoding="utf-8") as f:
+        server, alamat = _nyalakan(tmp_path / "data", stderr=f)
+        host, port = alamat.removeprefix("http://").split(":")
+        try:
+            for jalur in [None] * 40 + ["/api/peristiwa", "/api/status"] * 5:
+                s = socket.create_connection((host, int(port)))
+                if jalur:
+                    s.sendall(f"GET {jalur} HTTP/1.1\r\nHost: {host}:{port}\r\n\r\n".encode())
+                    assert s.recv(12) == b"HTTP/1.1 200"
+                s.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("hh", 1, 0))
+                s.close()
+            time.sleep(0.5)
+            assert _minta(alamat, "/api/status")["pekerjaan"] == []
+        finally:
+            server.kill()
+            server.wait()
+            server.stdout.close()
+    assert catatan.read_text("utf-8") == ""

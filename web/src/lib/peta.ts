@@ -16,9 +16,9 @@ function cariTerakhir<T>(a: T[], ok: (v: T) => boolean): number {
 export const segmenDiFrame = (p: Pratinjau, f: number) =>
   Math.max(0, cariTerakhir(p.segmen, (s) => s[1] <= f))
 
-/** Nomor frame video asli yang pertama dipakai satu segmen (`trim` FFmpeg: pts >= mulai). */
+/** Nomor frame video asli yang pertama dipakai satu segmen; awal segmen selalu di kisi frame. */
 export const awalSegmen = (p: Pratinjau, i: number) =>
-  Math.ceil(p.segmen[i][0] * fpsDari(p) - 1e-3)
+  Math.round(p.segmen[i][0] * fpsDari(p))
 
 export function sumberDariFrame(p: Pratinjau, f: number): number {
   const i = segmenDiFrame(p, f)
@@ -30,7 +30,7 @@ export function frameDariSumber(p: Pratinjau, t: number): number {
   const fps = fpsDari(p)
   for (const [mulai, f0, n] of p.segmen) {
     if (t < mulai) return f0
-    const k = Math.max(0, Math.floor(t * fps + 1e-3) - Math.ceil(mulai * fps - 1e-3))
+    const k = Math.max(0, Math.floor(t * fps + 1e-3) - Math.round(mulai * fps))
     if (k < n) return f0 + k
   }
   return p.frame - 1

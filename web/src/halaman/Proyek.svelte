@@ -230,7 +230,7 @@
   .alat .isian { width: 210px; margin-left: auto; }
   .naskah { padding: 8px; }
   .naskah button { display: grid; grid-template-columns: 62px 1fr; width: 100%; text-align: left; border: 0; background: none; padding: 7px 10px; border-radius: 4px; cursor: pointer; content-visibility: auto; contain-intrinsic-size: auto 36px; }
-  .naskah button:hover { background: #eceFe8; }
+  .naskah button:not(.pilih):hover { background: #eceFe8; }
   .naskah .cocok { background: #fdeecb; }
   .naskah .pilih { background: #d9e5fa; box-shadow: inset 4px 0 var(--biru); }
   .pilihan { position: sticky; bottom: 16px; display: flex; gap: 12px; align-items: center; padding: 12px 16px; margin-top: 14px; }

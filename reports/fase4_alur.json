@@ -1,0 +1,239 @@
+{
+  "layar": {
+    "01_kosong": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient",
+            "<h1 class=\"svelte-1cvfrrp\">Taruh videonya di meja</h1> | Element's background color could not be determined due to a background gradient",
+            "<button type=\"button\" class=\"tbl utama\">Pilih video</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 6
+        }
+      ]
+    },
+    "02_impor": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil\" aria-expanded=\"false\"><span class=\"titik svelte-1yfetv9\" aria-hidden=\"true\"></span> Impor video <span class=\"angka | Element's background color could not be determined due to a background gradient",
+            "<span class=\"angka\">15%</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 11
+        }
+      ]
+    },
+    "03_beranda": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient",
+            "<h1 class=\"svelte-1cvfrrp\">Taruh videonya di meja</h1> | Element's background color could not be determined due to a background gradient",
+            "<button type=\"button\" class=\"tbl utama\">Pilih video</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 10
+        }
+      ]
+    },
+    "04_proyek_kosong": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient",
+            "<h1>obrolan</h1> | Element's background color could not be determined due to a background gradient",
+            "<p class=\"redup\">1 mnt 40 dtk, 1920×1080</p> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 16
+        }
+      ]
+    },
+    "05_mencari": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil\" aria-expanded=\"false\"><span class=\"titik svelte-1yfetv9\" aria-hidden=\"true\"></span> Cari klip <span class=\"angka\"> | Element's background color could not be determined due to a background gradient",
+            "<span class=\"angka\">0%</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 18
+        }
+      ]
+    },
+    "06_usulan": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient",
+            "<h1>obrolan</h1> | Element's background color could not be determined due to a background gradient",
+            "<p class=\"redup\">1 mnt 40 dtk, 1920×1080</p> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 27
+        }
+      ]
+    },
+    "07_naskah": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<span>SekaliKlip</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Pengaturan</button> | Element's background color could not be determined due to a background gradient",
+            "<h1>obrolan</h1> | Element's background color could not be determined due to a background gradient",
+            "<p class=\"redup\">1 mnt 40 dtk, 1920×1080</p> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 21
+        }
+      ]
+    },
+    "08_menyiapkan": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<h1>Cita-cita Wikimedia Indonesia: Ilmu Gratis untuk Semua</h1> | Element's background color could not be determined due to a background gradient",
+            "<p>Melihat isi gambar <span class=\"angka\">0%</span></p> | Element's background color could not be determined due to a background gradient",
+            "<span class=\"angka\">0%</span> | Element's background color could not be determined due to a background gradient",
+            "<p class=\"redup\">Wajah, adegan, dan jedanya sedang ditandai. Ini cukup sekali untuk tiap klip.</p> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 5
+        }
+      ]
+    },
+    "09_editor": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<a class=\"tbl kecil polos svelte-6gg0x4\" href=\"/proyek/dfcbcd344939\">← obrolan</a> | Element's background color could not be determined due to a background gradient",
+            "<input class=\"judul svelte-6gg0x4\" aria-label=\"Judul klip\" maxlength=\"200\" style=\"\"> | Element's background color could not be determined due to a background gradient",
+            "<span role=\"status\" class=\"simpan tersimpan svelte-6gg0x4\">Tersimpan</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Tombol cepat</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 35
+        }
+      ]
+    },
+    "10_terpotong": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<a class=\"tbl kecil polos svelte-6gg0x4\" href=\"/proyek/dfcbcd344939\">← obrolan</a> | Element's background color could not be determined due to a background gradient",
+            "<input class=\"judul svelte-6gg0x4\" aria-label=\"Judul klip\" maxlength=\"200\" style=\"\"> | Element's background color could not be determined due to a background gradient",
+            "<span role=\"status\" class=\"simpan tersimpan svelte-6gg0x4\">Tersimpan</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\" title=\"Ctrl+Z\">Urungkan</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 40
+        }
+      ]
+    },
+    "11_susunan": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<a class=\"tbl kecil polos svelte-6gg0x4\" href=\"/proyek/dfcbcd344939\">← obrolan</a> | Element's background color could not be determined due to a background gradient",
+            "<input class=\"judul svelte-6gg0x4\" aria-label=\"Judul klip\" maxlength=\"200\" style=\"\"> | Element's background color could not be determined due to a background gradient",
+            "<span role=\"status\" class=\"simpan tersimpan svelte-6gg0x4\">Tersimpan</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\" title=\"Ctrl+Z\">Urungkan</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 26
+        }
+      ]
+    },
+    "12_hasil": {
+      "meluap_1440": false,
+      "meluap_1280": false,
+      "salah": [],
+      "ragu": [
+        {
+          "aturan": "color-contrast",
+          "dampak": "serious",
+          "contoh": [
+            "<a class=\"tbl kecil polos svelte-6gg0x4\" href=\"/proyek/dfcbcd344939\">← obrolan</a> | Element's background color could not be determined due to a background gradient",
+            "<input class=\"judul svelte-6gg0x4\" aria-label=\"Judul klip\" maxlength=\"200\" style=\"\"> | Element's background color could not be determined due to a background gradient",
+            "<span role=\"status\" class=\"simpan tersimpan svelte-6gg0x4\">Tersimpan</span> | Element's background color could not be determined due to a background gradient",
+            "<button class=\"tbl kecil polos\">Tombol cepat</button> | Element's background color could not be determined due to a background gradient"
+          ],
+          "jumlah": 37
+        }
+      ]
+    }
+  },
+  "galat_konsol": [],
+  "waktu": {
+    "impor_s": 15.6,
+    "cari_s": 8.5,
+    "siapkan_s": 17.9,
+    "potong_ke_pratinjau_s": 0.16,
+    "ekspor_s": 6.4
+  },
+  "mp4": {
+    "nama": "Cita-cita Wikimedia Indonesia Ilmu Gratis untuk Semua.mp4",
+    "ukuran": [
+      1080,
+      1920
+    ],
+    "frame": 751,
+    "frame_diharapkan": 751,
+    "selisih_suara_gambar_s": 0.013
+  },
+  "lulus": true
+}

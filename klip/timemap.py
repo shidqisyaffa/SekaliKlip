@@ -186,7 +186,9 @@ class TimeMap:
         """Bangun TimeMap dari daftar `(start_s, end_s)` acak (termasuk yang bukan kelipatan frame).
 
         Interval yang tumpang tindih atau terpisah `< min_gap_s` digabung lebih dulu.
-        Durasi tiap segmen kemudian dikunci ke kelipatan integer 1 frame hasil.
+        Awal tiap segmen kemudian digeser mundur ke kisi frame (kurang dari satu frame, jadi awal
+        kata tidak terpotong) dan durasinya dikunci ke kelipatan 1 frame. Dengan begitu
+        pratinjau, render, dan batas adegan menunjuk frame sumber yang sama.
         """
         out_fps = parse_fps(fps)
         fps_f = float(out_fps)
@@ -215,11 +217,12 @@ class TimeMap:
 
         segments: list[Segment] = []
         cursor_frame = 0
-        prev_end = 0.0
+        prev_end = 0
         for s, e in merged:
             # Jangan sampai pembulatan segmen sebelumnya membuat segmen ini tumpang tindih.
-            if s < prev_end:
-                s = prev_end
+            # Toleransi 0,05 frame menampung waktu yang tersimpan dengan tiga angka desimal.
+            first = max(prev_end, int(s * fps_f + 0.05))
+            s = float(first / out_fps)
             if e <= s + 1e-9:
                 continue
             raw_frames = round((e - s) * fps_f)
@@ -241,7 +244,7 @@ class TimeMap:
             )
             segments.append(seg)
             cursor_frame += frame_count
-            prev_end = seg.src_end_s
+            prev_end = first + frame_count
 
         if not segments:
             raise ValueError("Semua interval terlalu pendek terhadap durasi sumber dan FPS.")
