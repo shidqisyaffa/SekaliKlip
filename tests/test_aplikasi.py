@@ -307,6 +307,14 @@ def test_gambar_dan_video_dilayani_dari_nomor_proyek(c, isi):
     assert c.get("/api/proyek/000000000000/video").status_code == 404
 
 
+def test_huruf_caption_dilayani_untuk_pratinjau(c):
+    fon = c.get("/api/status").json()["fon"]
+    assert "Montserrat-ExtraBold.ttf" in fon
+    assert c.get(f"/api/fon/{fon[0]}").status_code == 200
+    assert c.get("/api/fon/..%2f..%2fpyproject.toml").status_code == 404
+    assert c.get("/api/fon/pyproject.toml").status_code == 404
+
+
 def test_hapus_proyek(c, isi):
     pid, kid = isi
     assert c.delete(f"/api/proyek/{pid}").status_code == 204

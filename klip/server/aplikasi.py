@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, Field
 
 from klip import __version__
-from klip.caption import CAPTION_POSITIONS, PRESETS
+from klip.caption import CAPTION_POSITIONS, FONTS_DIR, PRESETS
 from klip.dokumen import MIN_CLIP_S, ClipDoc, DocError, compile_clip, extend_doc, new_doc
 from klip.media import MediaInfo
 from klip.naskah import build_sentences
@@ -43,6 +43,7 @@ AKHIRAN_VIDEO = {".mp4", ".mkv", ".webm", ".mov", ".m4v", ".avi", ".ts", ".mts",
                  ".wmv", ".mpg", ".mpeg"}
 BANTALAN_S = 10.0  # rentang tambahan di kiri-kanan klip yang ikut dianalisis
 MAKS_KLIP_S = 600.0
+FON = {p.name for p in FONTS_DIR.iterdir() if p.suffix in (".ttf", ".otf")}
 _MILIK_SERVER = ("plan", "silences", "analysis_start_s", "analysis_end_s")
 
 Id = Annotated[str, Jalur(pattern=r"^[0-9a-f]{12}$")]
@@ -123,6 +124,12 @@ def _periksa_alamat(alamat: str) -> str:
     if not u.hostname or not (u.scheme == "https" or (u.scheme == "http" and lokal)):
         raise SalahError(422, "Alamat layanan harus diawali https://")
     return alamat.strip().rstrip("/")
+
+
+def _warna_css(bgr: str) -> str:
+    """`&HAABBGGRR` milik ASS menjadi `#RRGGBB`."""
+    h = bgr.removeprefix("&H").rstrip("&").zfill(8)
+    return f"#{h[6:8]}{h[4:6]}{h[2:4]}"
 
 
 def _ringkas_pekerjaan(j: dict) -> dict:
@@ -328,8 +335,12 @@ def buat_aplikasi(
             "versi": __version__,
             "pekerjaan": [_ringkas_pekerjaan(antrean.keadaan(j["id"]))
                           for j in g.pekerjaan_terakhir()],
-            "gaya": [{"nama": p.name, "keterangan": p.description, "mode": p.mode}
+            "gaya": [{"nama": p.name, "keterangan": p.description, "fon": p.font_file,
+                      "kapital": p.uppercase, "warna": _warna_css(p.primary_bgr),
+                      "aktif": _warna_css(p.active_bgr), "garis": _warna_css(p.outline_bgr),
+                      "kotak": p.border_style != 1, "per_kata": p.mode == "kata"}
                      for p in PRESETS.values()],
+            "fon": sorted(FON),
             "posisi": ["auto", *CAPTION_POSITIONS],
             "tata_letak": list(LAYOUTS),
             "youtube": importlib.util.find_spec("yt_dlp") is not None,
@@ -340,6 +351,13 @@ def buat_aplikasi(
     async def peristiwa() -> StreamingResponse:
         return StreamingResponse(siaran.dengar(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/fon/{nama}")
+    def fon(nama: str) -> FileResponse:
+        if nama not in FON:
+            raise SalahError(404, "Huruf ini tidak ada.")
+        return FileResponse(FONTS_DIR / nama, media_type="font/sfnt",
+                            headers={"Cache-Control": "private, max-age=86400"})
 
     @app.get("/api/pengaturan")
     def baca_pengaturan() -> dict:

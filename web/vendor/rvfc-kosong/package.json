@@ -1,0 +1,8 @@
+{
+  "name": "rvfc-polyfill",
+  "version": "1.0.8",
+  "description": "Pengganti kosong. JASSUB mengimpor rvfc-polyfill (GPL-3.0) untuk browser lama; semua browser yang didukung SekaliKlip sudah punya requestVideoFrameCallback.",
+  "license": "MIT",
+  "type": "module",
+  "main": "index.js"
+}

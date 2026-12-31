@@ -1,0 +1,103 @@
+:root {
+  --meja: #eef0ec;
+  --kertas: #fbfcf9;
+  --garis: #c9cec3;
+  --tinta: #17181b;
+  --tinta2: #4d5149;
+  --film: #17181b;
+  --film2: #2b2d32;
+  --amber: #f2a93b;
+  --merah: #bd270a;
+  --merah-terang: #f0462a;
+  --biru: #1b52b0;
+  --hijau: #1f6b3a;
+  --lengkung: 6px;
+  --lubang: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Crect x='4' y='1' width='8' height='8' rx='2' fill='%23f6f8f3'/%3E%3C/svg%3E");
+  font-family: 'Archivo Variable', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--tinta);
+  background: var(--meja);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  min-width: 960px;
+  background:
+    radial-gradient(90% 70% at 50% 0%, #ffffff 0, rgb(255 255 255 / 0) 70%),
+    linear-gradient(#f4f6f1, #e3e7dd) fixed;
+}
+#app { min-height: 100%; display: flex; flex-direction: column; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 34px; line-height: 1.08; font-weight: 760; font-stretch: 112%; letter-spacing: -0.02em; text-wrap: balance; }
+h2 { font-size: 19px; line-height: 1.2; font-weight: 700; font-stretch: 106%; letter-spacing: -0.01em; }
+h3 { font-size: 15px; font-weight: 680; }
+a { color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
+.redup { color: var(--tinta2); }
+.angka { font-variant-numeric: tabular-nums; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--biru); outline-offset: 2px; border-radius: 3px; }
+
+.tbl {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 38px; padding: 0 15px; border: 1px solid #aab0a3; border-radius: var(--lengkung);
+  background: linear-gradient(#fff, #f0f2ec); font-weight: 620; cursor: pointer; text-decoration: none;
+  box-shadow: 0 1px 2px rgb(23 24 27 / 0.12), inset 0 1px 0 #fff; white-space: nowrap;
+}
+.tbl:hover { border-color: #7d8476; background: #fff; }
+.tbl:active { transform: translateY(1px); box-shadow: none; }
+.tbl:disabled { opacity: 0.55; cursor: default; transform: none; }
+.tbl.utama {
+  color: #fff; border-color: #7d1804;
+  background: linear-gradient(#d43516, #b42408); box-shadow: 0 2px 5px rgb(125 24 4 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.tbl.utama:hover { background: linear-gradient(#dd3f20, #bd270a); }
+.tbl.kecil { min-height: 30px; padding: 0 10px; font-size: 13.5px; }
+.tbl.polos { border-color: transparent; background: none; box-shadow: none; }
+.tbl.polos:hover { background: rgb(23 24 27 / 0.07); }
+.tbl.bahaya { color: var(--merah); }
+
+.isian, select, textarea {
+  width: 100%; min-height: 38px; padding: 8px 11px; border: 1px solid #9ea598; border-radius: var(--lengkung);
+  background: #fff; box-shadow: inset 0 1px 3px rgb(23 24 27 / 0.1);
+}
+textarea { resize: vertical; }
+label.baris { display: grid; gap: 5px; font-weight: 600; font-size: 14px; }
+label.baris > small { font-weight: 420; color: var(--tinta2); font-size: 13px; }
+
+.lembar {
+  background: var(--kertas); border: 1px solid var(--garis); border-radius: 8px;
+  box-shadow: 0 1px 0 #fff inset, 0 6px 18px -10px rgb(23 24 27 / 0.35);
+}
+
+/* Pita film: gelap dengan lubang di kedua tepi, cahaya meja menembus lubangnya. */
+.film {
+  position: relative; background-color: var(--film);
+  background-image: var(--lubang), var(--lubang);
+  background-repeat: round no-repeat; background-position: 0 4px, 0 calc(100% - 4px);
+  padding: 19px 0; border-radius: 3px; color: #f1f2ee;
+  box-shadow: 0 10px 22px -12px rgb(23 24 27 / 0.65), 0 1px 2px rgb(23 24 27 / 0.4);
+}
+.tepi {
+  color: var(--amber); font-stretch: 78%; font-weight: 640; font-size: 12.5px; letter-spacing: 0.07em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bar { height: 6px; border-radius: 3px; background: rgb(23 24 27 / 0.16); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--merah-terang); border-radius: 3px; transform-origin: left; }
+.film .bar { background: rgb(255 255 255 / 0.2); }
+.film .bar > i { background: var(--amber); }
+
+dialog {
+  border: 1px solid var(--garis); border-radius: 10px; padding: 0; background: var(--kertas); color: inherit;
+  box-shadow: 0 30px 80px -20px rgb(23 24 27 / 0.6); max-width: min(92vw, 560px); width: 100%;
+}
+dialog::backdrop { background: rgb(23 24 27 / 0.45); }
+
+.sumber-tersembunyi { position: absolute; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; left: 0; top: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar > i { transition: width 0.25s linear; }
+}
