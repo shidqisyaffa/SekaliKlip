@@ -11,7 +11,7 @@ Ubah video panjang menjadi klip vertikal siap unggah, langsung di laptop sendiri
 ## Yang dikerjakan
 
 - **Mencari klip.** Model bahasa membaca transkrip, memilih bagian yang utuh, lalu memberi judul dan alasannya. Kamu juga bisa menulis apa yang dicari, atau memblok sendiri kalimatnya.
-- **Menyusun layar.** Kamera mengikuti pembicara. Dua orang dijadikan dua panel, facecam dipisahkan dari permainannya, dan layar presentasi ditampilkan utuh. Pilihannya ditentukan per adegan dan bisa kamu ganti.
+- **Menyusun layar.** Kamera mengikuti pembicara atau menaruh dua orang di dua panel, facecam dipisahkan dari permainannya, dan layar presentasi ditampilkan utuh. Pilihannya ditentukan per adegan dan bisa kamu ganti.
 - **Memotong lewat teks.** Hapus kata di naskah, videonya ikut terpotong. Jeda hening bisa dibuang sekali klik.
 - **Menulis caption.** Tujuh gaya, termasuk satu untuk teks Jepang. Posisinya menghindari wajah.
 - **Pratinjau sama dengan hasil.** Yang terlihat di editor sama dengan MP4-nya: posisi caption berselisih paling banyak 2 piksel dan gambarnya frame yang sama.
