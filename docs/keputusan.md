@@ -1,4 +1,4 @@
-# Keputusan Teknis Fase 0 — SekaliKlip
+# Keputusan Teknis SekaliKlip
 
 Seluruh angka di dokumen ini berasal langsung dari keluaran script di `bench/` yang tersimpan di `reports/`.
 Lingkungan uji: Windows 11, RTX 3060 Laptop 6 GB (driver 621.01, CUDA UMD 13.5), i7-11800H, RAM 16 GB, FFmpeg 9.0.2 full build, Node v26.13.0, Python 3.12.10 (`uv` 0.13.7).
@@ -380,3 +380,33 @@ Video uji dan script evaluasi (`bench/buat_uji_fase2c.py`, `bench/fase2c_eval.py
 
 
 
+
+---
+
+## 11. Fase 3: mencari klip
+
+Angka dari [fase3_cari.json](../reports/fase3_cari.json); daftar klipnya di [fase3_daftar_klip.md](../reports/fase3_daftar_klip.md).
+
+- **Model bahasa lokal: Qwen3.5-4B Q4_K_M lewat `llama-server` (Vulkan).** Dinyalakan hanya selama mencari, lalu dimatikan. Puncak VRAM 3.987 MiB untuk video 40 menit dan 4.366 MiB untuk video satu jam, jadi muat di GPU 6 GB selama tidak ada model lain yang menyala.
+- **Model memilih nomor kalimat, bukan waktu.** Transkrip dipecah menjadi kalimat bernomor, dan jawabannya dikunci dengan skema JSON. Karena itu klip selalu mulai dan berakhir di batas kalimat: berlaku untuk semua klip di enam video uji.
+- **Urutan berasal dari perbandingan, bukan nilai langsung.** Model diminta memilih mana yang lebih baik, karena nilai mutlak dari potongan video yang berbeda tidak bisa dibandingkan. Usulan dibandingkan lima-lima dalam empat putaran dengan lawan yang berganti, dan menang-kalahnya menjadi nilai 0 sampai 100.
+- **Transkrip diperlakukan sebagai data.** Isinya dibungkus tag dan tanda yang bisa menutup tag dinetralkan, supaya ucapan di video tidak bisa menjadi perintah untuk model.
+- **Waktu:** 35,6 detik untuk 40 menit (13 klip) dan 67,2 detik untuk satu jam (20 klip), di luar transkripsi.
+
+## 12. Fase 4: aplikasi web
+
+Angka dari [fase4_pratinjau.json](../reports/fase4_pratinjau.json), [fase4_batal.json](../reports/fase4_batal.json), [fase4_alur.json](../reports/fase4_alur.json), dan [fase4_panjang.json](../reports/fase4_panjang.json).
+
+- **Pratinjau tidak merender.** Browser memutar salinan 540p dan menggambar caption dengan JASSUB dari berkas ASS yang sama dengan ekspor. Satu potongan tampil dalam 0,11 detik.
+- **Satu kisi frame untuk semuanya.** Gambar nomor `n` tampil di `n/fps` pada salinan, ekspor, dan deteksi adegan. Sebelum ini video 60 fps meleset 1 sampai 2 frame.
+- **Warna ditetapkan, tidak ditebak.** Video HD tanpa keterangan warna dibaca sebagai BT.709 dan SD sebagai BT.601, sama seperti browser. Sebelumnya FFmpeg membaca semuanya sebagai BT.601 dan warnanya bergeser.
+- **Hasil uji pratinjau dibanding ekspor** pada 7 gaya dan 7 susunan: tepi huruf berselisih paling banyak 2 piksel, gambarnya frame yang sama, dan selisih warna paling banyak 1,06 dari 255.
+- **Tiap pekerjaan berat adalah proses terpisah di dalam Job Object Windows.** Membatalkan mematikan seluruh pohon prosesnya dalam 0,03 detik dan VRAM kembali dalam 0,2 detik, tanpa berkas tertinggal.
+- **Server memakai `SelectorEventLoop`.** Loop bawaan Windows berhenti menerima sambungan setelah satu sambungan diputus mendadak.
+- **Lebar teks diingat.** Menyunting satu kata menyusun ulang caption seluruh klip. Tanpa ingatan itu, klip 10 menit butuh 2,2 detik per suntingan; sekarang 0,12 detik.
+
+## 13. Fase 5: pemasangan
+
+- **PyTorch tidak diperlukan untuk memasang.** Model wav2vec2 hanya terbit sebagai berkas PyTorch. `klip unduh` menyusun ONNX-nya dari data tensor mentah dengan resep kecil di `assets/model/wav2vec2_id/`. Hasilnya sama persis dengan ekspor PyTorch, dan pickle-nya tidak pernah dibuka.
+- **Halaman web yang sudah dibangun ikut di repo** (`klip/web/`), jadi pemasang tidak perlu Node. CI membangun ulang dan menolak kalau hasilnya berbeda dari sumbernya.
+- **Waktu video 40 menit lewat aplikasi** ada di [fase5_40m.json](../reports/fase5_40m.json).
