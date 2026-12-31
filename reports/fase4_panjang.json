@@ -1,0 +1,44 @@
+{
+  "kata": 9000,
+  "kalimat": 600,
+  "klip_s": 600,
+  "proyek_terbuka_s": 0.23,
+  "naskah_penuh_s": 0.61,
+  "gulir_naskah": {
+    "frame": 150,
+    "p95_ms": 16.7,
+    "maks_ms": 33.3,
+    "tugas_panjang_maks_ms": 0
+  },
+  "ketik_pencarian": {
+    "frame": 150,
+    "p95_ms": 16.7,
+    "maks_ms": 16.7,
+    "tugas_panjang_maks_ms": 0
+  },
+  "editor_terbuka_s": 1.11,
+  "gulir_editor": {
+    "frame": 150,
+    "p95_ms": 16.7,
+    "maks_ms": 16.7,
+    "tugas_panjang_maks_ms": 0
+  },
+  "putar": {
+    "frame": 150,
+    "p95_ms": 16.7,
+    "maks_ms": 16.7,
+    "tugas_panjang_maks_ms": 0
+  },
+  "frame_diputar_per_detik": 29.9,
+  "potong_ke_pratinjau_s": 0.12,
+  "saat_memotong": {
+    "frame": 150,
+    "p95_ms": 16.7,
+    "maks_ms": 16.7,
+    "tugas_panjang_maks_ms": 0
+  },
+  "buang_jeda_ke_pratinjau_s": 0.5,
+  "segmen": 101,
+  "galat": [],
+  "lulus": true
+}

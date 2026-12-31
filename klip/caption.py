@@ -289,6 +289,7 @@ def join_tokens(tokens: list[str]) -> str:
     return out
 
 
+@functools.lru_cache(maxsize=32)
 def _load_pil_font(font_file: str, font_size: int) -> ImageFont.FreeTypeFont:
     path = FONTS_DIR / font_file
     if not path.exists():
@@ -296,8 +297,13 @@ def _load_pil_font(font_file: str, font_size: int) -> ImageFont.FreeTypeFont:
     return ImageFont.truetype(str(path), font_size)
 
 
+@functools.lru_cache(maxsize=65536)
 def measure_text_px(text: str, font: ImageFont.FreeTypeFont) -> float:
-    """Ukur lebar teks sebenarnya (piksel) memakai glyph metric dari berkas font."""
+    """Ukur lebar teks sebenarnya (piksel) memakai glyph metric dari berkas font.
+
+    Hasilnya diingat: menyunting satu kata menyusun ulang caption seluruh klip, padahal hampir
+    semua barisnya sama dengan sebelumnya.
+    """
     if not text:
         return 0.0
     bbox = font.getbbox(text)

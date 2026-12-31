@@ -61,7 +61,7 @@ def semai(folder: Path) -> tuple[str, str]:
                 for n, k in enumerate((KATA * 2)[i % 7:i % 7 + 15])]
         kalimat.append(TranscriptSegment(kata[0].start_s, kata[-1].end_s,
                                          " ".join(w.text for w in kata), kata))
-    t = Transcript("id", 1.0, JAM, "buatan", kalimat)
+    t = Transcript("id", 1.0, JAM, "buatan", segments=kalimat)
     g = Gudang(folder / "server")
     p = g.buat_proyek("Siaran satu jam", str(panjang))
     f = g.folder(p["id"])
@@ -106,6 +106,7 @@ def main() -> int:
         b = pw.chromium.launch(args=["--use-angle=d3d11",
                                      "--autoplay-policy=no-user-gesture-required"])
         h = b.new_page(viewport={"width": 1440, "height": 900})
+        h.set_default_timeout(10000)
         salah: list[str] = []
         h.on("pageerror", lambda e: salah.append(str(e)[:300]))
         t = time.monotonic()
@@ -135,11 +136,14 @@ def main() -> int:
         h.mouse.move(300, 400)
         catat("gulir_editor", sambil(lambda: [h.mouse.wheel(0, 500) or time.sleep(0.03)
                                               for _ in range(50)]))
-        f0 = h.evaluate("window.__klip.pemutar.frame")
         h.click("text=Putar")
+        while h.evaluate("window.__klip.pemutar.frame") < 6:
+            time.sleep(0.02)
+        posisi = "() => [window.__klip.pemutar.frame, performance.now() / 1000]"
+        f0, t0 = h.evaluate(posisi)
         catat("putar", sambil(lambda: time.sleep(2.5)))
-        catat("frame_diputar_per_detik", round(
-            (h.evaluate("window.__klip.pemutar.frame") - f0) / 2.6, 1))
+        f1, t1 = h.evaluate(posisi)
+        catat("frame_diputar_per_detik", round((f1 - f0) / (t1 - t0), 1))
         h.click("text=Jeda")
         jumlah = h.evaluate("window.__klip.pemutar.p.frame")
         h.locator("[role=listbox]").focus()
@@ -153,7 +157,6 @@ def main() -> int:
                 time.sleep(0.01)
             catat("potong_ke_pratinjau_s", round(time.monotonic() - t, 2))
         catat("saat_memotong", sambil(potong))
-        h.click("role=tab[name='Susunan']")
         t = time.monotonic()
         h.click("text=Buang jeda hening")
         while h.evaluate("window.__klip.pemutar.p.segmen.length") < 50:
