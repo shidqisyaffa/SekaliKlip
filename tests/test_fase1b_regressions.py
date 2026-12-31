@@ -21,7 +21,8 @@ from klip.timemap import TimeMap
 
 
 def _ff(cmd: list[str]) -> None:
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(
+        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     if res.returncode != 0:
         raise RuntimeError(f"FFmpeg gagal:\n{' '.join(cmd)}\n{res.stderr}")
 
@@ -122,7 +123,8 @@ def test_1_delayed_stream_start_keeps_av_sync(
     cmd += ["-i", str(base_v)]
     if a_delay > 0:
         cmd += ["-itsoffset", f"{a_delay:.3f}"]
-    cmd += ["-i", str(base_a), "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(src)]
+    # Stereo, seperti ekspor: encoder AAC FFmpeg 9.1 macet pada mono 192k yang hampir hening.
+    cmd += ["-i", str(base_a), "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ac", "2", str(src)]
     _ff(cmd)
 
     info = probe_media(src)

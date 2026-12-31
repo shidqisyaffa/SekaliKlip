@@ -1,0 +1,45 @@
+{
+  "ffmpeg": "9.1-full_build-www.gyan.dev",
+  "hasil": [
+    {
+      "setelan": "ekspor",
+      "bitrate": "192k",
+      "kanal": 2,
+      "coder": "bawaan",
+      "suara": 500,
+      "macet": 0
+    },
+    {
+      "setelan": "salinan pratinjau",
+      "bitrate": "128k",
+      "kanal": 2,
+      "coder": "bawaan",
+      "suara": 300,
+      "macet": 0
+    },
+    {
+      "setelan": "mono 128k",
+      "bitrate": "128k",
+      "kanal": 1,
+      "coder": "bawaan",
+      "suara": 200,
+      "macet": 0
+    },
+    {
+      "setelan": "mono 192k",
+      "bitrate": "192k",
+      "kanal": 1,
+      "coder": "bawaan",
+      "suara": 60,
+      "macet": 24
+    },
+    {
+      "setelan": "mono 192k, coder fast",
+      "bitrate": "192k",
+      "kanal": 1,
+      "coder": "fast",
+      "suara": 60,
+      "macet": 0
+    }
+  ]
+}

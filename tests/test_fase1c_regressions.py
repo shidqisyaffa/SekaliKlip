@@ -29,7 +29,8 @@ _CHIRP_RATE = 400.0  # f(t) = 400 + 400*t Hz -> 400..8400 Hz untuk 0..20 s
 
 
 def _ff(cmd: list[str]) -> None:
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
+    res = subprocess.run(
+        cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     if res.returncode != 0:
         raise RuntimeError(f"FFmpeg gagal:\n{' '.join(cmd)}\n{res.stderr}")
 
