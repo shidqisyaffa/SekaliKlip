@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import secrets
 import socket
+import subprocess
 import tempfile
 import time
 import urllib.request
@@ -41,6 +42,7 @@ class LocalLlm:
         self.parallel = 1 if force_cpu else parallel
         self.force_cpu = force_cpu
         self._group: ProcessGroup | None = None
+        self._proc: subprocess.Popen | None = None
         self._log: Path | None = None
 
     def __enter__(self) -> LlmClient:
@@ -63,11 +65,11 @@ class LocalLlm:
             cmd += ["--device", "none"]
         try:
             with os.fdopen(fd, "wb") as fh:
-                proc = self._group.popen(
+                self._proc = self._group.popen(
                     cmd, stdout=fh, stderr=fh, cwd=self.exe.parent,
                     env={**os.environ, "LLAMA_API_KEY": key},
                 )
-            self._wait_ready(proc, port)
+            self._wait_ready(self._proc, port)
         except BaseException:
             self.close()
             raise
@@ -108,5 +110,20 @@ class LocalLlm:
                     time.sleep(0.05)
             self._log = None
 
-    def __exit__(self, *_exc: object) -> None:
+    def __exit__(self, _jenis: object, exc: BaseException | None, _jejak: object) -> None:
+        mati = False
+        if self._proc is not None and isinstance(exc, LlmUnavailableError):
+            # Diperiksa sebelum `close`, yang mematikan server yang masih hidup. Sambungan bisa
+            # putus sesaat sebelum prosesnya tercatat selesai.
+            try:
+                self._proc.wait(timeout=0.5)
+                mati = True
+            except subprocess.TimeoutExpired:
+                pass
         self.close()
+        if mati:
+            raise LlmUnavailableError(
+                "Model bahasa lokal berhenti di tengah pekerjaan, biasanya karena memori GPU "
+                "habis. Tutup game atau aplikasi berat lain, lalu coba lagi. Transkrip tetap "
+                "tersimpan."
+            ) from None
